@@ -24,7 +24,7 @@ from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, chec
 from organ.graph.rules import MAX_MOVES
 from organ.graph.turn_graph import TurnGraph
 
-CANNOT = "I could not get an answer to that."
+CANNOT = say(None, "loop.cannot")
 STATUSES = ("done", "missing", "ambiguous", "failed")      # what every move reports, or None
 _NUMBER = re.compile(r"(?<![\w.,])[€$£]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.,])[€$£]?\s?\d+(?:\.\d+)?")
 

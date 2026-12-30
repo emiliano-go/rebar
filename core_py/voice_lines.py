@@ -423,7 +423,7 @@ def check():
             for frame in (f for v in value.values() for f in v) \
                     if isinstance(value, dict) else value:
                 for word in data.get("forbidden", []):
-                    if word in frame.lower():
+                    if re.search(r"\b%s\b" % re.escape(word), frame.lower()):
                         problems.append("%s: %s: %r in %r"
                                         % (code, key, word, frame))
     return problems

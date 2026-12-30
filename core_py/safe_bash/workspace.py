@@ -1,4 +1,5 @@
 """Where a file request may point, and the confined engine that runs it."""
+from core_py.voice_lines import say
 from core_py.loud import fell_back as _fell_back
 
 import hashlib
@@ -258,5 +259,5 @@ def _rel_target(root, target):
 
 
 def _outside():
-    return _abstain("outside_workspace", "that path is outside the workspace",
-                    "Name a file or folder inside the workspace.")
+    return _abstain("outside_workspace", say(None, "shell.outside"),
+                    say(None, "shell.name_inside"))

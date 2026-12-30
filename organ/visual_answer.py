@@ -9,10 +9,13 @@ from core_py.loud import fell_back as _fell_back
 
 import os
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from collections import Counter
+from typing import Any, List, Tuple
 
+from core_py import attest
+from core_py.voice_lines import has, join_words, say
 from organ import visual_table
-from organ.visual_detect import answer_from_boxes
+from organ.visual_detect import _plural, answer_from_boxes
 from organ.visual_classify import route_visual_intent
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
@@ -22,6 +25,7 @@ from organ.visual_core import (
     OcrLine,
     OcrResult,
     VisualAnswer,
+    printed_total,
 )
 from organ.visual_relations import answer_relation_question
 from organ.visual_reader import (
@@ -31,17 +35,23 @@ from organ.visual_reader import (
     _group_ocr_rows,
 )
 
-def _format_image_header(image: ImagePayload, classification: ClassificationResult) -> str:
-    color_part = ""
-    if image.pixel_stats is not None:
-        color_part = f", {image.pixel_stats.theme} theme (luminance {image.pixel_stats.luminance:.2f})"
-    return (
-        f"**Image**: `{image.fmt.upper()}` {image.width}x{image.height} "
-        f"({image.orientation}{color_part}) · **Type**: `{classification.top_label}` "
-        f"({classification.confidence:.0%}, `{classification.backend}`)"
-    )
+def _seen(value: Any) -> str:
+    """A value measured in, or read from, the picture: the reply may quote it."""
+    return attest.read("document", str(value))
 
-def _answer_metadata_question(image, q_low, header, matched_records):
+
+def _kind(label: str) -> str:
+    """The wording of one of our own kinds; a kind the caller named is said as they named it."""
+    return say(None, "picture.kind." + label) if has("picture.kind." + label) else _seen(label)
+
+
+def _with(answer: str, lines: Any = (), more: int = 0) -> str:
+    """The answer, and under it the lines of the picture it rests on."""
+    shown = "\n".join("> %s  " % _seen(line) for line in lines)
+    rest = say(None, "picture.more_lines", count=_seen(more)) if more > 0 else ""
+    return "\n\n".join(x for x in (answer, shown, rest) if x)
+
+def _answer_metadata_question(image, q_low, matched_records):
     # 1. Explicit metadata / resolution / format / color question
     if re.search(
         r"\b(?:dimensions?|resolution|width|height|how big|file size|aspect ratio|"
@@ -50,17 +60,12 @@ def _answer_metadata_question(image, q_low, header, matched_records):
         r"|\bwhat\s+(?:is\s+the\s+)?format\b",
         q_low,
     ):
-        ans = (
-            f"The image is a {image.fmt.upper()} ({image.width}x{image.height} px, "
-            f"{image.orientation}, {image.byte_size:,} bytes)."
-        )
+        ans = say(None, "picture.size", format=_seen(image.fmt.upper()), width=_seen(image.width),
+                  height=_seen(image.height), bytes=_seen("{:,}".format(image.byte_size)),
+                  shape=say(None, "picture.shape." + image.orientation))
         if image.pixel_stats is not None:
-            r, g, b = image.pixel_stats.mean_rgb
-            ans += (
-                f" Mean RGB is ({r:.2f}, {g:.2f}, {b:.2f}), luminance "
-                f"{image.pixel_stats.luminance:.2f} ({image.pixel_stats.theme} theme)."
-            )
-        md = f"{header}\n\n{ans}"
+            ans += " " + say(None, "picture.theme." + image.pixel_stats.theme)
+        md = ans
         return VisualAnswer(
             answered=True,
             abstained=False,
@@ -72,13 +77,11 @@ def _answer_metadata_question(image, q_low, header, matched_records):
         )
     return None
 
-def _answer_classification_question(classification, q_low, header, matched_records):
+def _answer_classification_question(classification, q_low, matched_records):
     # 2. Explicit classification / category question
     if re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low):
-        top3 = ", ".join(f"`{s['label']}` ({s['score']:.0%})" for s in classification.scores[:3])
-        cues_str = ", ".join(classification.cues) if classification.cues else "image metadata"
-        ans = f"Classified as `{classification.top_label}` ({classification.confidence:.0%}). Top scores: {top3}. Grounded cues: {cues_str}."
-        md = f"{header}\n\n{ans}"
+        cues_str = ", ".join(classification.cues)
+        ans = md = say(None, "picture.looks_like", kind=_kind(classification.top_label))
         return VisualAnswer(
             answered=True,
             abstained=False,
@@ -90,7 +93,7 @@ def _answer_classification_question(classification, q_low, header, matched_recor
         )
     return None
 
-def _answer_transcription(ocr, q_low, header, matched_records):
+def _answer_transcription(ocr, q_low, matched_records):
     # 3. Explicit transcribe / read text request (only when not asking "say about <topic>")
     if re.search(
         r"\b(?:transcribe|ocr|extract text|read the text|what text)\b"
@@ -99,21 +102,16 @@ def _answer_transcription(ocr, q_low, header, matched_records):
         q_low,
     ):
         if ocr.word_count == 0:
-            ans = (
-                "No readable text was detected in this image by local OCR (`tesseract`). "
-                "I cannot transcribe text that is not present or legible."
-            )
+            ans = say(None, "picture.no_text")
             return VisualAnswer(
                 answered=False,
                 abstained=True,
                 answer=ans,
-                markdown=f"{header}\n\n{ans}",
+                markdown=ans,
                 reason="no_ocr_text",
                 citations=[],
                 matched_records=matched_records,
             )
-        excerpt_lines = [f"- `[L{ln.line_index}]` {ln.text}" for ln in ocr.lines[:30]]
-        more = f"\n- ... ({len(ocr.lines) - 30} more lines)" if len(ocr.lines) > 30 else ""
         # "What is written in the image?" wants the text, not every fragment
         # the page layout pass produced: on a sign or a screenshot the word
         # with the largest box is the text; a document transcription request
@@ -129,13 +127,7 @@ def _answer_transcription(ocr, q_low, header, matched_records):
             ans = best.text if best is not None else ocr.full_text[:1500]
         else:
             ans = ocr.full_text[:1500]
-        md = (
-            f"{header}\n\n"
-            f"**Extracted text** ({ocr.word_count} words, {len(ocr.lines)} lines, "
-            f"mean OCR confidence {ocr.mean_confidence:.1f}%):\n"
-            + "\n".join(excerpt_lines)
-            + more
-        )
+        md = _with(say(None, "picture.says"), [ln.text for ln in ocr.lines[:30]], len(ocr.lines) - 30)
         cites = [{"source": f"image:ocr:L{ln.line_index}", "text": ln.text} for ln in ocr.lines[:10]]
         return VisualAnswer(
             answered=True,
@@ -148,7 +140,57 @@ def _answer_transcription(ocr, q_low, header, matched_records):
         )
     return None
 
-def _answer_general_description(image, ocr, classification, q, q_low, header, matched_records):
+def _things(boxes: Any) -> str:
+    """"2 cats and 1 train": what the detector found, most often seen first."""
+    counts = Counter(box[0] for box in boxes)
+    return join_words([say(None, "picture.count", count=_seen(n), what=_seen(_plural(name, n)))
+                       for name, n in counts.most_common(6)])
+
+
+def _describe(image, ocr, classification, matched_records) -> VisualAnswer:
+    """What kind of picture it is, what is in it and what is written on it, each from its own
+    reader. A part nobody found is left out; when nobody found anything, that is what is said."""
+    from model import detect
+
+    photo = classification.top_label == "photo_or_non_text" or ocr.word_count == 0
+    concepts = lookup_visual_concepts(image, top_k=4) if photo else None
+    boxes = detect.detect(image.data) if photo else []
+    subjects = [_seen(s["label"]) for s in (concepts or {}).get("subjects") or []]
+    style = (concepts or {}).get("style")
+    said, cites = [], []
+    if style and subjects:
+        said.append(say(None, "picture.showing", style=_seen(style["label"]), what=join_words(subjects)))
+    elif subjects:
+        said.append(say(None, "picture.shows", what=join_words(subjects)))
+    elif style:
+        said.append(say(None, "picture.looks_like", kind=_seen(style["label"])))
+    elif not photo:
+        said.append(say(None, "picture.looks_like", kind=_kind(classification.top_label)))
+    cites += [{"source": "image:concept_bank:%s" % concepts["backend"], "text": x} for x in subjects]
+    if boxes:
+        said.append(say(None, "picture.found", what=_things(boxes)))
+        cites += [{"type": "detection", "label": b[0], "score": round(b[1], 3), "box": list(b[2:])} for b in boxes]
+    found = bool(said)
+    lines = [ln.text for ln in ocr.lines[:12]]
+    said.append(say(None, "picture.says") if lines else say(None, "picture.no_text_short"))
+    cites += [{"source": f"image:ocr:L{ln.line_index}", "text": ln.text} for ln in ocr.lines[:8]]
+    if not found and not lines:
+        answer = say(None, "picture.nothing")
+        return VisualAnswer(answered=False, abstained=True, answer=answer, markdown=answer,
+                            reason="no_ocr_text_no_vlm", citations=[], matched_records=matched_records,
+                            visual_concepts=concepts)
+    answer = " ".join(said)
+    if matched_records:
+        names = join_words([_seen(m["table"]) for m in matched_records[:3]])
+        answer = "%s %s" % (say(None, "picture.records", where=names), answer)
+    return VisualAnswer(
+        answered=True, abstained=False, answer=" ".join([answer, *(lines and [_seen(" ".join(lines))])]),
+        markdown=_with(answer, lines, len(ocr.lines) - 12),
+        reason="visual_summary_grounded" if lines else "visual_concepts_grounded",
+        citations=cites, matched_records=matched_records, visual_concepts=concepts)
+
+
+def _answer_general_description(image, ocr, classification, q, q_low, matched_records):
     # 4. General description / no specific question
     is_general = (not q) or bool(
         re.match(
@@ -162,143 +204,10 @@ def _answer_general_description(image, ocr, classification, q, q_low, header, ma
         )
     )
     if is_general:
-        if ocr.word_count == 0:
-            vc = lookup_visual_concepts(image, top_k=4)
-            if vc and vc.get("summary"):
-                summary = vc["summary"]
-                theme_note = (
-                    f", {image.pixel_stats.theme} theme"
-                    if image.pixel_stats is not None
-                    else ""
-                )
-                spatial = describe_spatial_regions(image) if vc.get("subjects") else None
-                if spatial is not None:
-                    vc = dict(vc)
-                    vc["spatial"] = spatial
-                spatial_ans = (
-                    f" Spatial layout: {spatial['summary']}."
-                    if spatial and spatial.get("summary")
-                    else ""
-                )
-                ans = (
-                    f"{summary}{spatial_ans} ({image.fmt.upper()} {image.width}x{image.height}, "
-                    f"{image.orientation}{theme_note}; local OCR detected no readable text.)"
-                )
-                concept_lines: List[str] = []
-                cites: List[Dict[str, Any]] = []
-                if vc.get("style"):
-                    st = vc["style"]
-                    concept_lines.append(
-                        f"- **Style / Medium:** {st['label']} (`cos={st['cosine']:.3f}`, `cal={st['calibrated']:.2%}`)"
-                    )
-                    cites.append({
-                        "source": f"image:concept_bank:{vc['backend']}",
-                        "text": f"{st['label']} (cos={st['cosine']:.3f})",
-                    })
-                for subj in vc.get("subjects", []):
-                    concept_lines.append(
-                        f"- **Concept:** {subj['label']} (`cos={subj['cosine']:.3f}`, `cal={subj['calibrated']:.2%}`)"
-                    )
-                    cites.append({
-                        "source": f"image:concept_bank:{vc['backend']}",
-                        "text": f"{subj['label']} (cos={subj['cosine']:.3f})",
-                    })
-                if spatial and spatial.get("summary"):
-                    concept_lines.append(
-                        f"- **Spatial layout:** {spatial['summary']} (`{spatial['lookup_ms']:.2f} ms` lookup)"
-                    )
-                    cites.append({
-                        "source": f"image:spatial_grid:{spatial['backend']}",
-                        "text": spatial["summary"],
-                    })
-                cites.append({"source": "image:header", "text": f"{image.fmt} {image.width}x{image.height}"})
-                concepts_block = "\n".join(concept_lines)
-                md = (
-                    f"{header}\n\n"
-                    f"**Visual description (`{vc['backend']}` concept bank, {vc['lookup_ms']:.2f} ms):** {summary}\n\n"
-                    f"{concepts_block}\n"
-                    f"- **OCR note:** Local OCR (`{ocr.backend or 'tesseract'}`) detected no readable text in this image."
-                )
-                return VisualAnswer(
-                    answered=True,
-                    abstained=False,
-                    answer=ans,
-                    markdown=md,
-                    reason="visual_concepts_grounded",
-                    citations=cites,
-                    matched_records=matched_records,
-                    visual_concepts=vc,
-                )
-
-            has_vision_enc = classification.backend in ("siglip2", "siglip", "clip")
-            if has_vision_enc:
-                ans = (
-                    f"Verified image metadata: {image.fmt.upper()} {image.width}x{image.height} "
-                    f"({image.orientation}), zero-shot classified by `{classification.backend}` as "
-                    f"`{classification.top_label}` ({classification.confidence:.0%}). "
-                    "Local OCR detected no readable text, and no visual concept bank match exceeded threshold."
-                )
-            else:
-                ans = (
-                    f"Verified image metadata: {image.fmt.upper()} {image.width}x{image.height} "
-                    f"({image.orientation}), classified as `{classification.top_label}`. "
-                    "Local OCR detected no readable text, and no local CLIP/VLM weights are cached "
-                    "for open-ended scene captioning — abstaining from describing unverified visual objects."
-                )
-            return VisualAnswer(
-                answered=False,
-                abstained=True,
-                answer=ans,
-                markdown=f"{header}\n\n{ans}",
-                reason="no_ocr_text_no_vlm",
-                citations=[{"source": "image:header", "text": f"{image.fmt} {image.width}x{image.height}"}],
-                matched_records=matched_records,
-                visual_concepts=vc,
-            )
-
-        vc_photo: Optional[Dict[str, Any]] = None
-        if classification.top_label == "photo_or_non_text":
-            vc_photo = lookup_visual_concepts(image, top_k=4)
-
-        preview = [f"- `[L{ln.line_index}]` {ln.text}" for ln in ocr.lines[:12]]
-        extra = f"\n- ... ({len(ocr.lines) - 12} more lines)" if len(ocr.lines) > 12 else ""
-        rec_note = ""
-        if matched_records:
-            rec_note = f"\n\n**Matched Rebar records** ({len(matched_records)}): " + "; ".join(
-                f"`{m['table']}` ({', '.join(m['overlap'])})" for m in matched_records[:3]
-            )
-        vc_prefix = ""
-        vc_md = ""
-        cites = [{"source": f"image:ocr:L{ln.line_index}", "text": ln.text} for ln in ocr.lines[:8]]
-        if vc_photo and vc_photo.get("summary"):
-            vc_prefix = f"{vc_photo['summary']} "
-            vc_md = f"**Visual description (`{vc_photo['backend']}` concept bank):** {vc_photo['summary']}\n\n"
-            cites.append({"source": f"image:concept_bank:{vc_photo['backend']}", "text": vc_photo["summary"]})
-        ans = (
-            f"{vc_prefix}{classification.top_label} ({image.width}x{image.height} {image.fmt.upper()}, "
-            f"{ocr.word_count} OCR words, {ocr.mean_confidence:.1f}% mean confidence)."
-        )
-        md = (
-            f"{header}\n\n"
-            f"{vc_md}"
-            f"**Grounded OCR excerpt** ({ocr.word_count} words, {ocr.mean_confidence:.1f}% confidence):\n"
-            + "\n".join(preview)
-            + extra
-            + rec_note
-        )
-        return VisualAnswer(
-            answered=True,
-            abstained=False,
-            answer=ans,
-            markdown=md,
-            reason="visual_summary_grounded",
-            citations=cites,
-            matched_records=matched_records,
-            visual_concepts=vc_photo,
-        )
+        return _describe(image, ocr, classification, matched_records)
     return None
 
-def _answer_spatial_query(image, ocr, classification, q_low, header, matched_records):
+def _answer_spatial_query(image, ocr, classification, q_low, matched_records):
     # 4b. Spatial region query on non-text photos / zero-OCR images
     is_spatial_query = bool(re.search(r"\b(?:left|right|center|middle|where|position|side)\b", q_low))
     if is_spatial_query and (
@@ -313,35 +222,14 @@ def _answer_spatial_query(image, ocr, classification, q_low, header, matched_rec
             vc = lookup_visual_concepts(image, top_k=4)
             vc_out = dict(vc or {})
             vc_out["spatial"] = spatial
-            overall = f"{vc['summary']} " if (vc and vc.get("summary")) else ""
-            no_text_note = (
-                "local OCR detected no readable text"
-                if ocr.word_count == 0
-                else f"{ocr.word_count} OCR word(s) detected"
-            )
-            ans = (
-                f"{overall}Spatial layout: {spatial['summary']}. "
-                f"({image.fmt.upper()} {image.width}x{image.height}, {image.orientation}; {no_text_note}.)"
-            )
-            region_lines = []
-            cites: List[Dict[str, Any]] = []
-            for r_name in ("left", "center", "right"):
-                r_info = spatial["regions"].get(r_name) or {}
-                if r_info.get("top_label"):
-                    region_lines.append(
-                        f"- **{r_name.title()}:** {r_info['top_label']} (`cos={r_info['cosine']:.3f}`, `cal={r_info['calibrated']:.2%}`)"
-                    )
-                    cites.append({
-                        "source": f"image:spatial_grid:{r_name}",
-                        "text": f"{r_name}: {r_info['top_label']} (cos={r_info['cosine']:.3f})",
-                    })
-            cites.append({"source": "image:header", "text": f"{image.fmt} {image.width}x{image.height}"})
-            md = (
-                f"{header}\n\n"
-                f"**Spatial layout (`{spatial['backend']}` 3-crop grid, {spatial['forward_ms']:.1f} ms forward / {spatial['lookup_ms']:.2f} ms lookup):** {spatial['summary']}\n\n"
-                + "\n".join(region_lines)
-                + f"\n- **OCR note:** Local OCR (`{ocr.backend or 'tesseract'}`) detected {ocr.word_count} readable word(s)."
-            )
+            cites = []
+            places = []
+            for name in ("left", "center", "right"):
+                seen = (spatial["regions"].get(name) or {}).get("top_label")
+                if seen:
+                    places.append(say(None, "picture.side." + name, what=_seen(seen)))
+                    cites.append({"source": f"image:spatial_grid:{name}", "text": "%s: %s" % (name, seen)})
+            ans = md = "\n".join(places)
             return VisualAnswer(
                 answered=True,
                 abstained=False,
@@ -354,25 +242,15 @@ def _answer_spatial_query(image, ocr, classification, q_low, header, matched_rec
             )
     return None
 
-def _answer_specific_question(image, ocr, classification, q, q_low, header, matched_records):
+def _answer_specific_question(image, ocr, classification, q, q_low, matched_records):
     # 5. Specific question over the image
     if ocr.word_count == 0:
-        has_vision_enc = classification.backend in ("siglip2", "siglip", "clip")
-        detail = (
-            f"vision encoder (`{classification.backend}`) classified it as `{classification.top_label}` "
-            f"({classification.confidence:.0%}), but no text is grounded for this specific factual query"
-            if has_vision_enc
-            else "no local vision-language model is loaded to inspect non-text scene details"
-        )
-        ans = (
-            f"I cannot verify the answer to \"{q}\" from this image: local OCR found no readable text "
-            f"and {detail}."
-        )
+        ans = md = say(None, "picture.cannot_no_text")
         return VisualAnswer(
             answered=False,
             abstained=True,
             answer=ans,
-            markdown=f"{header}\n\n{ans}",
+            markdown=ans,
             reason="no_ocr_text_abstain",
             citations=[],
             matched_records=matched_records,
@@ -399,21 +277,29 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                 if not (q_toks & ln_toks):
                     continue
             matched_lines.append((ln, val))
+        stated = None if q_toks else printed_total([ln.text for ln in grouped_rows])
+        if stated:          # the bill adds itself up: its lines are not counted again
+            return VisualAnswer(
+                answered=True, abstained=False, answer=say(None, "picture.stated_total", total=_seen(stated[0])),
+                markdown=_with(say(None, "picture.stated_total", total=_seen(stated[0])), [stated[1]]),
+                reason="ocr_total_stated", citations=[{"source": "image:ocr", "text": stated[1]}],
+                matched_records=matched_records, total=stated[0])
         if matched_lines:
             total_val = sum(v for _, v in matched_lines)
             cites = [
                 {"source": f"image:ocr:L{ln.line_index}", "text": ln.text}
                 for ln, _ in matched_lines[:12]
             ]
-            rows_md = "\n".join(f"- `[L{ln.line_index}]` {ln.text}" for ln, _ in matched_lines[:12])
-            ans = f"Grounded total across {len(matched_lines)} extracted line(s): {total_val:.2f}."
-            md = f"{header}\n\n**{ans}**\n\n**Cited OCR lines:**\n{rows_md}"
+            attest.total([v for _, v in matched_lines])
+            ans = say(None, "picture.total", total="%.2f" % total_val)
+            md = _with(ans, [ln.text for ln, _ in matched_lines[:12]])
             return VisualAnswer(
                 answered=True,
                 abstained=False,
                 answer=ans,
                 markdown=md,
                 reason="ocr_numeric_grounded",
+                total="%.2f" % total_val,
                 citations=cites,
                 matched_records=matched_records,
             )
@@ -428,10 +314,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
 
             vqa = answer_vqa(image, ocr, classification, q, min_confidence=0.6)
             if vqa is not None:
-                md = f"{header}\n\n**Grounded answer:** {vqa.answer}"
-                if vqa.citations:
-                    md += "\n\n**Citations:**\n" + "\n".join(
-                        f"- `{c['source']}` {c['text']}" for c in vqa.citations[:5])
+                md = _with(vqa.answer, [c["text"] for c in vqa.citations[:5]])
                 return VisualAnswer(
                     answered=True,
                     abstained=False,
@@ -454,10 +337,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         ocr, q, image=image,
         page_kind=route_visual_intent(image, ocr, classification, q)["page_kind"])
     if not did_abstain and ans:
-        cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cites)
-        md = f"{header}\n\n**Grounded answer:** {ans}"
-        if cite_md:
-            md += f"\n\n**Citations:**\n{cite_md}"
+        md = _with(_seen(ans), [c["text"] for c in cites])
         return VisualAnswer(
             answered=True,
             abstained=False,
@@ -479,11 +359,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                 hit = answer_chart_geometry(image, ocr, q)
                 if hit:
                     ans, why, cites = hit
-                    md = f"{header}\n\n**Grounded answer:** {ans}"
-                    if cites:
-                        md += "\n\n**Citations:**\n" + "\n".join(
-                            f"- `{c.get('source', '')}` {c.get('text', '')}"
-                            for c in cites[:5])
+                    md = _with(ans, [c.get("text", "") for c in cites[:5]])
                     return VisualAnswer(
                         answered=True,
                         abstained=False,
@@ -498,28 +374,24 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             pass
 
     # Abstain honestly when nothing in OCR supports the question
-    ans = (
-        f"I cannot verify an answer to \"{q}\" from the extracted image text "
-        f"({ocr.word_count} OCR words inspected, category `{classification.top_label}`). "
-        "No matching evidence line was found."
-    )
+    ans = say(None, "picture.cannot")
     return VisualAnswer(
         answered=False,
         abstained=True,
         answer=ans,
-        markdown=f"{header}\n\n{ans}",
+        markdown=ans,
         reason="ungrounded_visual_query",
         citations=[],
         matched_records=matched_records,
     )
 
-def _answer_detected_objects(image, ocr, classification, q, header, matched_records):
+def _answer_detected_objects(image, ocr, classification, q, matched_records):
     # Presence, count and where questions about objects: detector boxes.
     hit = answer_from_boxes(image, ocr, classification, q)
     if hit is None:
         return None
     return VisualAnswer(
-        markdown=f"{header}\n\n{hit['answer']}", matched_records=matched_records, **hit)
+        markdown=hit["answer"], matched_records=matched_records, **hit)
 
 
 def answer_visual_question(
@@ -532,16 +404,15 @@ def answer_visual_question(
     """Answer a question strictly grounded in verified image metadata & OCR spans."""
     q = (question or "").strip()
     q_low = q.lower()
-    header = _format_image_header(image, classification)
     matched_records = _cross_reference_records(ctl, ocr.full_text, q)
 
     table = visual_table.answer(q, ocr.lines)       # sums, counts and gaps over rows that line up
     if table is not None:
         return VisualAnswer(answered=True, abstained=False, answer=table[0], reason="table_rows", citations=table[1],
-                            markdown="%s\n\n%s" % (table[0], "\n".join("- `%s`" % line for line in table[1])),
+                            markdown=_with(table[0], table[1]),
                             matched_records=matched_records)
     if ocr.word_count == 0 and re.search(r"\b(?:any|some) (?:text|writing|words?|letters?)\b", q_low):
-        ans = "No, I can't find any readable text in it."
+        ans = say(None, "picture.no_text_asked")
         return VisualAnswer(answered=True, abstained=False, answer=ans, markdown=ans, reason="no_text", citations=[],
                             matched_records=matched_records)
     # The order of these readers is the contract: an explicit metadata or
@@ -552,30 +423,30 @@ def answer_visual_question(
     answer = answer_relation_question(image, ocr, q, matched_records)
     if answer is not None:
         return answer
-    answer = _answer_metadata_question(image, q_low, header, matched_records)
+    answer = _answer_metadata_question(image, q_low, matched_records)
     if answer is not None:
         return answer
     answer = _answer_classification_question(
-        classification, q_low, header, matched_records)
+        classification, q_low, matched_records)
     if answer is not None:
         return answer
-    answer = _answer_transcription(ocr, q_low, header, matched_records)
+    answer = _answer_transcription(ocr, q_low, matched_records)
     if answer is not None:
         return answer
     answer = _answer_detected_objects(
-        image, ocr, classification, q, header, matched_records)
+        image, ocr, classification, q, matched_records)
     if answer is not None:
         return answer
     answer = _answer_general_description(
-        image, ocr, classification, q, q_low, header, matched_records)
+        image, ocr, classification, q, q_low, matched_records)
     if answer is not None:
         return answer
     answer = _answer_spatial_query(
-        image, ocr, classification, q_low, header, matched_records)
+        image, ocr, classification, q_low, matched_records)
     if answer is not None:
         return answer
     return _answer_specific_question(
-        image, ocr, classification, q, q_low, header, matched_records)
+        image, ocr, classification, q, q_low, matched_records)
 
 
 def _answer_scene_text_fallback(ocr, q):

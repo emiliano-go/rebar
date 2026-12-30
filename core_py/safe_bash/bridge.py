@@ -8,6 +8,8 @@ host inspection in ``host.py`` and result rendering in ``render.py``.
 
 No shell is ever involved: the engine interprets commands as data.
 """
+from core_py import attest
+from core_py.voice_lines import say
 from core_py.loud import fell_back as _fell_back
 
 import os
@@ -130,9 +132,8 @@ def handle(ctl, text):
         if outside is not None and _FILE_VERB.search(view or ""):
             return _abstain(
                 "outside_workspace",
-                "that path is outside the workspace I can touch",
-                "Name a file or folder inside the workspace, or load it as a "
-                "document first.")
+                say(None, "shell.outside_reach"),
+                say(None, "shell.name_inside_or_load"))
         return None
     rewritten = _rewrite_paths(view, paths, root)
     special = _special(ctl, rewritten, text, paths, root)
@@ -221,8 +222,8 @@ def _undo_answer(ctl, root, count):
         res = engine.run(("undo %d" % count) if count > 1 else "undo",
                          dry_run=True)
     if not res.get("ok"):
-        return _abstain("nothing_to_undo", res.get("detail") or "no journal",
-                        "There is no file change of mine to undo here.")
+        return _abstain("nothing_to_undo", attest.read("tool", res.get("detail")) or say(None, "shell.no_journal"),
+                        say(None, "shell.nothing_to_undo"))
     plan = {"version": 1, "steps": [
         {"dsl": ("undo %d" % count) if count > 1 else "undo",
          "why": "take back the last file change"}]}
@@ -242,8 +243,8 @@ def _destructive(ctl, root, target, original, raw_shell):
     with _engine(ctl, root) as engine:
         kind = _kind(engine, rel)
         if kind is None:
-            return _abstain("not_found", "nothing at that path",
-                            "Check the path, or ask me to list the workspace.")
+            return _abstain("not_found", say(None, "shell.nothing_there"),
+                            say(None, "shell.check_path"))
         steps = []
         if kind == "file":
             steps.append("remove " + _q(rel))
@@ -256,13 +257,12 @@ def _destructive(ctl, root, target, original, raw_shell):
             steps.extend("rmdir " + _q(path) for path, _k, _s in dirs)
         if not steps:
             return _done(ctl, root, "remove " + rel,
-                         "Nothing to remove under that path.")
+                         say(None, "shell.nothing_to_remove"))
         if len(steps) > _MAX_PLAN_STEPS:
             return _abstain(
                 "too_many_steps",
-                "%d file operations is more than one plan may carry"
-                % len(steps),
-                "Narrow it to one folder, or remove files in smaller groups.")
+                say(None, "shell.too_many_steps", count=attest.read("tool", str(len(steps)))),
+                say(None, "shell.narrow"))
         plan = {"version": 1, "steps": [{"dsl": step,
                                         "why": "the person asked to delete"}
                                        for step in steps]}
@@ -294,17 +294,15 @@ def _pending(ctl, root, plan, preview, original, raw_shell=False):
                    "plan": plan, "plan_text": text,
                    "provenance": provenance,
                    "tree_hash": _tree_hash(root, _journal_dir(ctl, root))}
-    lead = ("I never run raw shell, so I read that as a file request. "
-            if raw_shell else "")
+    attest.read("tool", ["bash", "Run this file plan", *text.splitlines()])
+    lead = say(None, "shell.no_raw_shell") + " " if raw_shell else ""
     return {
         "status": "pending_confirm",
         "tool": "bash",
         "action": "write",
-        "echo": "Change files? Say yes to go ahead, or no to cancel.",
-        "reply": lead + "I can change files in this workspace, but only "
-                 "after you confirm. Nothing has been changed yet: say "
-                 "confirm to run it, or no to keep everything as it is.",
-        "question": "Run this file plan?",
+        "echo": say(None, "shell.echo"),
+        "reply": lead + say(None, "shell.pending"),
+        "question": say(None, "shell.question"),
         "preview": {"plan_text": text,
                     "ok": bool(preview.get("ok")),
                     "destructive": bool(preview.get("destructive")),
@@ -335,15 +333,14 @@ def execute_pending(ctl, pending):
     if root:
         ctl._safe_bash_last_root = root
     if not root or not os.path.isdir(root):
-        return _abstain("outside_workspace", "the workspace is gone",
-                        "Ask again with a path that still exists.")
+        return _abstain("outside_workspace", say(None, "shell.gone"),
+                        say(None, "shell.ask_existing"))
     plan_text = pending.get("plan_text") or ""
     expected = pending.get("tree_hash")
     now = _tree_hash(root, _journal_dir(ctl, root))
     if expected and now and now != expected:
         return {"status": "declined", "tool": "bash", "action": "write",
-                "reply": "The workspace changed since the preview, so I did "
-                         "not run it. Ask again to see a fresh preview."}
+                "reply": say(None, "shell.changed_since")}
     with _engine(ctl, root) as engine:
         res = engine.run(plan_text, confirm=True)
     if not res.get("ok"):

@@ -8,6 +8,9 @@ carries its source, and a side with no evidence says so.
 """
 from __future__ import annotations
 
+from core_py import attest
+from core_py.voice_lines import say
+
 import os
 import re
 import shlex
@@ -113,11 +116,11 @@ def _help_lines(help_text):
 
 def _cli_card(text, root=None, web=True):
     root = root or os.getcwd()
-    card = Card(title="Explain command", kind="cli")
+    card = Card(title=say(None, "explain.explain_command"), kind="cli")
     command = _command_text(text)
     if not command:
         card.abstained = True
-        card.reason = "no command or flag was named"
+        card.reason = say(None, "explain.no_command_or_flag_was_named")
         return card
     card.title = "Explain: `%s`" % command
     tokens = _split_command(command)
@@ -145,30 +148,30 @@ def _cli_card(text, root=None, web=True):
             [row["snippet"] for row in rows]))
         if checked:
             card.trace["answer_plan"] = checked
-        card.add("What it is", [Row(sentence, src)
+        card.add(say(None, "explain.what_it_is"), [Row(sentence, src)
                                 for sentence, src in web_sentences[:2]])
     elif usage:
-        card.add("What it is", [Row(usage[0], Source(
+        card.add(say(None, "explain.what_it_is"), [Row(usage[0], Source(
             kind="command", label=" ".join(argv), path=" ".join(argv)))])
     if usage or flags:
         src = Source(kind="command", label=" ".join(argv), path=" ".join(argv))
         rows_out = [Row(line, src) for line in usage]
         rows_out += [Row(line, src) for line in flags[:8]]
-        card.add("Syntax / Flags", rows_out)
+        card.add(say(None, "explain.syntax_flags"), rows_out)
     if examples:
         src = Source(kind="command", label=" ".join(argv), path=" ".join(argv))
-        card.add("Verbatim example", [Row(line, src) for line in examples])
+        card.add(say(None, "explain.verbatim_example"), [Row(line, src) for line in examples])
     if argv:
         # the provenance of the help quotes is the command that printed them
         shown = " ".join(argv)
         card.remember(shown)
-        card.add("Source", [Row(shown, Source(kind="command", label=shown,
+        card.add(say(None, "explain.source"), [Row(shown, Source(kind="command", label=shown,
                                               path=shown))])
     if not card.sections:
         card.abstained = True
-        card.reason = reason or "no local help and no web docs answered"
-        card.trace["tried"] = ["local `%s --help`" % prog if prog else "local help",
-                               "web lookup for the command"]
+        card.reason = reason or say(None, "explain.no_local_help_and_no_web_docs")
+        card.trace["tried"] = [say(None, "explain.local_help", what=attest.read("document", str(prog))) if prog else say(None, "explain.local_help_2"),
+                               say(None, "explain.web_lookup_for_the_command")]
     return card.finalize()
 
 
@@ -255,11 +258,11 @@ def _pick_attribute(sentences, cue):
 
 
 def _compare_card(text, root=None, web=True):
-    card = Card(title="Explain comparison", kind="compare")
+    card = Card(title=say(None, "explain.explain_comparison"), kind="compare")
     sides = _compare_sides(text)
     if not sides:
         card.abstained = True
-        card.reason = "no two things to compare were named"
+        card.reason = say(None, "explain.no_two_things_to_compare_were_named")
         return card
     a, b = sides
     card.title = "Compare: %s vs %s" % (a, b)
@@ -277,8 +280,8 @@ def _compare_card(text, root=None, web=True):
         card.remember(row["snippet"])
     if not rows_a and not rows_b:
         card.abstained = True
-        card.reason = reason_a or reason_b or "no web evidence for either side"
-        card.trace["tried"] = ["web lookup for %s" % a, "web lookup for %s" % b]
+        card.reason = reason_a or reason_b or say(None, "explain.no_web_evidence_for_either_side")
+        card.trace["tried"] = [say(None, "explain.web_lookup_for", what=attest.read("document", str(a))), say(None, "explain.web_lookup_for", what=attest.read("document", str(b)))]
         return card
     sent_a = _side_sentences(rows_a, a) if rows_a else []
     sent_b = _side_sentences(rows_b, b) if rows_b else []
@@ -300,7 +303,7 @@ def _compare_card(text, root=None, web=True):
             table.insert(0, ("Evidence", lead_a, lead_b))
     if not table:
         card.abstained = True
-        card.reason = "no quotable attribute was found for either side"
+        card.reason = say(None, "explain.no_quotable_attribute_was_found_for_either")
         return card
     header = "| Attribute | %s | %s |" % (a, b)
     sep = "| --- | --- | --- |"
@@ -364,18 +367,18 @@ def _has_subject(query):
 
 def _concept_card(text):
     query = _concept_query(text)
-    card = Card(title="Explain: %s" % (query or str(text or "")),
+    card = Card(title=say(None, "explain.explain_2", what=attest.read("document", str(query or str(text or "")))),
                 kind="concept")
     if not _has_subject(query):
         card.abstained = True
-        card.reason = "no subject to look up"
-        card.trace["tried"] = ["query has no content word"]
+        card.reason = say(None, "explain.no_subject_to_look_up")
+        card.trace["tried"] = [say(None, "explain.query_has_no_content_word")]
         return card
     rows, reason = _web_rows(query, limit=3)
     if not rows:
         card.abstained = True
-        card.reason = reason or "no web docs answered"
-        card.trace["tried"] = ["web lookup for the question"]
+        card.reason = reason or say(None, "explain.no_web_docs_answered")
+        card.trace["tried"] = [say(None, "explain.web_lookup_for_the_question")]
         return card
     sentences = []
     for row in rows:
@@ -385,14 +388,14 @@ def _concept_card(text):
             sentences.append((sentence, src))
     if not sentences:
         card.abstained = True
-        card.reason = "the web rows carried no quotable sentence"
+        card.reason = say(None, "explain.the_web_rows_carried_no_quotable_sentence")
         return card
     checked = _plan_check(text, sentences[0][0], "\n".join(
         row["snippet"] for row in rows))
     if checked:
         card.trace["answer_plan"] = checked
-    card.add("What it is", [Row(sentences[0][0], sentences[0][1])])
+    card.add(say(None, "explain.what_it_is"), [Row(sentences[0][0], sentences[0][1])])
     more = [(s, src) for s, src in sentences[1:3]]
     if more:
-        card.add("More", [Row(s, src) for s, src in more])
+        card.add(say(None, "explain.more"), [Row(s, src) for s, src in more])
     return card.finalize()

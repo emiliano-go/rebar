@@ -18,6 +18,8 @@ prose. The optional integrations are reused where the process has them:
 """
 from __future__ import annotations
 
+from core_py.voice_lines import say
+
 import os
 import re
 import sys
@@ -59,9 +61,9 @@ def answer(text, workspace_root=None, web=False):
     text = str(text or "").strip()
     root = workspace_root or os.getcwd()
     if not text:
-        card = Card(title="Explain", kind="none")
+        card = Card(title=say(None, "explain.explain"), kind="none")
         card.abstained = True
-        card.reason = "empty request"
+        card.reason = say(None, "explain.empty_request")
         return card
     if _ERR_CUES.search(text):
         return _error_card(text, root)
@@ -85,9 +87,9 @@ def answer(text, workspace_root=None, web=False):
         return _cli_card(text, root, web=web)
     if web:
         return _concept_card(text)
-    card = Card(title="Explain", kind="none")
+    card = Card(title=say(None, "explain.explain"), kind="none")
     card.abstained = True
-    card.reason = "no local evidence and web lookup is disabled"
+    card.reason = say(None, "explain.no_local_evidence_and_web_lookup_is")
     return card
 
 

@@ -12,6 +12,8 @@ Env:
   REBAR_WEB_ANSWER_GENERATOR  legacy web generator switch (unchanged)
 """
 from __future__ import annotations
+
+from core_py import attest
 from core_py.loud import fell_back as _fell_back
 
 import os
@@ -82,7 +84,7 @@ def citation_marker(citation: Any, mode: Optional[str] = None) -> str:
         return "[S%d]" % n
     if mode == "plain":
         return superscript_number(n)
-    return '<sup><a href="#src-%d">%d</a></sup>' % (n, n)
+    return say(None, "cite.html", number=attest.read("table", str(n)))
 
 
 def format_citations(text: str, mode: Optional[str] = None) -> str:
@@ -178,7 +180,7 @@ def render_sources(packet: AnswerPacket, mode: Optional[str] = None) -> str:
         if mode == "plain":
             marker = superscript_number(n)
         else:
-            marker = '<a id="src-%d"></a><sup>%d</sup>' % (n, n)
+            marker = say(None, "cite.target", number=attest.read("table", str(n)))
         if src["url"]:
             lines.append("%s %s — %s" % (marker, title, src["url"]))
         else:

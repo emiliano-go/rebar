@@ -36,6 +36,7 @@ from organ.visual_core import (  # noqa: F401 - compatibility re-exports
     _WORD_RE,
     _CURRENCY_RE,
     _AMOUNT_LINE_RE,
+    printed_total,
     _DATE_RE,
     _CODE_HINT_RE,
     _UI_HINT_RE,
@@ -115,7 +116,6 @@ from organ.visual_reader import (  # noqa: F401 - compatibility re-exports
     _cross_reference_records,
 )
 from organ.visual_answer import (  # noqa: F401 - compatibility re-exports
-    _format_image_header,
     _answer_metadata_question,
     _answer_classification_question,
     _answer_transcription,
@@ -170,6 +170,7 @@ def analyze_image(
         "abstained": qa.abstained,
         "reason": qa.reason,
         "answer": qa.answer,
+        "total": qa.total,
         "markdown": qa.markdown,
         "citations": qa.citations,
         "matched_records": qa.matched_records,
@@ -188,24 +189,13 @@ def analyze_image(
 
 def _extract_receipt_total(res: Dict[str, Any]) -> Optional[str]:
     """Extract a clean numeric total string from a visual analysis result if grounded."""
-    reason = str(res.get("reason") or "")
-    answer = str(res.get("answer") or "")
-    if reason == "ocr_numeric_grounded":
-        m = re.search(r":\s*(\d+(?:\.\d{1,2})?)\b", answer)
-        if m:
-            return m.group(1)
-    ocr_dict = res.get("ocr") or {}
-    lines = ocr_dict.get("lines") or []
-    # Prefer an explicit total/grand total/amount due line
-    for ln in reversed(lines):
-        txt = str(ln.get("text") or "")
-        if re.search(r"\b(?:grand\s+total|total|amount\s+due|balance\s+due)\b", txt, re.I):
-            m = _AMOUNT_LINE_RE.search(txt)
-            if m:
-                val = (m.group(1) or m.group(2) or "").replace(",", "")
-                if val:
-                    return val
-    # Fallback: sum currency amounts on receipt_invoice if multiple exist
+    if res.get("total"):
+        return str(res["total"])
+    lines = (res.get("ocr") or {}).get("lines") or []
+    stated = printed_total([str(ln.get("text") or "") for ln in lines])
+    if stated:
+        return stated[0]
+    # no total is stated: sum currency amounts on receipt_invoice if multiple exist
     top_label = str((res.get("classification") or {}).get("top_label") or "")
     if top_label == "receipt_invoice":
         vals: List[float] = []

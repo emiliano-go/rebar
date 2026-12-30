@@ -6,6 +6,9 @@ ripgrep when only a name was given. Every quoted line comes from the file, and
 the card is finalised by the copy gate before it is returned.
 """
 from __future__ import annotations
+
+from core_py import attest
+from core_py.voice_lines import say
 from core_py.loud import fell_back as _fell_back
 
 import ast
@@ -145,7 +148,7 @@ def _detail_python(path, source, lines, tree, symbol, root, card):
     sig = _py_signature(node, lines)
     if sig:
         span = (node.lineno, getattr(node, "end_lineno", node.lineno) or node.lineno)
-        card.add("Signature", [Row(sig, Source(kind="file", label=path,
+        card.add(say(None, "explain.signature"), [Row(sig, Source(kind="file", label=path,
                                               path=_display(path, root),
                                               line=span[0]), block=True,
                                    lang="python")])
@@ -163,13 +166,13 @@ def _detail_python(path, source, lines, tree, symbol, root, card):
                                           path=_display(path, root),
                                           line=node.body[0].lineno)))
             card.remember(doc)
-        card.add("Docstring / top comments", rows)
+        card.add(say(None, "explain.docstring_top_comments"), rows)
     calls = _call_names(node)
     if calls:
         rows = [Row(name, Source(kind="file", label=path,
                                  path=_display(path, root), line=line))
                 for name, line, _count in calls[:8]]
-        card.add("Key calls / dependencies", rows)
+        card.add(say(None, "explain.key_calls_dependencies"), rows)
     if kind == "class":
         methods = [d for d in defs if d["owner"] == name]
         rows = []
@@ -181,7 +184,7 @@ def _detail_python(path, source, lines, tree, symbol, root, card):
             if mdoc:
                 rows.append(Row(mdoc[0], src))
         if rows:
-            card.add("Methods", rows)
+            card.add(say(None, "explain.methods"), rows)
     lines_of_def = range(node.lineno, (getattr(node, "end_lineno", node.lineno) or node.lineno) + 1)
     callers = _callers(name, root, exclude=(path, lines_of_def))
     if callers:
@@ -190,11 +193,11 @@ def _detail_python(path, source, lines, tree, symbol, root, card):
             card.remember(ctext)
             rows.append(Row(ctext.strip(), Source(
                 kind="file", label=cpath, path=_display(cpath, root), line=cline)))
-        card.add("Callers (first five)", rows)
+        card.add(say(None, "explain.callers_first_five"), rows)
     commit = _git_summary(path, root)
     if commit:
         card.remember(commit)
-        card.add("Recent git commit", [Row(commit, Source(
+        card.add(say(None, "explain.recent_git_commit"), [Row(commit, Source(
             kind="git", label="git log", path=_display(path, root)))])
     return True
 
@@ -205,11 +208,11 @@ def _py_outline(path, source, lines, tree, root, card):
     if doc:
         first = doc.strip().splitlines()[0]
         card.remember(doc)
-        card.add("Module docstring", [Row(first, Source(
+        card.add(say(None, "explain.module_docstring"), [Row(first, Source(
             kind="file", label=path, path=_display(path, root), line=1))])
     imports = _import_lines(tree, lines)
     if imports:
-        card.add("Imports", [Row(text, Source(
+        card.add(say(None, "explain.imports"), [Row(text, Source(
             kind="file", label=path, path=_display(path, root), line=line))
             for line, text in imports[:12]])
     defs = [d for d in _py_defs(tree, source) if d["depth"] == 0]
@@ -281,19 +284,19 @@ def _generic_detail(path, source, lines, symbol, root, card):
         start, end, kind = found
         card.title = "Explain: %s (%s)" % (symbol, kind)
         header = lines[start].strip()
-        card.add("Signature", [Row(header, Source(
+        card.add(say(None, "explain.signature"), [Row(header, Source(
             kind="file", label=path, path=_display(path, root), line=start + 1),
             block=True, lang=_lang(path))])
         comments = _leading_comments(lines, start + 1)
         if comments:
-            card.add("Docstring / top comments", [Row(c.strip(), Source(
+            card.add(say(None, "explain.docstring_top_comments"), [Row(c.strip(), Source(
                 kind="file", label=path, path=_display(path, root), line=line))
                 for line, c in comments])
         methods = [it for it in items
                    if it["start"] > start and it["end"] <= end
                    and it["kind"] in ("fn", "def", "function")]
         if methods:
-            card.add("Methods / members", [Row(it["name"], Source(
+            card.add(say(None, "explain.methods_members"), [Row(it["name"], Source(
                 kind="file", label=path, path=_display(path, root),
                 line=it["start"] + 1)) for it in methods[:12]])
         calls = []
@@ -313,7 +316,7 @@ def _generic_detail(path, source, lines, symbol, root, card):
             if len(rows) >= 8:
                 break
         if rows:
-            card.add("Key calls / dependencies", rows)
+            card.add(say(None, "explain.key_calls_dependencies"), rows)
         callers = _callers(symbol, root, exclude=(path, range(start + 1, end + 2)))
         if callers:
             rows = []
@@ -322,18 +325,18 @@ def _generic_detail(path, source, lines, symbol, root, card):
                 rows.append(Row(ctext.strip(), Source(
                     kind="file", label=cpath, path=_display(cpath, root),
                     line=cline)))
-            card.add("Callers (first five)", rows)
+            card.add(say(None, "explain.callers_first_five"), rows)
         commit = _git_summary(path, root)
         if commit:
             card.remember(commit)
-            card.add("Recent git commit", [Row(commit, Source(
+            card.add(say(None, "explain.recent_git_commit"), [Row(commit, Source(
                 kind="git", label="git log", path=_display(path, root)))])
         return True
     # whole file outline
     card.title = "Explain: %s" % _display(path, root)
     for item in items[:12]:
         sig = lines[item["start"]].strip()
-        card.add("%s `%s` (%s)" % (item["kind"], item["name"], _lang(path) or "code"),
+        card.add(say(None, "explain.outline", what=attest.read("document", str(item["kind"])), name=attest.read("document", str(item["name"])), kind=attest.read("document", str(_lang(path) or "code"))),
                  [Row(sig, Source(kind="file", label=path,
                                   path=_display(path, root),
                                   line=item["start"] + 1),
@@ -348,7 +351,7 @@ def _json_outline(path, source, root, card):
         return False
     card.title = "Explain: %s" % _display(path, root)
     if not isinstance(data, dict):
-        card.add("Value", [Row(type(data).__name__, Source(
+        card.add(say(None, "explain.value"), [Row(type(data).__name__, Source(
             kind="file", label=path, path=_display(path, root), line=1))])
         return True
     rows = []
@@ -357,7 +360,7 @@ def _json_outline(path, source, root, card):
                      if ('"%s"' % key) in ln), None)
         rows.append(Row(key, Source(kind="file", label=path,
                                     path=_display(path, root), line=line)))
-    card.add("Top-level keys", rows)
+    card.add(say(None, "explain.top_level_keys"), rows)
     return True
 
 
@@ -365,28 +368,28 @@ def _code_card(text, root=None, symbol=None):
     root = root or os.getcwd()
     token, path = _file_token(text, root)
     symbol = symbol or _symbol_hint(text, token)
-    card = Card(title="Explain", kind="code")
+    card = Card(title=say(None, "explain.explain"), kind="code")
     if not path:
         if symbol:
             return _symbol_search(text, symbol, root)
         card.abstained = True
-        card.reason = "no local file or symbol was named"
-        card.trace["tried"] = ["looked for a code-file path in the request",
-                               "looked for a symbol name"]
+        card.reason = say(None, "explain.no_local_file_or_symbol_was_named")
+        card.trace["tried"] = [say(None, "explain.looked_for_a_code_file_path_in"),
+                               say(None, "explain.looked_for_a_symbol_name")]
         return card
     source = _read_text(path)
     card.remember(source)
     lines = _lines(source)
     if not source.strip():
         card.abstained = True
-        card.reason = "the file is empty or unreadable"
+        card.reason = say(None, "explain.the_file_is_empty_or_unreadable")
         return card
     ok = False
     if path.endswith(".py"):
         try:
             tree = ast.parse(source)
         except SyntaxError as exc:
-            card.add("Parse error", [Row(lines[exc.lineno - 1] if exc.lineno and
+            card.add(say(None, "explain.parse_error"), [Row(lines[exc.lineno - 1] if exc.lineno and
                                          exc.lineno <= len(lines) else str(exc),
                                          Source(kind="file", label=path,
                                                 path=_display(path, root),
@@ -396,8 +399,7 @@ def _code_card(text, root=None, symbol=None):
             ok = _detail_python(path, source, lines, tree, symbol, root, card)
             if not ok:
                 card.title = "Explain: %s" % _display(path, root)
-                card.add("Note", prose="`%s` was not found in this file; the "
-                         "outline follows." % symbol)
+                card.add(say(None, "explain.note"), prose=say(None, "explain.was_not_found_in_this_file_the", what=attest.read("document", str(symbol))))
         if not ok:
             ok = _py_outline(path, source, lines, tree, root, card)
     elif path.endswith((".json", ".jsonl")):
@@ -406,7 +408,7 @@ def _code_card(text, root=None, symbol=None):
         ok = _generic_detail(path, source, lines, symbol, root, card)
     if not ok:
         card.abstained = True
-        card.reason = "no definition or outline could be read from %s" % _display(path, root)
+        card.reason = say(None, "explain.no_definition_or_outline_could_be_read", what=attest.read("document", str(_display(path, root))))
     return card.finalize()
 
 
@@ -419,12 +421,12 @@ def _definition_rows(symbol, root, limit=5):
 
 def _symbol_search(text, symbol, root):
     """A bare symbol: find its definition in the workspace, then explain it."""
-    card = Card(title="Explain: %s" % symbol, kind="code")
+    card = Card(title=say(None, "explain.explain_2", what=attest.read("document", str(symbol))), kind="code")
     rows = _definition_rows(symbol, root)
     if not rows:
         card.abstained = True
-        card.reason = "`%s` was not found in the workspace" % symbol
-        card.trace["tried"] = ["ripgrep/python search for a definition of %s" % symbol]
+        card.reason = say(None, "explain.was_not_found_in_the_workspace", what=attest.read("document", str(symbol)))
+        card.trace["tried"] = [say(None, "explain.ripgrep_python_search_for_a_definition_of", what=attest.read("document", str(symbol)))]
         return card
     path, _line, _text = rows[0]
     return _code_card("%s %s" % (path, symbol), root=root, symbol=symbol)

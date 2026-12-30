@@ -604,7 +604,7 @@ class TestVisualOrganHttpWiring(unittest.TestCase):
         self.assertEqual(code, 200)
         msg = resp["choices"][0]["message"]["content"]
         self.assertIn("149.00", msg)
-        self.assertIn("receipt_invoice", msg)
+        self.assertIn("Total: USD 149.00", msg)         # with the line it rests on
 
         # Ungrounded question over the same image must abstain honestly
         code2, resp2 = self._req(

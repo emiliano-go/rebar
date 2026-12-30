@@ -16,6 +16,7 @@ import tempfile
 import time
 from typing import Dict, List, Optional, Tuple
 
+from core_py import attest
 from organ.visual_image import _parse_image_header
 from organ.visual_core import (
     OCR_TIMEOUT_S,
@@ -672,7 +673,15 @@ def _ocr_cache_store(path: str, payload: Dict[str, object]) -> None:
         pass
 
 
-def extract_ocr(
+def extract_ocr(image: ImagePayload, lang: str = "eng", user: str = "default",
+                apply_personal: bool = True) -> OcrResult:
+    """What is written in the picture: the text a reply may quote."""
+    got = _read_ocr(image, lang, user, apply_personal)
+    attest.read("document", [got.full_text, *(line.text for line in got.lines), *(word.text for word in got.words)])
+    return got
+
+
+def _read_ocr(
     image: ImagePayload,
     lang: str = "eng",
     user: str = "default",

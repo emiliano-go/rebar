@@ -7,6 +7,8 @@ as "no". Pages with text are left to the OCR readers. See ``model/detect.py``.
 """
 from __future__ import annotations
 
+from core_py import attest
+from core_py.voice_lines import say
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -83,9 +85,8 @@ def _side(box: Tuple[int, int, int, int], width: int, height: int) -> str:
     cx, cy = (box[0] + box[2]) / 2 / width, (box[1] + box[3]) / 2 / height
     col = "left" if cx < 1 / 3 else "right" if cx > 2 / 3 else "center"
     row = "top" if cy < 1 / 3 else "bottom" if cy > 2 / 3 else "middle"
-    if row == "middle":
-        return "in the center" if col == "center" else f"on the {col}"
-    return f"at the {row}" if col == "center" else f"at the {row} {col}"
+    where = col if row == "middle" else row if col == "center" else "%s_%s" % (row, col)
+    return say(None, "picture.at." + where)
 
 
 def answer_from_boxes(image: Any, ocr: Any, classification: Any, question: str
@@ -113,18 +114,17 @@ def answer_from_boxes(image: Any, ocr: Any, classification: Any, question: str
          "box": [x0, y0, x1, y1]} for label, score, x0, y0, x1, y1 in boxes]
     if not boxes:
         return {"answered": False, "abstained": True, "reason": "detector_not_found",
-                "answer": f"I don't find any {_plural(noun, 2)} in this picture. The "
-                          "detector can miss things, so this is not a definite no.",
+                "answer": say(None, "picture.box_none", what=attest.read("document", _plural(noun, 2))),
                 "citations": cites}
     n = len(boxes)
-    seen = f"{n} {_plural(noun, n)}"
+    seen = {"count": attest.read("document", str(n)), "what": attest.read("document", _plural(noun, n))}
     if kind == "count":
-        answer = f"I count {seen}."
+        answer = say(None, "picture.box_count", **seen)
     elif kind == "presence":
-        answer = f"Yes, I see {seen}."
+        answer = say(None, "picture.box_yes", **seen)
     else:
         places = [_side((x0, y0, x1, y1), pil.width, pil.height)
                   for _, _, x0, y0, x1, y1 in boxes]
-        answer = f"I see {seen}: " + ", ".join(places) + "."
+        answer = say(None, "picture.box_where", places=", ".join(places), **seen)
     return {"answered": True, "abstained": False, "reason": f"detector_{kind}",
             "answer": answer, "citations": cites}

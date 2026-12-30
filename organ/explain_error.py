@@ -8,6 +8,8 @@ lookup returns nothing, the card says so in its trace instead of guessing.
 """
 from __future__ import annotations
 
+from core_py.voice_lines import say
+
 import os
 import re
 
@@ -141,19 +143,19 @@ def _frame_snippet(frame, root):
 def _error_card(text, root=None):
     root = root or os.getcwd()
     raw, trace_path = _error_text(text, root)
-    card = Card(title="Explain error", kind="error")
+    card = Card(title=say(None, "explain.explain_error"), kind="error")
     card.remember(raw)
     if trace_path:
         card.remember(_read_text(trace_path))
     parsed = _parse_error(raw)
     if not parsed["error"] and not parsed["frames"]:
         card.abstained = True
-        card.reason = "no exception line or stack frame was found"
-        card.trace["tried"] = ["parsed Python, C, Rust and signal frames"]
+        card.reason = say(None, "explain.no_exception_line_or_stack_frame_was")
+        card.trace["tried"] = [say(None, "explain.parsed_python_c_rust_and_signal_frames")]
         return card
     if parsed["error"]:
         line = parsed["error"]
-        card.add("Error", [Row(line, Source(
+        card.add(say(None, "explain.error"), [Row(line, Source(
             kind="file", label=trace_path or "trace",
             path=_display(trace_path, root) if trace_path else "trace",
             line=next((i for i, ln in enumerate(_lines(raw)) if ln.strip() == line), None)
@@ -174,7 +176,7 @@ def _error_card(text, root=None):
             else:
                 rows.append(Row("%s:%d in %s" % (frame["path"], frame["line"],
                                                 frame["func"] or "?"), where))
-        card.add("Location", rows)
+        card.add(say(None, "explain.location"), rows)
     # a targeted lookup of the exact error signature, not the topic
     query = parsed["error"] or parsed["signal"]
     cause, fix = [], []
@@ -197,9 +199,9 @@ def _error_card(text, root=None):
         if not rows and reason:
             card.trace["web"] = reason
     if cause:
-        card.add("Likely cause (cited)", cause[:4])
+        card.add(say(None, "explain.likely_cause_cited"), cause[:4])
     if fix:
-        card.add("Fix / command (copied verbatim)", fix[:4])
+        card.add(say(None, "explain.fix_command_copied_verbatim"), fix[:4])
     # the deepest local frame is the one that raised: quote it as the locus
     local = [(f, _frame_snippet(f, root)) for f in parsed["frames"]]
     local = [(f, s) for f, s in local if s[0]]
@@ -209,7 +211,7 @@ def _error_card(text, root=None):
         focus = next((ln for ln in lines if ln.strip() == frame["code"].strip()),
                      lines[min(len(lines) - 1, 2)] if lines else "")
         if focus:
-            card.add("Where it raised", [Row(focus.strip(), Source(
+            card.add(say(None, "explain.where_it_raised"), [Row(focus.strip(), Source(
                 kind="file", label=frame["path"],
                 path=_display(_path, root), line=frame["line"]))])
     if not cause and not fix:

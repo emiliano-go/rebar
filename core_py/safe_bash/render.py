@@ -4,6 +4,7 @@ import os
 import tempfile
 
 from core_py import attest
+from core_py.voice_lines import say
 from core_py.safe_bash.policy import (FULL_OUTPUT_CAP as _FULL_OUTPUT_CAP,
                                      SUMMARY_AT as _SUMMARY_AT,
                                      WRITE as _WRITE)
@@ -47,7 +48,7 @@ def _done(ctl, root, command, stdout, action="inspect", extra=None,
         "stdout": text,
         "stderr": "",
         "exit_code": 0,
-        "reply": condensed or text or "done.",
+        "reply": condensed or text or say(None, "shell.done"),
         "provenance": provenance or {
             "source": "safe_bash", "root": root, "command": command,
             "tier": "read" if action == "inspect" else "write"},
@@ -80,14 +81,14 @@ def _abstain(reason, detail="", advice="", action=None, ctl=None, command=None,
 
 def _blocked(ctl, root, command, reason, detail, path=None):
     """A command the engine refused: a refusal with a recovery, not a crash."""
-    advice = ("I can only touch files inside this workspace, and I never run "
-              "raw shell.")
+    advice = (say(None, "shell.blocked"))
     if reason in ("not_found", "missing"):
-        advice = "Check the path, or ask me to list the workspace first."
+        advice = say(None, "shell.check_path_first")
     elif reason in ("limit", "input_too_long", "too_many_ops"):
-        advice = "Ask for a narrower range or fewer files."
+        advice = say(None, "shell.narrower")
     elif reason in ("syntax", "empty"):
-        advice = "Try naming the file and the operation in one sentence."
+        advice = say(None, "shell.one_sentence")
+    attest.read("tool", [detail or "", reason or ""])
     return _abstain("safe_bash_blocked", detail or reason, advice,
                     action="inspect", command=command, stderr=detail or reason,
                     exit_code=1)

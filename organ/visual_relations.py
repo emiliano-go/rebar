@@ -8,6 +8,7 @@ never as absent.
 """
 from __future__ import annotations
 
+from core_py import attest
 from core_py.loud import fell_back as _fell_back
 import io
 import logging
@@ -333,11 +334,12 @@ class _Reply:
     def done(self, answer: str, reason: str, items: Sequence[Item] = (),
              answered: bool = True) -> VisualAnswer:
         text = " ".join([answer, *self.notes])
+        attest.read("document", [x for item in items for x in (item.name, item.detail)])
         cites = []
         for item in items:
             box = ", ".join(str(round(v)) for v in item.box)
             cites.append({"source": item.source, "text": "%s [%s]" % (item.detail, box)})
-        md = "\n".join([text, ""] + ["- `%s` %s" % (c["source"], c["text"]) for c in cites])
+        md = "\n".join([text, ""] + ["> %s  " % item.detail for item in items])
         return VisualAnswer(answered=answered, abstained=not answered, answer=text,
                             markdown=md.strip(), reason=reason, citations=cites,
                             matched_records=self.records)

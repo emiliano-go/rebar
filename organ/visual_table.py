@@ -3,6 +3,8 @@ over them. Everything stated is a line of the picture; what does not read as a t
 """
 from __future__ import annotations
 
+from core_py import attest
+from core_py.voice_lines import say
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -50,6 +52,10 @@ def rows(lines: Sequence[Any]) -> list[Row]:
     return out
 
 
+def _seen(value: Any) -> str:
+    return attest.read("document", str(value))
+
+
 def answer(question: str, lines: Sequence[Any]) -> tuple[str, list[str]] | None:
     """(the answer, the lines it rests on) for a question a table settles, else None."""
     lacks, count, total = _LACKS.search(question), _ROWS.search(question), _SUM.search(question)
@@ -64,15 +70,17 @@ def answer(question: str, lines: Sequence[Any]) -> tuple[str, list[str]] | None:
     if lacks:
         gap = [r for r in table if not (r.date if lacks.group(1).lower() == "date" else r.amount)]
         if not gap:
-            return "Every row has one.", [r.text for r in table]
-        return "%s: %s." % ("This row has no " + lacks.group(1).lower() if len(gap) == 1 else "These %d rows have no %s" % (
-            len(gap), lacks.group(1).lower()), "; ".join(r.text for r in gap)), [r.text for r in gap]
+            return say(None, "picture.rows_all"), [r.text for r in table]
+        return say(None, "picture.row_lacks" if len(gap) == 1 else "picture.rows_lack", count=_seen(len(gap)),
+                   what=_seen(lacks.group(1).lower()), rows="; ".join(r.text for r in gap)), [r.text for r in gap]
     chosen = named or table
+    about = {"count": _seen(len(chosen)), "what": _seen(named[0].name) if named else ""}
     if count:
-        return "%d rows%s." % (len(chosen), " of " + named[0].name if named else ""), [r.text for r in chosen]
+        return say(None, "picture.rows_of" if named else "picture.rows", **about), [r.text for r in chosen]
     if not named and not re.search(r"\b(?:whole|table|all|everything|total|altogether)\b", question, re.I):
         return None
     codes = {r.code for r in chosen if r.code}
+    attest.total([r.amount for r in chosen])
     value = "%.2f" % sum(r.amount for r in chosen)
-    return "%s%s, over %d rows%s." % (codes.pop() + " " if len(codes) == 1 else "", value, len(chosen),
-                                      " of " + named[0].name if named else ""), [r.text for r in chosen]
+    return say(None, "picture.sum_of" if named else "picture.sum", total=value,
+               **{**about, "code": _seen(codes.pop()) + " " if len(codes) == 1 else ""}), [r.text for r in chosen]

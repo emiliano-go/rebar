@@ -11,6 +11,9 @@ product's own ``web_fetch`` module for the web (see ``_web_fetch`` for why an
 already-imported copy wins).
 """
 from __future__ import annotations
+
+from core_py import attest
+from core_py.voice_lines import say
 from core_py.loud import fell_back as _fell_back
 
 import os
@@ -85,9 +88,9 @@ class Source:
         if self.line:
             loc = "%s:%d" % (loc, self.line)
         if self.kind == "command":
-            return "`%s` (command output)" % loc
+            return "`%s` (%s)" % (loc, say(None, "explain.command_output"))
         if self.kind == "git":
-            return "`%s` (git)" % loc
+            return "`%s` (%s)" % (loc, say(None, "explain.git"))
         return "`%s`" % loc
 
 
@@ -162,6 +165,10 @@ class Card:
             for row in section.rows:
                 if self._supported(row.text):
                     rows.append(row)
+                    attest.read("document", [row.text, *row.text.splitlines(), row.lang])    # a slice of what was read
+                    if row.source:
+                        attest.read("document", [row.source.label, row.source.url, row.source.path,
+                                                 str(row.source.line or "")])
                 else:
                     dropped.append(row.text[:80])
             section.rows = rows
@@ -172,7 +179,7 @@ class Card:
             self.trace["dropped"] = dropped[:10]
         if not any(s.rows for s in self.sections) and not self.prose:
             self.abstained = True
-            self.reason = self.reason or "no verbatim evidence survived the copy gate"
+            self.reason = self.reason or say(None, "explain.no_verbatim_evidence_survived_the_copy_gate")
         return self
 
     @property
@@ -183,13 +190,13 @@ class Card:
     def render(self):
         out = ["## %s" % self.title, ""]
         if self.abstained:
-            out.append("No evidence found for this request, so nothing is claimed.")
+            out.append(say(None, "explain.no_evidence_found_for_this_request_so"))
             if self.reason:
                 out.append("")
                 out.append("_%s_" % self.reason)
             if self.trace.get("tried"):
                 out.append("")
-                out.append("What was tried: " + "; ".join(self.trace["tried"]))
+                out.append(say(None, "explain.what_was_tried", what="; ".join(self.trace["tried"])))
             return "\n".join(out).rstrip() + "\n"
         for section in self.sections:
             out.append("**%s**" % section.title)
@@ -209,7 +216,7 @@ class Card:
                     out.append("- %s%s" % (row.text, cite))
             out.append("")
         if self.sources:
-            out.append("**Sources**")
+            out.append("**%s**" % say(None, "explain.sources"))
             out.append("")
             for i, src in enumerate(self.sources, 1):
                 out.append("%d. %s" % (i, src.listing(i)))

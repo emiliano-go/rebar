@@ -14,7 +14,7 @@ import shutil
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 MAX_IMAGE_BYTES = int(os.environ.get("REBAR_MAX_IMAGE_BYTES", str(16 * 1024 * 1024)))
 
@@ -276,6 +276,7 @@ class VisualAnswer:
     citations: List[Dict[str, Any]] = field(default_factory=list)
     matched_records: List[Dict[str, Any]] = field(default_factory=list)
     visual_concepts: Optional[Dict[str, Any]] = None
+    total: Optional[str] = None         # the amount an answer about money rests on
 
 def _has_pil() -> bool:
     try:
@@ -377,3 +378,18 @@ def _content_tokens(text: str) -> List[str]:
 def _trim_span(span: str) -> str:
     """A span without the OCR punctuation that is layout, not answer."""
     return (span or "").strip(" \t.,;:|-_/\\'\"()[]{}")
+
+
+_TOTAL_LINE = re.compile(r"(?<!sub )(?<!sub-)\b(?:grand\s+total|total|amount\s+due|balance\s+due)\b", re.I)
+
+
+def amount_of(line: str) -> Optional[str]:
+    """The amount a line of a bill names, or None."""
+    m = _AMOUNT_LINE_RE.search(line)
+    return ((m.group(1) or m.group(2) or "").replace(",", "") or None) if m else None
+
+
+def printed_total(lines: Sequence[str]) -> Optional[Tuple[str, str]]:
+    """(the amount, its line) where a bill states its own total: the last such line counts."""
+    return next(((amount, line) for line in reversed(lines)
+                 if _TOTAL_LINE.search(line) and (amount := amount_of(line))), None)
