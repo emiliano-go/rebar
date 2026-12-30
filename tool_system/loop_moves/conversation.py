@@ -26,6 +26,10 @@ def moves(turn: Turn) -> dict[str, Move]:
 
     def decline(part, state):
         """What no store, page or sum can tell or do: said once, without trying the others."""
-        return Obs("done", voice_lines.say(None, "refusal.out_of_reach", _extra=(part,)), data={"trace": "Out of reach"}) if state.sure >= SURE else None
+        if state.sure < SURE:
+            return None
+        text = voice_lines.say(None, "refusal.out_of_reach", _extra=(part,))
+        # the turn is over, and nothing was done: whoever called must not read it as done
+        return Obs("done", text, data={"trace": "Out of reach", "result": {"status": "abstain", "reason": "out_of_reach", "text": text}})
 
     return {"conversation": Move("conversation", conversation), "heard": Move("heard", heard), "decline": Move("decline", decline)}

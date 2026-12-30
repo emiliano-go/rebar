@@ -10,7 +10,7 @@ from organ.graph.memory_turn import statement_of
 # What an organ or the engine calls its outcome. Anything not listed is never taken as done.
 _STATUS = {"done": "done", "smalltalk": "done", "applied": "done", "preview": "done", "active": "done",
            "ongoing": "done", "code_status": "done", "extracted": "done", "declined": "done",
-           "rolled_back": "done", "act": "done",
+           "rolled_back": "done",
            "call": "ambiguous",          # a client tool call: waiting for its result
            "missing": "missing", "unresolved": "missing",
            "ambiguous": "ambiguous", "clarify": "ambiguous", "ask": "ambiguous", "confirm": "ambiguous",

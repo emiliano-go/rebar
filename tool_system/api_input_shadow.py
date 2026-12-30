@@ -10,10 +10,11 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from core_py.paths import BUNDLED
 from model import input_rust
 from organ.graph import understand
 
-REGISTRY = os.environ.get("REBAR_TOOL_REGISTRY", "")
+REGISTRY = os.environ.get("REBAR_TOOL_REGISTRY") or BUNDLED      # the tool server's own list
 _LOADING = threading.Lock()
 _LOADED: list = []
 # one at a time, after the reply has gone its own way: watching must not slow it
@@ -29,7 +30,7 @@ def missing() -> str:
     if not (input_rust.FOLDER / "model.safetensors").is_file():
         return f"missing {input_rust.FOLDER}"
     if not Path(REGISTRY).is_file():
-        return "REBAR_TOOL_REGISTRY must name the tool registry file"
+        return f"missing the tool registry {REGISTRY}"
     return ""
 
 

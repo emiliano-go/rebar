@@ -195,7 +195,7 @@ class TestChatCqFallbackHttpIntegration(unittest.TestCase):
         sqlite_store.save_records(
             cls._user_data_dir,
             "contacts",
-            [{"id": "c_1", "name": "Alice Smith", "phone": "555-0101"}],
+            [{"id": "c_1", "title": "Alice Smith", "phone": "555-0101"}],
         )
 
         cls._orig_allow_anon = rebar_api.ALLOW_ANONYMOUS

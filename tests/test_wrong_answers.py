@@ -62,7 +62,7 @@ def test_the_forget_signal_is_never_run_as_words():
     from core_py.shared import DROP_PENDING
     from tool_system import api_big_loop
 
-    ctl = SimpleNamespace(pending={"a": 1}, plan=[1])
+    ctl = SimpleNamespace(pending={"a": 1}, plan=[1], data="", converse=lambda *a: None)
     got = api_big_loop.turn({"messages": [{"role": "user", "content": DROP_PENDING}]}, ctl, "u",
                             SimpleNamespace(turn_id="t"))
     assert got["move"] == "drop_pending" and ctl.pending is None and ctl.plan is None

@@ -25,3 +25,18 @@ def test_no_organ_can_be_switched_off():
     files = [*(ROOT / "tool_system").glob("api_*.py"), *(ROOT / "tool_system/loop_moves").glob("*.py")]
     read = {n for p in files for n in re.findall(r'environ\.get\("(REBAR_(?:GRAPH|INPUT)_\w+)"', p.read_text())}
     assert read <= {"REBAR_GRAPH_TRACE_DIR", "REBAR_INPUT_SHADOW"}
+
+
+def test_the_input_head_finds_the_tools_without_being_told_where():
+    import api_input_shadow
+    from core_py.paths import BUNDLED
+
+    assert Path(BUNDLED).is_file() and Path(api_input_shadow.REGISTRY).is_file()
+
+
+def test_a_request_that_is_declined_is_not_reported_as_done():
+    from loop_moves import conversation
+
+    move = conversation.moves(SimpleNamespace())["decline"]
+    said = move.run("fly me to the moon", SimpleNamespace(sure=1.0))
+    assert said.status == "done" and said.data["result"]["status"] == "abstain"

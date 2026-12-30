@@ -77,7 +77,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
         reply = act.act(ctl, understand.Request(store, "query", {act.main_field(by_name[store]): name}, 1.0, _THEIRS.sub(name + "'s ", text)), by_name[store])
         trace.decision("input_head", "act", "%s.query" % store, reason="points back")
         if reply.status == "done":
-            return {"text": reply.text, "status": "act"}
+            return {"text": reply.text, "status": "done"}
     requests = _facts(model, by_name, text, holds, held, ctl) if kind == "change" and sure >= understand.UNSURE else []
     requests = requests or understand.understand_all(model, text, tools, recent, actions=actions, holds=holds if actions else None)
     if requests[0].tool == understand.NONE:
@@ -107,7 +107,9 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     if "done" in statuses and "unread" in statuses:     # what was saved stays; what was not followed is named
         replies = [act.voice.say(None, "act.not_followed", said=r.strip(" ,.;")) if st == "unread" else t
                    for t, st, r in zip(replies, statuses, read_from)]
-    return {"text": "\n\n".join(replies), **_outcome(statuses), "lost": any(r.lost for r in requests)}
+    stores = {r.tool for r in requests} - {understand.NONE}
+    return {"text": "\n\n".join(replies), **_outcome(statuses), "lost": any(r.lost for r in requests),
+            **({"tool": stores.pop()} if len(stores) == 1 else {})}
 
 
 def _wrote(key: tuple[str, str], store: str, record: dict[str, Any]) -> None:
@@ -136,7 +138,7 @@ def _outcome(statuses: list[str]) -> dict[str, Any]:
     if "ask" in statuses:
         return {"status": "ask"}
     if "done" in statuses:      # one part done, another unread: no other organ gets the done one again, so ask here
-        return {"status": "ask" if "unread" in statuses else "act"}
+        return {"status": "ask" if "unread" in statuses else "done"}
     return {"status": "missing", "read_miss": True}
 
 

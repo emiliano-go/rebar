@@ -28,7 +28,7 @@ def test_a_miss_that_is_not_a_read_still_ends_a_writers_turn():
 
 
 def test_one_status_for_several_requests():
-    assert _outcome(["done", "missing"])["status"] == "act"
+    assert _outcome(["done", "missing"])["status"] == "done"
     assert _outcome(["missing", "ask"])["status"] == "ask"
     assert _outcome(["done", "confirm"])["status"] == "confirm"
     assert _outcome(["missing"]) == {"status": "missing", "read_miss": True}

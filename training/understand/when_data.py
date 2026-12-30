@@ -32,6 +32,9 @@ DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 MONTHS = "January February March April May June July August September October November December".split()
 NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
 EACH = 6
+# left to itself Dory hardly ever writes these: what the messages are about is then said, never how to word it
+LEAN = {"repeat": "done again and again, and the message tells how often or on which day it comes round", "length": "and the message tells how much time it takes or lasts, not when it is",
+        "none": "somebody or something with that name: a friend, a cat, a street, a song. The message tells what they are like or did, and no day or month is meant"}
 
 
 def held(w: When) -> bool:
@@ -108,12 +111,17 @@ def reading(text: str, among: list[When], rng: random.Random) -> When | None:
     return found if isinstance(found, When) else None
 
 
-def make(seed: int) -> tuple[int, int, list[dict]]:
+def make(seed: int, lean: list[str] = []) -> tuple[int, int, list[dict]]:
     rng = random.Random(seed)
     (words, among), about = draw(rng), rng.choice(ABOUT)
+    shape = rng.choice(lean) if lean else None
+    while shape and shape not in {w.shape for w in among}:
+        words, among = draw(rng)
+    subject = "%s, %s" % (about, LEAN[shape]) if shape in ("repeat", "length") else LEAN[shape] if shape else about
     got = g.lines(g.chat("You write what ordinary people type to their assistant. Real, natural. One message per line, no numbering, never answer.",
-                         "Write %d messages about %s, %s. Every one has \"%s\" in it, and each time in a different sense: vary what "
-                         "stands around it, the tense and the verb. No other times, dates or numbers." % (EACH, about, rng.choice(STYLES[1:11]), words),
+                         "Write %d messages about %s, %s. Every one has \"%s\" in it, %s: vary what "
+                         "stands around it, the tense and the verb. No other times, dates or numbers." % (
+                             EACH, subject, rng.choice(STYLES[1:11]), words, "each worded in its own way" if shape else "and each time in a different sense"),
                          temperature=1.0, tokens=260))
     out, tried = [], 0
     for text in dict.fromkeys(got):
@@ -131,6 +139,7 @@ def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, required=True)
     args.add_argument("--hours", type=float, default=1.0)
+    args.add_argument("--lean", nargs="*", default=[], choices=LEAN, help="ask for messages where these senses are likely")
     args.add_argument("--jobs", type=int, default=10 ** 6)
     args.add_argument("--workers", type=int, default=2)
     args.add_argument("--server", default=g.SERVER)
@@ -145,7 +154,7 @@ def main() -> None:
         while time.time() < end and seed < last:
             batch = range(seed, min(seed + 4, last))
             seed = batch.stop
-            for _, n, rows in workers.map(make, batch):
+            for _, n, rows in workers.map(lambda s: make(s, a.lean), batch):
                 tried += n
                 for r in rows:
                     if plain(r["text"]) not in seen and plain(r["text"]) not in tests:

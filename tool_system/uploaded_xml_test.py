@@ -36,7 +36,7 @@ ROOT = os.path.join(os.environ.get("TMPDIR") or tempfile.gettempdir(),
 STAGE = os.path.join(ROOT, "stage")
 os.environ.setdefault("REBAR_ORGAN_RS_ARCHIVE", os.path.join(ROOT, "organ"))
 os.environ["TMPDIR"] = os.path.join(ROOT, "tmp")
-REBAR_MCP = os.path.normpath(os.path.join(HERE, "..", "..", "rebar-mcp"))
+REBAR_MCP = os.environ.get("REBAR_MCP_HOME") or os.path.normpath(os.path.join(HERE, "..", "..", "rebar-mcp"))
 if os.path.isdir(REBAR_MCP) and REBAR_MCP not in sys.path:
     sys.path.insert(0, REBAR_MCP)
 
