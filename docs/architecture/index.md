@@ -14,34 +14,27 @@ Every organ and organelle, including what is built but not connected, is on the
 ```mermaid
 flowchart TB
     USER([You: text, files, pictures]) --> SRV["Server: HTTP API and MCP<br/>identity, limits, reply language"]
+    SRV --> GATE["Memory gate<br/>runs before the loop"]
+    GATE --> SPLIT
 
-    subgraph INPUT["Input head"]
-        PICK["Calculation picker<br/>which operation, which words"]
+    subgraph LOOP["The big loop"]
+        direction TB
+        SPLIT["Split into parts<br/>by punctuation and joining words"] --> MOVES["Moves, tried in a fixed order<br/>each decides whether the part is its own"]
+        MOVES --> GRAPH["Turn graph<br/>results recorded, writes staged"]
+        GRAPH --> JUDGE{"Decision head<br/>is the request fulfilled?"}
+        JUDGE -->|not yet, or repair| MOVES
     end
 
-    subgraph VISUAL["Visual head"]
-        direction LR
-        OCR["Text reading<br/>Tesseract · layout"] ~~~ OBJ["Objects and space<br/>D-FINE · boxes · relations"] ~~~ CHART["Charts and tables<br/>geometry · table rows"]
+    subgraph INPUT["Input head (one of the moves)"]
+        direction TB
+        PICK["Record requests<br/>tool · action · values"] ~~~ CALCPICK["Calculation picker<br/>which operation, which words"]
     end
 
-    subgraph DECIDE["Deciding organs"]
-        direction LR
-        ASK["Assistant questions<br/>intent · time · recap"] ~~~ ROUTE["Router and policy<br/>tool choice · permission"] ~~~ PLAN["Plan layer<br/>several steps"] ~~~ BIND["Binding<br/>tool arguments"]
-    end
-
-    subgraph STATE["Memory and records"]
-        direction LR
-        MEM["Memory<br/>save · recall · correct · review"] ~~~ CONV["Conversation memory<br/>answers from past chats"] ~~~ SCHED["Schedule<br/>meetings · reminders"] ~~~ REC["Records<br/>lists · money · contacts"]
-    end
-
-    subgraph GATHER["Gathering organs"]
-        direction LR
-        DOC["Documents<br/>Rust archive · retrieval"] ~~~ WEB["Web<br/>search · page reading"] ~~~ FILES["Files, code, shell<br/>sandboxed"] ~~~ CALC["Reasoner and maths<br/>derive · compute · dates"]
-    end
-
-    subgraph CHECK["Judging and checking"]
-        direction LR
-        JUDGE["Core model<br/>relevance · span · verify · abstain"] ~~~ RULES["Code checks<br/>grounding · types · confirmation"] ~~~ EXEC["Executor and evidence store"]
+    subgraph ORGANS["Organs behind the moves"]
+        direction TB
+        REC["Records · memory<br/>schedule"] ~~~ ASK["Assistant<br/>questions"] ~~~ CALC["Reasoner<br/>and maths"]
+        DOC["Documents<br/>Rust archive"] -.->|no answer| WEB["Web search<br/>page reading"]
+        FILES["Files, code, shell<br/>sandboxed"] ~~~ VIS["Visual head<br/>text · objects · charts"]
     end
 
     subgraph OUTPUT["Output head"]
@@ -49,36 +42,37 @@ flowchart TB
         SEG["Checked quoting<br/>evidence copied unchanged"] --> VOICE["Voice<br/>phrase tables per language"]
     end
 
-    OUT(["Answer with sources, a question, or a named abstention"])
+    MOVES --> INPUT
+    MOVES --> ORGANS
+    JUDGE -->|finish, ask or abstain| OUTPUT
+    OUTPUT --> OUT(["Answer with sources, a question, or a named abstention"])
 
-    SRV -->|text| INPUT
-    SRV -->|pictures| VISUAL
-    INPUT --> DECIDE
-    VISUAL --> DECIDE
-    DECIDE --> STATE
-    DECIDE --> GATHER
-    STATE --> CHECK
-    GATHER --> CHECK
-    CHECK --> OUTPUT
-    OUTPUT --> OUT
+    subgraph NEXT["Planned, not built"]
+        direction LR
+        STEPS["Input head, run first<br/>steps · kind · depends on"] -.-> RUN["Loop handler<br/>one ready step at a time"] -.-> RETRY["Failed step runs again<br/>differently, up to 3 times"]
+    end
+
+    SRV -.-> STEPS
 
     classDef default fill:#ffffff,stroke:#4a4a4a,color:#1a1a1a
     classDef head fill:#eef1fb,stroke:#3f51b5,color:#1a1a1a
     classDef organ fill:#fafafa,stroke:#b8b8b8,color:#1a1a1a
-    class INPUT,VISUAL,OUTPUT head
-    class DECIDE,STATE,GATHER,CHECK organ
+    classDef planned fill:#ffffff,stroke:#9a9a9a,color:#555555,stroke-dasharray:6 4
+    class INPUT,OUTPUT head
+    class LOOP,ORGANS organ
+    class STEPS,RUN,RETRY,NEXT planned
 ```
 
-The graph shows only what runs today.
+Solid boxes run today. Dashed boxes are planned and not built.
 
 | Stage | What happens |
 |---|---|
 | Server | Accepts the request, identifies the user and sets the reply language. |
-| Input head | Picks the calculation a maths question asks for and the words it applies to. |
-| Visual head | Reads text, objects, charts and tables from pictures. |
-| Deciding organs | Answer questions about the assistant, pick the tool, check it may run, and run several steps one at a time. |
-| Gathering organs, memory and records | Gather the evidence or compute the value. |
-| Judging and checking | Proposes a span, value or call, then checks that it is grounded, well typed and allowed. Changes wait for a yes. |
+| Memory gate | Answers or records memory statements before the loop starts. |
+| The big loop | Splits the message, offers each part to the moves in order, records what they return and holds writes until the turn ends. |
+| Input head | One move: picks the records tool, the action and the values. It also picks the calculation a maths question asks for. |
+| Organs | Records, documents, web, files, maths and pictures: gather the evidence or compute the value. |
+| Decision head | Decides whether to finish, try another move, ask, or give up. |
 | Output head | Places the evidence unchanged inside wording from the language catalog. |
 
 Every decision and call along the way is written to the trace and the journal.
