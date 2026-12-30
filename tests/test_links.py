@@ -31,6 +31,9 @@ def _tool(name, **need):
     return {"name": name, "parameters": {"type": "object", "properties": need, "required": list(need)}}
 
 
+NOBODY = lambda request, shown: set()
+
+
 OTHERS = [("how heavy is parcel %d" % i, "weigh_parcel", {"parcel": "P-%d" % i}, {"grams": 100 + i, "scale": "north"}) for i in range(100)]
 
 
@@ -38,18 +41,30 @@ OTHERS = [("how heavy is parcel %d" % i, "weigh_parcel", {"parcel": "P-%d" % i},
 def test_a_named_thing_is_found_and_nothing_else_is_read(many):
     kiln = ("how hot is the blue kiln", "show_kiln", {"called": "blue kiln"}, {"kiln_no": "K7", "called": "blue kiln", "heat": "low"})
     g = _chat(kiln, *OTHERS[:many], now="please empty the blue kiln")
-    assert links.linked(g, [_tool("empty_kiln", kiln_no={"type": "string"})]) == {0}
+    assert links.linked(g, [_tool("empty_kiln", kiln_no={"type": "string"})], NOBODY) == {0}
 
 
 @pytest.mark.parametrize("many", (0, 1, 30, 100))
 def test_the_latest_state_goes_along(many):
     turns = [("unlock the attic", "unlock_room", {"room": "attic"}, {"unlocked": "attic"}), *OTHERS[:many], ("lock up", "lock_room", {}, {"unlocked": None})]
-    assert links.linked(_chat(*turns, now="put the lamp in the attic"), [_tool("store_lamp", lamp={"type": "string"})]) >= {0, len(turns) - 1}
+    assert links.linked(_chat(*turns, now="put the lamp in the attic"), [_tool("store_lamp", lamp={"type": "string"})], NOBODY) >= {0, len(turns) - 1}
 
 
-def test_a_bare_pointing_goes_to_the_turn_before():
-    g = _chat(*OTHERS[:40], now="do it again")
-    assert links.linked(g, [_tool("ring_bell")]) == {39}
+def test_the_head_says_what_is_pointed_at_from_a_short_list():
+    seen = []
+    def last(request, shown):
+        seen.append((request, shown))
+        return {shown[-1][0]}
+    assert links.linked(_chat(*OTHERS[:90], now="do it again"), [_tool("ring_bell")], last) == {89}
+    (request, shown), = seen
+    assert request == "do it again" and 4 <= len(shown) <= links.SHOWN and all(len(c) <= links.CARD for _, c in shown)
+
+
+def test_the_likest_turn_is_on_the_short_list_however_old():
+    old = ("is the walnut cello ready", "show_order", {"order": "cello 9"}, {"state": "drying"})
+    seen = []
+    links.linked(_chat(old, *OTHERS, now="tell me when the cello is dry"), [_tool("ring_bell")], lambda r, shown: seen.extend(shown) or set())
+    assert 0 in [t for t, _ in seen]
 
 
 def test_the_view_holds_the_request_and_those_turns():

@@ -32,17 +32,24 @@ def _graph(*messages):
 
 
 class Scripted:
-    """Answers from a list: "finish", "ask", or (tool, values, lacks)."""
+    """Answers from a list: "finish", "ask", (tool, values, lacks), or "refused": a proposal that does
+    not stand when it is read back."""
 
     def __init__(self, reads):
         self.reads, self.graphs = list(reads), []
 
-    def next(self, graph, tools):
+    def next(self, graph, tools, refused=frozenset()):
         self.graphs.append(state_text.write(graph).text)
         self.now = self.reads.pop(0) if self.reads else "finish"
-        return self.now if isinstance(self.now, str) else self.now[0]
+        return ("finish" if self.now == "refused" else self.now) if isinstance(self.now, str) else self.now[0]
 
-    def values(self, graph, tool):
+    def link(self, request, shown):
+        return set()
+
+    def check(self, graph, tool, args):
+        return () if self.now == "refused" else None
+
+    def values(self, graph, tool, refused=None):
         return self.now[1], {}, self.now[2]
 
 
@@ -50,12 +57,12 @@ class Scripted:
 def test_the_same_rounds_in_lean(tmp_path):
     rng, cases = random.Random(3), []
     for _ in range(1500):
-        cases.append([rng.choice(("finish", "ask", *(("step", rng.randrange(3), rng.random() < .4) for _ in range(5)))) for _ in range(rng.randrange(7))])
+        cases.append([rng.choice(("finish", "ask", "refused", "refused", "refused", *(("step", rng.randrange(3), rng.random() < .4) for _ in range(5)))) for _ in range(rng.randrange(11))])
     rows = ["[%s]" % ", ".join(".%s" % r if isinstance(r, str) else ".step %d %s" % (r[1], str(r[2]).lower()) for r in c) for c in cases]
     parts = [rows[i:i + 50] for i in range(0, len(rows), 50)]
     file = tmp_path / "Check.lean"
     file.write_text(PROOF.read_text() + "\nopen RebarStep in\ndef out (o : Outcome) : String := s!\"{o.steps.map toString} {match o.how with | .finish => \"finish\" | .ask => \"ask\" | .wait => \"wait\"}\"\n" + "".join(
-        "def c%d : List (List RebarStep.Read) := [%s]\n#eval IO.println (String.intercalate \"\\n\" (c%d.map (fun r => out (RebarStep.plan 20 r [] []))))\n" % (i, ", ".join(p), i) for i, p in enumerate(parts)))
+        "def c%d : List (List RebarStep.Read) := [%s]\n#eval IO.println (String.intercalate \"\\n\" (c%d.map (fun r => out (RebarStep.plan 20 r [] [] 5))))\n" % (i, ", ".join(p), i) for i, p in enumerate(parts)))
     done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=200)
     assert done.returncode == 0, done.stdout[-500:] + done.stderr[-500:]
     tools, want = [_tool(str(i)) for i in range(3)], []
@@ -150,7 +157,7 @@ class Knows(step_head.StepHead):
     def fits(self, pairs):
         return True
 
-    def point(self, firsts, seconds):
+    def point(self, firsts, seconds, barred=None):
         self.reads += len(firsts)
         out = []
         for a, b in zip(firsts, seconds):
@@ -209,7 +216,7 @@ def test_a_parameter_that_holds_others_is_filled_from_the_inside():
 
 def test_a_number_that_follows_from_two_others_is_worked_out():
     class Sums(Knows):
-        def point(self, firsts, seconds):
+        def point(self, firsts, seconds, barred=None):
             out = []
             for a, b in zip(firsts, seconds):
                 words = "product" if a.startswith("how is") else "12.35" if a.startswith("first number") else "3" if a.startswith("second number") else None

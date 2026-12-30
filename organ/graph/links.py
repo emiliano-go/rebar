@@ -1,11 +1,12 @@
 """Which earlier turns a request hangs on. The step head reads those and no others.
 
 A long chat is mostly about other things. What is read must not grow with it, nor change because of
-it: so before a step is read, code finds the turns that matter, by what the graph itself holds:
-  - a turn that holds something the request names, whole;
-  - for each value the tools on offer ask for, the latest turn that brought one of that name;
-  - for a state such a turn left behind (what is open, what is current), the latest turn that changed it;
-  - when nothing is named, the turn just before: the request can only point there.
+it. So the first round of the loop links the request to the turns that matter:
+  - the head reads what the request points at ("it", "the other one", "the same", a thing in other
+    words) from a short list of turns that code lays side by side: the likest and the newest;
+  - code adds what is exact: a turn that holds a thing the request names whole; for each value the
+    tools on offer ask for, the latest turn that brought one of that name; for a state such a turn
+    left behind (what is open, what is current), the latest turn that changed it.
 The rest stays in the graph. A value found nowhere in these turns is looked for in all of them.
 Proven in proofs/RebarLinks.lean, tied by tests/test_links.py.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Callable
 
 from organ.graph import chat_graph
 from organ.graph.turn_graph import TurnGraph
@@ -39,28 +41,40 @@ def rare(word_turns: dict[str, set[int]], total: int) -> dict[str, set[int]]:
     return {w: t for w, t in word_turns.items() if len(t) <= max(3, total // 12)}
 
 
-def nearest(said: set[str], word_turns: dict[str, set[int]], total: int) -> int | None:
-    """The turn that shares most with the request, a word counting less the more turns have it; the
-    latest of equals. None when it shares nothing that tells turns apart."""
+def shortlist(said: set[str], word_turns: dict[str, set[int]], turns: list[int]) -> list[int]:
+    """The turns the head is shown, oldest first: those that share most with the request, a word
+    counting less the more turns have it, and the newest. It only bounds what is read; the head chooses."""
     score: dict[int, float] = {}
-    for w, turns in rare(word_turns, total).items():
+    for w, of in rare(word_turns, len(turns)).items():
         if w in said:
-            for t in turns:
-                score[t] = score.get(t, 0.0) + 1.0 / len(turns)
-    return max(score, key=lambda t: (score[t], t)) if score else None
+            for t in of:
+                score[t] = score.get(t, 0.0) + 1.0 / len(of)
+    likest = sorted(score, key=lambda t: (-score[t], -t))[:SHOWN - NEWEST]
+    return sorted({*likest, *turns[-NEWEST:]})
+
+
+SHOWN, NEWEST = 10, 4
+CARD = 150          # characters of one turn on the short list
+
+
+def card(nodes: list[dict]) -> str:
+    """One turn on the short list: what was asked, and the things it was about."""
+    asked = next((" ".join(n["data"]["text"].split()) for n in nodes if n["kind"] == "request"), "")
+    held = [str(v) for n in nodes if n["kind"] == "call" for _p, v in chat_graph._leaves(n["data"]["args"])]
+    text = asked[:CARD - 50] + (" (%s)" % ", ".join(dict.fromkeys(held)) if held else "")
+    return " ".join(text.split())[:CARD]
 
 
 def choose(turns: list[int], named: set[int], holds: list[list[int]], states: dict[int, set[str]]) -> set[int]:
-    """The turns to read, of `turns` in order. `named`: those that hold a thing the request names;
+    """The turns to read, of `turns` in order. `named`: those the head says it points at, and those that hold a thing it names;
     `holds`: for each value wanted the turns that brought one; `states`: the keys each turn brought back."""
     out = set(named) | {max(h) for h in holds if h}
-    if not named and turns:
-        out.add(max(turns))
     keys = set().union(*(states.get(t, set()) for t in out)) if out else set()
     return out | {max(t for t in turns if k in states.get(t, set())) for k in keys}
 
 
-def linked(graph: TurnGraph, tools: list[dict]) -> set[int]:
+def linked(graph: TurnGraph, tools: list[dict], point: Callable[[str, list[tuple[int, str]]], set[int]]) -> set[int]:
+    """`point`: the head, given the request and the short list as (turn, card), says which it hangs on."""
     nodes = graph.nodes()
     now = max((n["turn"] for n in nodes.values()), default=0)
     said = " %s " % _plain(" ".join(n["data"]["text"] for n in nodes.values() if n["kind"] == "request" and n["turn"] == now))
@@ -88,8 +102,12 @@ def linked(graph: TurnGraph, tools: list[dict]) -> set[int]:
             states.setdefault(turn, set()).update(_keys(n["data"].get("value")) - _common(n["data"].get("value")))
     usual = set(word_turns) - set(rare(word_turns, len(turns)))
     named = {t for leaf, t in whole.items() if set(leaf.split()) - usual}
-    if (best := nearest(set(said.split()), word_turns, len(turns))) is not None:
-        named.add(best)
+    by_turn: dict[int, list[dict]] = {}
+    for n in nodes.values():
+        by_turn.setdefault(n["turn"], []).append(n)
+    shown = [(t, card(by_turn[t])) for t in shortlist(set(said.split()), word_turns, turns)]
+    if shown:
+        named |= point(" ".join(" ".join(n["data"]["text"].split()) for n in by_turn[now] if n["kind"] == "request"), shown)
     values = [(h, nodes[h.node]["turn"]) for h in chat_graph.held(graph)]
     of_tools = Counter(w for n in {tuple(sorted(chat_graph.words(n["data"]["tool"]))) for n in nodes.values() if n["kind"] == "call"} for w in set(n))
     telling = {w for w, many in of_tools.items() if many <= 3}

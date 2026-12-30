@@ -34,6 +34,7 @@ PAGE = 750              # characters of tools side by side
 WORDS = 30              # tokens of one value
 TOGETHER = 4            # further pages read at once
 MOST = 8                # steps given out in one reply
+FAULTS = 5              # proposals the check may send back in one reply; then nothing is done on a guess
 
 
 class Step(NamedTuple):
@@ -76,6 +77,43 @@ def pages(names: list[str], cards: dict[str, str]) -> list[list[str]]:
     return out
 
 
+DONE = "nothing is left to do"
+
+
+def proposal(tool: str, args: dict[str, Any]) -> tuple[str, list[tuple[int, int, tuple[str, ...]]]]:
+    """A step as the head reads it back before it is taken, and where each part stands: () is the
+    tool, a path is that parameter's value. Finishing is read back too."""
+    if tool == FINISH:
+        return DONE, [(0, len(DONE), ())]
+    text, at = tool, [(0, len(tool), ())]
+    for path, value in _values_of(args):
+        text += (" with " if len(at) == 1 else ", ") + path[-1].replace("_", " ") + " "
+        shown = " ".join((", ".join(map(str, value)) if isinstance(value, list) else str(value)).split())[:160] or "nothing"
+        at.append((len(text), len(text) + len(shown), path))
+        text += shown
+    return text, at
+
+
+def _values_of(args: dict, path: tuple[str, ...] = ()) -> list[tuple[tuple[str, ...], Any]]:
+    out = []
+    for name, value in args.items():
+        out += _values_of(value, (*path, name)) if isinstance(value, dict) and value else [((*path, name), value)]
+    return out
+
+
+CHECK = "what is wrong in this step"
+LINK = "which earlier turn does this go back to"
+
+
+def links_page(shown: list[tuple[int, str]]) -> tuple[str, list[tuple[int, int, int]]]:
+    text, at = "", []
+    for turn, said in shown:
+        text += " | " if text else ""
+        at.append((len(text), len(text) + len(said), turn))
+        text += said
+    return text, at
+
+
 def question(tool: str, name: str, spec: dict) -> str:
     kind = spec.get("type", "string")
     if kind == "array":
@@ -98,14 +136,15 @@ class StepHead:
         self.net = Encoder(folder, LENGTH)
         self.net.tokenizer.no_truncation()
 
-    def point(self, firsts: list[str], seconds: list[str]) -> list[tuple[int, int, float]]:
+    def point(self, firsts: list[str], seconds: list[str], barred: list[list[tuple[int, int]]] | None = None) -> list[tuple[int, int, float]]:
         """For each pair the characters of the second text it points at, (0, 0) for nothing, and by
-        how much that beats pointing at nothing."""
+        how much that beats pointing at nothing. `barred`: places a check already refused."""
         encoded = [self.net.tokenizer.encode(a, b) for a, b in zip(firsts, seconds)]
         out = []
-        for e, states in zip(encoded, self.net.states(encoded)):
+        for at, (e, states) in enumerate(zip(encoded, self.net.states(encoded))):
             logits = self.net.layer("span", states)
-            inside = np.array([s == 1 for s in e.sequence_ids])
+            off = barred[at] if barred else ()
+            inside = np.array([s == 1 and not any(a < y and x < b for a, b in off) for s, (x, y) in zip(e.sequence_ids, e.offsets)])
             start = np.where(inside, logits[:, 0], -1e4)
             first = int(start.argmax())
             by = float(start[first] - logits[0, 0])
@@ -143,27 +182,57 @@ class StepHead:
             raise ValueError("a line of the graph does not fit beside %d characters" % len(beside))
         return int(limit * 0.75)
 
-    def next(self, graph: TurnGraph, tools: list[dict]) -> str:
+    def link(self, request: str, shown: list[tuple[int, str]]) -> set[int]:
+        """The earlier turns the request hangs on: pointed at one after the other on the short list,
+        until the head points at nothing."""
+        text, at = links_page(shown)
+        out: set[int] = set()
+        for part in state_text.windows(request):
+            barred: list[tuple[int, int]] = []
+            while len(barred) < len(shown):
+                start, end, _ = self.point([LINK + ": " + part], [text], [barred])[0]
+                if not end:
+                    break
+                a, b, turn = next(x for x in reversed(at) if x[0] <= start)
+                barred.append((a, b))
+                out.add(turn)
+        return out
+
+    def check(self, graph: TurnGraph, tool: str, args: dict[str, Any]) -> tuple[str, ...] | None:
+        """The step read back against the graph: None when it stands, else the part that is wrong,
+        () for the step itself or the path of a value. One window that sees a fault is enough."""
+        text, at = proposal(tool, args)
+        beside = CHECK + ": " + text
+        lead = len(beside) - len(text)
+        for state in self.read(graph, beside=beside):
+            start, end, _by = self.point([state.text], [beside])[0]
+            if end:
+                return next((path for a, _b, path in reversed(at) if a <= max(start - lead, 0)), ())
+        return None
+
+    def next(self, graph: TurnGraph, tools: list[dict], refused: frozenset = frozenset()) -> str:
         """The tool of the next step, or finish or ask. A window that sees nothing to do has no say
         when another sees a step; the person is asked only when no page of the graph helps."""
         beside = "x " * (PAGE // 4)
         first = self.read(graph, beside=beside)
-        found = [self._next(s, tools) for s in first]
+        found = [self._next(s, tools, refused) for s in first]
         step = next((f for f in found if f not in (FINISH, ASK)), None)
         if step or ASK not in found:
             return step or FINISH
         for state in self.further(graph, beside=beside, first=first[-1]):
-            if (got := self._next(state, tools)) not in (FINISH, ASK):
+            if (got := self._next(state, tools, refused)) not in (FINISH, ASK):
                 return got
         return ASK
 
-    def _next(self, state: StateText, tools: list[dict]) -> str:
+    def _next(self, state: StateText, tools: list[dict], refused: frozenset) -> str:
+        tools = [t for t in tools if t["name"] not in refused]
+        ends = [e for e in (FINISH, ASK) if e not in refused]
         cards = {t["name"]: card(t) for t in tools} | {k: "%s: %s" % x for k, x in ((k, (k, v)) for k, v in OPTIONS.items())}
         rounds = pages([t["name"] for t in tools], cards)
         while len(rounds) > 1:              # the best of each page meet on one
             found = self._chosen(state, rounds, cards)
             rounds = pages([n for n in found if n], cards) if any(found) else [[]]
-        return self._chosen(state, [[FINISH, ASK, *rounds[0]]], cards)[0] or FINISH
+        return self._chosen(state, [[*ends, *rounds[0]]], cards)[0] or ends[0]
 
     def _chosen(self, state: StateText, rounds: list[list[str]], cards: dict[str, str]) -> list[str]:
         laid = [page(names, cards) for names in rounds]
@@ -173,7 +242,7 @@ class StepHead:
             out.append(next((name for a, _b, name in reversed(at) if a <= start), "") if end else "")
         return out
 
-    def values(self, graph: TurnGraph, tool: dict) -> tuple[dict[str, Any], dict[str, str], list[str]]:
+    def values(self, graph: TurnGraph, tool: dict, refused: dict[tuple, list] | None = None) -> tuple[dict[str, Any], dict[str, str], list[str]]:
         """(values, where each stood, required ones that stand nowhere). The first page is read for
         all of them together; the further ones only for what is needed and not found yet."""
         found: dict[tuple, tuple] = {}
@@ -185,8 +254,11 @@ class StepHead:
         while ask:
             texts = [sources(state, path[-1], spec) for path, spec, state in ask]
             best: dict[tuple, tuple] = {}       # of pages read together, the one that is surest
-            for (path, spec, state), text, (start, end, by) in zip(ask, texts, self.point([question(tool["name"], p[-1], s) for p, s, _ in ask], texts)):
+            off = [_places(state, text, (refused or {}).get(path, ())) for (path, _s, state), text in zip(ask, texts)]
+            for (path, spec, state), text, (start, end, by) in zip(ask, texts, self.point([question(tool["name"], p[-1], s) for p, s, _ in ask], texts, off)):
                 got = taken(state, text, start, end, spec) if end else None
+                if got is not None and got[0] in (refused or {}).get(path, ()):
+                    got = None
                 if got is not None and (path not in best or by > best[path][1]):
                     best[path] = (got, by)
             found |= best
@@ -317,6 +389,15 @@ def slots(schema: dict, path: tuple[str, ...] = (), need: bool = True) -> list[t
     return out
 
 
+def _places(state: StateText, text: str, values: Any) -> list[tuple[int, int]]:
+    """Where refused values stand, in a step or in the words."""
+    out = [(m.start, m.end) for m in state.marks if any(m.value == v for v in values)]
+    for v in values:
+        if isinstance(v, (str, int, float)) and not isinstance(v, bool):
+            out += [m.span() for m in re.finditer(r"(?<!\w)%s(?!\w)" % re.escape(str(v)), text)]
+    return out
+
+
 def wanted(param: str, tool: str) -> Callable[[str], bool]:
     """Could a value under this key be this parameter? It is written out before the rest."""
     names = set(chat_graph.words(param))
@@ -384,7 +465,7 @@ def plan(graph: TurnGraph, tools: list[dict], head: Any = None, seen: Callable[[
     nodes = graph.nodes()
     now = max(n["turn"] for n in nodes.values())
     request = [i for i, n in nodes.items() if n["kind"] == "request" and n["turn"] == now][-1]
-    near = links.linked(graph, tools)
+    near = links.linked(graph, tools, head.link)
     read = links.view(graph, near)
     more = len({n["turn"] for n in nodes.values()}) > len(near) + 1
     added: list[tuple[str, dict]] = []      # what the rounds put on the graph
@@ -402,16 +483,41 @@ def plan(graph: TurnGraph, tools: list[dict], head: Any = None, seen: Callable[[
     by_name = {t["name"]: t for t in tools}
     steps: list[Step] = []
     looked: set[str] = set()                # tools already found lacking: once each
+    refused: set[str] = set()               # what the check sent back, for the step in hand
+    values: dict[str, dict[tuple, list]] = {}
+    faults = 0
+
+    def stands(name: str, args: dict) -> bool:
+        """Read back before it is taken. What is wrong is not proposed again."""
+        fault = head.check(read, name, args)
+        if fault is None:
+            return True
+        seen("check", "%s: %s" % (name, ".".join(fault) or "not this step"))
+        if fault:
+            held = args
+            for key in fault:
+                held = held[key]
+            values.setdefault(name, {}).setdefault(fault, []).append(held)
+        else:
+            refused.add(name)
+        return False
+
     while len(steps) < MOST:
-        name = head.next(read, tools)
+        name = head.next(read, tools, frozenset(refused))
         if name == ASK and more:            # nobody is asked for what an earlier turn may hold
-            name = head.next(whole(), tools)
+            name = head.next(whole(), tools, frozenset(refused))
         seen("step", name)
-        if name in (FINISH, ASK):
-            return Outcome(steps, "wait" if steps else name)
-        args, origins, lacks = head.values(read, by_name[name])
+        if name == ASK:
+            return Outcome(steps, "wait" if steps else ASK)
+        if name == FINISH:
+            if stands(FINISH, {}):
+                return Outcome(steps, "wait" if steps else FINISH)
+            if (faults := faults + 1) > FAULTS:
+                return Outcome(steps, "wait" if steps else ASK)
+            continue
+        args, origins, lacks = head.values(read, by_name[name], values.get(name))
         if lacks and more:
-            args, origins, lacks = head.values(whole(), by_name[name])
+            args, origins, lacks = head.values(whole(), by_name[name], values.get(name))
         if lacks:
             seen("lacks", "%s: %s" % (name, ", ".join(lacks)))
             if steps:                       # the steps given out may bring it
@@ -423,6 +529,12 @@ def plan(graph: TurnGraph, tools: list[dict], head: Any = None, seen: Callable[[
             continue
         if _done(read, now, name, args):    # the same again would change nothing
             return Outcome(steps, "wait" if steps else FINISH)
+        if not stands(name, args):          # still unsure after this many rounds: a person decides
+            if (faults := faults + 1) > FAULTS:
+                return Outcome(steps, "wait" if steps else ASK)
+            continue
+        refused.clear()
+        values.clear()
         steps.append(Step(name, args, origins))
         put("call", {"tool": name, "args": args})
     return Outcome(steps, "wait")
