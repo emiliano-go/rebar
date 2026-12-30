@@ -1,10 +1,11 @@
 """How sentences are put together, written by local Dory: which thing each stated part belongs to,
-what it says about that thing, and how the thing stands. No store of ours is named: a scene is
-one to four everyday things with attributes, all drawn by code, and Dory says it as one message.
+what it says about that thing, and how the thing stands. No store of ours is named.
 
-Every scene is written twice, the second time with the same words in other roles (12 paid for it
-against 12 of it), so that only the sentence tells them apart. A message is kept only if every part
-stands in it once, no other figure appears, and a blind reading recovers the whole scene.
+Code draws only the structure (a topic, one to four things, what is said of each, how it stands);
+Dory invents the things and writes the message as a person would, marking its own parts. Then code
+puts other figures in, so that no figure goes with a role by habit. A message is kept only if every
+marked part stands in it once, no figure is unmarked, it does not echo our descriptions, and a blind
+reading, given the choices in random order, recovers the whole scene.
 
 Never trained on, for the exam: HELD_TOPICS, HELD_ROLES (two roles on one thing) and four things at once.
 
@@ -18,6 +19,7 @@ import json
 import random
 import re
 import time
+from collections import Counter
 from pathlib import Path
 
 from organ.graph.meaning import ROLE, STATUS
@@ -31,47 +33,71 @@ HELD_TOPICS = {"a wedding", "a farm", "music"}
 HELD_ROLES = {frozenset(("paid", "many")), frozenset(("who", "long"))}
 FITS = {"happened": ("paid", "many", "when", "long", "who", "where"), "planned": ("paid", "many", "when", "long", "who", "where"),
         "needed": ("many", "when", "who", "paid"), "holds": ("many", "paid", "where", "mark", "who", "long")}
-SWAPS = {"paid": "many", "many": "paid"}        # the same bare figure reads either way
+ASKED = {        # the same roles and standings as a writer is asked for them
+    "paid": "what it cost or brought in", "many": "how many", "when": "the day or time", "long": "how long it takes or took",
+    "who": "who with, for or from", "where": "the place", "mark": "its code, number or label",
+    "happened": "something done or over", "planned": "something arranged for later", "needed": "something still to get or do",
+    "holds": "how something is these days"}
+SHOWN = [       # how people type, and how to mark it; topics that are never drawn
+    ("two things: something done or over, with what it cost or brought in; something still to get or do, with how many",
+     {"message": "finally got the kite, 14 quid. still need 6 candles tho",
+      "things": [{"name": "kite", "paid": "14"}, {"name": "candles", "many": "6"}]}),
+    ("one thing: something arranged for later, with the day or time, who with, for or from",
+     {"message": "Seeing Priya about the choir thing on Thursday", "things": [{"name": "choir thing", "when": "Thursday", "who": "Priya"}]}),
+    ("two things: something done or over, with how many; something done or over, with what it cost or brought in",
+     {"message": "Sold 9 raffle tickets this morning and made 35 on the cake stall",
+      "things": [{"name": "raffle tickets", "many": "9"}, {"name": "cake stall", "paid": "35"}]}),
+    ("one thing: how something is these days, with its code, number or label, the place",
+     {"message": "the bike lock is 4471, it hangs in the hallway", "things": [{"name": "bike lock", "mark": "4471", "where": "hallway"}]}),
+]
 
 
-def value(rng: random.Random, role: str, pools: dict) -> str:
-    if role == "paid":
-        n = rng.choice([rng.randint(2, 60), rng.randint(2, 60), round(rng.uniform(1, 90), 2)])
-        return rng.choice(["{}", "{}", "{}", "${}", "{} euros"]).format(n)
-    if role == "many":
-        return str(rng.randint(2, 60))
-    if role == "long":
-        return "%d %s" % (rng.randint(2, 12), rng.choice(["minutes", "hours", "days", "weeks", "months"]))
-    if role == "mark":
-        return rng.choice(["%d%s" % (rng.randint(100, 9999), rng.choice("ABKX")), str(rng.randint(10000, 999999))])
-    if role == "when":
-        return g.value(rng, rng.choice(["date", "date", "time"]), {"bare": True})
-    return rng.choice(pools["people" if role == "who" else "places"])
-
-
-def scene(rng: random.Random, pools: dict) -> dict:
-    topic = rng.choice(TOPICS)
-    many = rng.choice([1, 2, 2, 2, 3, 3, 4])
+def scene(rng: random.Random) -> dict:
     rows = []
-    for thing in rng.sample(pools["things"][topic], many):
+    for _ in range(rng.choice([1, 2, 2, 2, 3, 3, 4])):
         status = rng.choice(list(STATUS))
-        roles = rng.sample(FITS[status], rng.choice([1, 1, 2]))
-        rows.append({"thing": thing, "status": status, "parts": [[r, value(rng, r, pools)] for r in roles]})
-    return {"topic": topic, "rows": rows}
+        rows.append({"status": status, "roles": rng.sample(FITS[status], rng.choice([1, 1, 2]))})
+    return {"topic": rng.choice(TOPICS), "rows": rows}
 
 
-def swapped(sc: dict) -> dict | None:
-    """The same things and words, each bare figure in the other role."""
-    rows, changed = [], False
-    for row in sc["rows"]:
-        parts = []
-        for role, v in row["parts"]:
-            other = SWAPS.get(role)
-            if other and v.isdigit() and other in FITS[row["status"]] and other not in [r for r, _ in row["parts"]]:
-                role, changed = other, True
-            parts.append([role, v])
-        rows.append({**row, "parts": parts})
-    return {**sc, "rows": rows} if changed else None
+def asked(rows: list[dict]) -> str:
+    return "%s thing%s: %s" % (["one", "two", "three", "four"][len(rows) - 1], "s" * (len(rows) > 1), "; ".join(
+        "%s, with %s" % (ASKED[r["status"]], ", ".join(ASKED[x] for x in r["roles"])) for r in rows))
+
+
+def other_figures(text: str, rows: list[dict], rng: random.Random) -> tuple[str, list[dict]]:
+    """The message with other figures of the same length in it, the same ones in its marked parts."""
+    fresh: dict[str, str] = {}
+    for row in rows:
+        for role, part in row["parts"]:
+            if role in ("paid", "many", "mark") and part.isdigit():
+                size = len(part) if role == "mark" else rng.choice([1, 2, 2])       # one habit for prices and counts
+                fresh[part] = str(rng.randint(2 if size == 1 else 10 ** (size - 1), 10 ** size - 1))
+    if len(set(fresh.values())) < len(fresh) or set(fresh.values()) & set(re.findall(r"\d+", text)):
+        return text, rows
+    for old in fresh:
+        text = re.sub(r"(?<![\w.,])%s(?!\w|[.,]\d)" % old, fresh[old], text)
+    return text, [{**r, "parts": [[role, fresh.get(p, p)] for role, p in r["parts"]]} for r in rows]
+
+
+def echoes(text: str) -> bool:
+    """Four words in a row out of our own descriptions: written to the label, not by a person."""
+    words = plain(text).split()
+    ours = " | ".join(plain(x) for x in [*ROLE.values(), *STATUS.values(), *ASKED.values()])
+    return any(" ".join(words[i:i + 4]) in ours for i in range(len(words) - 3))
+
+
+def marked(made: dict, sc: dict) -> list[dict] | None:
+    """What Dory marked, if it is the structure that was asked for."""
+    things = made.get("things")
+    if not isinstance(things, list) or len(things) != len(sc["rows"]):
+        return None
+    out = []
+    for got, want in zip(things, sc["rows"]):
+        if not isinstance(got, dict) or set(got) - {"name"} != set(want["roles"]) or not all(isinstance(v, (str, int, float)) for v in got.values()):
+            return None
+        out.append({"thing": str(got["name"]).strip(), "status": want["status"], "parts": [[r, str(got[r]).strip()] for r in want["roles"]]})
+    return out
 
 
 def held(sc: dict) -> str:
@@ -79,7 +105,7 @@ def held(sc: dict) -> str:
         return "topic"
     if len(sc["rows"]) == 4:
         return "four things"
-    return "roles" if any(frozenset(r for r, _ in row["parts"]) in HELD_ROLES for row in sc["rows"]) else ""
+    return "roles" if any(frozenset(row["roles"]) in HELD_ROLES for row in sc["rows"]) else ""
 
 
 def once(part: str, text: str) -> bool:
@@ -109,48 +135,45 @@ def recovered(text: str, sc: dict, rng: random.Random) -> bool:
     return all(stands.get("ABCD"[things.index(r["thing"])]) == states.index(r["status"]) + 1 for r in sc["rows"])
 
 
-def make(job) -> tuple[int, int, list[dict]]:
-    seed, pools = job
-    rng = random.Random(seed)
-    first = scene(rng, pools)
-    tried, out = 0, []
-    for sc in filter(None, (first, swapped(first))):
-        words = [v for r in sc["rows"] for _, v in r["parts"]] + [r["thing"] for r in sc["rows"]]
-        if len({w.lower() for w in words}) < len(words):
+def written(text: str) -> list[dict]:
+    """The JSON objects in what Dory answered, one a line."""
+    out = []
+    for line in text.splitlines():
+        try:
+            row = json.loads(line.strip().rstrip(","))
+        except ValueError:
             continue
-        facts = "\n".join("- %s: it %s; %s" % (r["thing"], STATUS[r["status"]], "; ".join(
-            '"%s" %s' % (v, ROLE[role]) for role, v in r["parts"])) for r in sc["rows"])
-        for text in dict.fromkeys(g.lines(g.chat(
-                "You write what a person TYPES TO their assistant. One message per line, no numbering, never answer.",
-                "The person tells all of this in one message:\n%s\nWrite 4 very different messages, %s. Vary the order and the verbs. "
-                "Use the quoted words and the names of the things exactly, and no other figures." % (facts, rng.choice(STYLES[1:11])),
-                tokens=500))):
-            if not 6 <= len(text) <= 400 or not all(once(w, text) for w in words):
-                continue
-            if g.digits(text) != g.digits(" ".join(words)):
-                continue
-            tried += 1
-            if recovered(text, sc, rng):
-                out.append({"text": text, "job": seed, "held": held(sc), **sc})
-    return seed, tried, out
+        if isinstance(row, dict) and isinstance(row.get("message"), str):
+            out.append(row)
+    return out
 
 
-def pools_of(path: Path) -> dict:
-    if path.is_file():
-        return json.loads(path.read_text())
-    def varied(asks: list[str]) -> list[str]:
-        """A few from each list: one long list from Dory runs down the alphabet."""
-        return [x for ask in asks for x in g.pool(ask, 2)[:14] if not re.search(r"\d", x)]
-
-    pools = {"people": varied(["15 everyday first names of women, as different as possible", "15 everyday first names of men, as different as possible",
-                               "15 first names from Asia, Africa and Latin America, mixed", "15 relatives, each as: my aunt",
-                               "15 people one deals with, each as: my landlord, the plumber"]),
-             "places": varied(["15 well-known cities, from different countries", "15 small towns in different countries",
-                               "15 rooms or corners of a home, each as: the garage", "15 kinds of shop or public building, each as: the library"]),
-             "things": {t: [x.lower() for x in g.pool(f"30 things, errands or events people mention when they talk about {t}: short noun "
-                                                      "phrases of 1 to 3 words, no numbers.", 3) if not re.search(r"\d", x)] for t in TOPICS}}
-    path.write_text(json.dumps(pools))
-    return pools
+def make(seed: int) -> tuple[int, Counter, list[dict]]:
+    rng = random.Random(seed)
+    sc, seen, out = scene(rng), Counter(), []
+    examples = "\n\n".join("Wanted: %s\n%s" % (a, json.dumps(b)) for a, b in rng.sample(SHOWN, 3))
+    said = g.chat("You invent messages people type to their assistant to tell it things. Real, ordinary, specific. Answer with one JSON "
+                  "object a line and nothing else. Every marked part is copied exactly from the message.",
+                  "%s\n\nWanted: %s\nAbout: %s. Written %s. Write 5 messages that differ in things, verbs and word order. In each, the "
+                  "things keep the order given, and there are no figures except the marked ones." % (
+                      examples, asked(sc["rows"]), sc["topic"], rng.choice(STYLES[1:11])), temperature=1.0, tokens=700)
+    for made in written(said):
+        seen["written"] += 1
+        text, rows = made["message"].strip(), marked(made, sc)
+        words = [w for r in rows or () for w in [r["thing"], *(p for _, p in r["parts"])]]
+        if not rows or not 6 <= len(text) <= 400 or len({w.lower() for w in words}) < len(words) or not all(w and once(w, text) for w in words):
+            seen["badly marked"] += 1
+            continue
+        if g.digits(text) != g.digits(" ".join(words)) or echoes(text):
+            seen["stray figure or echo"] += 1
+            continue
+        text, rows = other_figures(text, rows, rng)
+        whole = {"topic": sc["topic"], "rows": rows}
+        if not recovered(text, whole, rng):
+            seen["read otherwise"] += 1
+            continue
+        out.append({"text": text, "job": seed, "held": held(sc), **whole})
+    return seed, seen, out
 
 
 def main() -> None:
@@ -163,25 +186,23 @@ def main() -> None:
     args.add_argument("--avoid", type=Path, nargs="*", default=[], help="files whose sentences may not appear")
     a = args.parse_args()
     g.SERVER = a.server
-    pools = pools_of(a.out.with_suffix(".pools.json"))
     tests = " | ".join(plain(p.read_text()) for p in a.avoid)
     done = [json.loads(x) for x in a.out.read_text().splitlines()] if a.out.exists() else []
     seen, seed = {plain(r["text"]) for r in done}, max((r["job"] for r in done), default=0) + 1
-    end, tried, kept, last = time.time() + a.hours * 3600, 0, 0, seed + a.jobs
-    print("== pools", {t: len(x) for t, x in pools["things"].items()}, flush=True)
+    end, tally, kept, last = time.time() + a.hours * 3600, Counter(), 0, seed + a.jobs
     with a.out.open("a") as fh, cf.ThreadPoolExecutor(a.workers) as workers:
         while time.time() < end and seed < last:
             batch = range(seed, min(seed + 20, last))
             seed = batch.stop
-            for _, n, rows in workers.map(make, [(i, pools) for i in batch]):
-                tried += n
+            for _, n, rows in workers.map(make, batch):
+                tally += n
                 for r in rows:
                     if plain(r["text"]) not in seen and plain(r["text"]) not in tests:
                         seen.add(plain(r["text"]))
                         kept += 1
                         fh.write(json.dumps(r) + "\n")
             fh.flush()
-            print(f"== jobs to {seed} kept {kept} of {tried} read, {len(seen)} in all", flush=True)
+            print(f"== jobs to {seed} kept {kept}, {len(seen)} in all; {dict(tally)}", flush=True)
     print(f"== DONE {len(seen)}", flush=True)
 
 

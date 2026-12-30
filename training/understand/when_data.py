@@ -81,6 +81,25 @@ def meant(w: When) -> str:
                                                    "here": "is going on now"}[w.side])
 
 
+SHOWN = [       # what is meant -> how people put it; about things that are never drawn
+    ("it is 3 days later than today", "picking up the kite in 3 days"),
+    ("it is 10 weeks earlier than today", "we got the piano 10 weeks ago"),
+    ("it comes back again and again, one time per 3 days", "the ferns get watered every 3 days"),
+    ("it takes 2 hours; they do not say when it is", "the ferry ride takes 2 hours"),
+    ("it went on during the whole time from 6 months back until today", "haven't touched the piano these past 6 months"),
+    ("it goes on during the whole time from today until 2 weeks from now", "I'm looking after the parrot for the next 2 weeks"),
+    ("it is 2 days later than 3 May", "the kite festival is 2 days after 3 May"),
+    ("it is on Tuesday, the nearest past one from today", "the parrot got out on Tuesday"),
+    ("it falls in the month that came before the present one", "sold the piano last month"),
+]
+
+
+def echoes(text: str, w: When) -> bool:
+    """Four words in a row out of the situation as we worded it: written to the label, not by a person."""
+    words, ours = plain(text).split(), " | ".join(plain(x) for x in [meant(w), *(d for o in SETS.values() for d in o.values())])
+    return any(" ".join(words[i:i + 4]) in ours for i in range(len(words) - 3))
+
+
 def says(w: When, text: str) -> bool:
     """Do the closed words of the message match: the same amount, the same named day, no other figure?"""
     low = text.lower()
@@ -125,10 +144,12 @@ def make(seed: int) -> tuple[int, int, list[dict]]:
     about, style, tried, out = rng.choice(ABOUT), rng.choice(STYLES[1:11]), 0, []
     for w in draw(rng):
         got = g.lines(g.chat("You write what a person TYPES TO their assistant. One message per line, no numbering, never answer.",
-                             "The person mentions %s. About its time: %s.\nWrite 5 very different messages, %s. Say the time the way "
-                             "people really say it, never the way it is worded here. No other times, dates or numbers." % (about, meant(w), style)))
+                             "%s\n\nMeant: %s\nWrite 5 very different messages like the ones above about %s, %s. Say the time the way people "
+                             "really say it, never the way it is worded here. No other times, dates or numbers." % (
+                                 "\n".join("Meant: %s\nTyped: %s" % x for x in rng.sample(SHOWN, 4)), meant(w), about, style)))
         for text in dict.fromkeys(got):
-            if 6 <= len(text) <= 200 and says(w, text):
+            text = re.sub(r"^Typed:\s*", "", text)
+            if 6 <= len(text) <= 200 and says(w, text) and not echoes(text, w):
                 tried += 1
                 if blind(text, w, rng):
                     out.append({"text": text, "job": seed, "about": about, "when": asdict(w),
