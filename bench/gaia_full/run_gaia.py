@@ -88,7 +88,7 @@ def attachment_files(row, attachments_root):
 
     GAIA carries one optional attachment per row as ``file_name`` /
     ``file_path`` (relative to the dataset root, e.g. ``2023/validation/x.pdf``).
-    The engine's upload contract is ``handle(files=[(name, abs_path), ...])``,
+    The engine's upload contract is ``turn(files=[(name, abs_path), ...])``,
     filed into the documents inbox. A missing attachment file is skipped so a
     text-only mirror (empty file_name) runs unchanged."""
     name = (getattr(row, "file_name", "") or "").strip()

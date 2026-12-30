@@ -105,7 +105,7 @@ spec = {"name": "workouts", "keywords": ["workout", "training"],
 ctl.register_tool(spec)
 # -> {"status": "done", "tool": "workouts", "action": "register",
 #     "keywords": [...], "nouns": {...}, "archive": "workouts.json"}
-ctl.handle("add a run to my workouts on friday")     # pending_confirm or created per gates
+ctl.turn("add a run to my workouts on friday")       # pending_confirm or created per gates
 ctl.unregister_tool("workouts")                     # definition removed; workouts.json stays
 ```
 

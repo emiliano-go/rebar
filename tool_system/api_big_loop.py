@@ -140,6 +140,28 @@ def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
 
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            chat: str = "") -> dict[str, Any]:
+    from core_py import referents
+
+    prev_steps = getattr(ctl, "_ref_steps", None)
+    ctl._ref_steps = []
+    try:
+        reply = _turn_inner(req, ctl, user, trace, chat)
+    finally:
+        steps = list(getattr(ctl, "_ref_steps", ()) or ())
+        ctl._ref_steps = prev_steps
+    raw = reply.get("result")
+    if isinstance(raw, dict):
+        if steps:
+            raw.setdefault("resolved", steps)
+            note = "resolved: " + "; ".join(steps)
+            raw["note"] = (note if not raw.get("note")
+                           else "%s; %s" % (raw["note"], note))
+        referents.remember(ctl, raw)
+    return reply
+
+
+def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
+           chat: str = "") -> dict[str, Any]:
     """One chat turn. Returns {"content", "tool_calls", "move",
     "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
     from api_text import extract_user_text
@@ -173,23 +195,27 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             from core_py import rebar_access
             if not isinstance(exc, rebar_access.AccessDenied):
                 txn.discard()
-                record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
-                       getattr(exc, "graph", None), chat,
-                       getattr(exc, "loop", ()), turn_id, took())
+                if not nested_stage:
+                    record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
+                           getattr(exc, "graph", None), chat,
+                           getattr(exc, "loop", ()), turn_id, took())
                 raise
             txn.discard()
             raw = {"status": "abstain", "reason": "access_denied",
                    "tool": exc.tool, "action": exc.action, "note": exc.note}
             from api_core import render
             content = str(render(raw))
-            record(ctl.data, request, "abstain", getattr(exc, "graph", None),
-                   chat, getattr(exc, "loop", ()), turn_id, took())
+            if not nested_stage:
+                record(ctl.data, request, "abstain", getattr(exc, "graph", None),
+                       chat, getattr(exc, "loop", ()), turn_id, took())
             return {"content": content, "tool_calls": None, "move": "policy",
-                    "trace": "access_denied", "send": None, "result": raw}
+                    "trace": "access_denied", "send": None, "result": raw,
+                    "status": "abstain"}
         except BaseException as exc:
             txn.discard()
-            record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
-                   getattr(exc, "graph", None), chat, getattr(exc, "loop", ()), turn_id, took())
+            if not nested_stage:
+                record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
+                       getattr(exc, "graph", None), chat, getattr(exc, "loop", ()), turn_id, took())
             raise
         raw = result.data.get("result")
         if isinstance(raw, dict):
@@ -242,11 +268,6 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                 result = Result(result.status, str(render(raw)), result.move,
                                 result.state, result.data)
             try:
-                from core_py import referents
-                referents.observe(ctl, raw)
-            except Exception:
-                pass
-            try:
                 ctl._last_ask = original_request.strip() or None
                 base = getattr(ctl, "_prev_turn_base", None)
                 ctl._prev_turn_base = None
@@ -295,4 +316,4 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                        reason="part %d %s" % (step.part, step.action))
     return {"content": content, "tool_calls": result.data.get("tool_calls"), "move": result.move,
             "trace": result.data.get("trace") or result.move, "send": send,
-            "result": result.data.get("result")}
+            "result": result.data.get("result"), "status": result.status}

@@ -4,7 +4,7 @@ One :class:`RebarEngine` owns an in-process ``ToolCtl`` registry containing
 exactly one tau2 domain's tools.  A turn is planned in two Rebar-native steps
 that are both part of the ordinary ``ToolCtl.turn`` surface:
 
-  * route + bind - ``handle(request)`` picks a registered tool and fills its
+  * route + bind - ``turn(request)`` picks a registered tool and fills its
     declared fields from the request;
   * repair - when the call is missing a required argument, the value is read
     from the conversation ledger (values an earlier tool result printed) by
