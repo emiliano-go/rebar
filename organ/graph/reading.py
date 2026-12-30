@@ -33,7 +33,7 @@ def read(text: str, now: datetime | None = None) -> Reading:
     said = read_when(text, now or datetime.now().astimezone())
     stated = said.problem is None and said.repeat is None
     # words taken as "when" count as that only if a day, a time or a repeat came out of them
-    timed = said.day or said.start or said.repeat or said.problem
+    timed = said.day or said.start or said.repeat
     rest = said.rest if timed else text.lower()
     return Reading(frozenset(_figures(rest)), said.day if stated else None,
                    frozenset(_figures(text)),
