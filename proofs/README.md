@@ -10,7 +10,7 @@ Keep these levels separate when reading any claim in this directory.
 
 | Level | What it means | What this directory establishes |
 | --- | --- | --- |
-| 1. Formal definitions and mathematical correctness | The definitions are precise and the lemmas about them are machine-checked. | Established for the modelled definitions, in all three files. |
+| 1. Formal definitions and mathematical correctness | The definitions are precise and the lemmas about them are machine-checked. | Established for the modelled definitions, in all files. |
 | 2. Abstract pipeline correctness | An end-to-end theorem about a Lean model of the pipeline. | Established by `RebarZeroHallucination.rebar_pipeline_grounded`, relative to `IsGroundedOutput`. |
 | 3. Deployed implementation correspondence | The running Python/C++/Rust system refines the Lean model. | **Not established.** Only differential tests connect some gates to Python. |
 
@@ -29,6 +29,7 @@ for a few gates, not a proof of refinement.
 | `RebarVgdOracle.lean` | Executable oracle and proofs for the write-mutation policy, the NLI polarity/year decision layer, and the exact numeric whitelist, with strict batch parsing. The NLI model consumes lexical facts (predicate relation, context overlap, negation cues, year sets) documented at `decideVerify`; it is not a reimplementation of the tokenizer/stemmer. Supports batch differential queries with `lean --run ... --batch`. |
 | `RebarReplyGrounding.lean` | The heads and the reply writer: input values are slices of the request, object answers name only detected objects, an accepted reply holds only allowed words and planned values (so no new numbers), and a record change needs a yes. `tests/test_reply_check_lean.py` compares its checker with `organ/internal/reply_check.py`. It does not prove that the chosen evidence answers the question. |
 | `RebarZeroHallucination.lean` | Five-head pipeline model: reranking, extractive spans, NLI gate, tool routing, pointer-copy mixing with labelled entries and a generation witness, numeric trie and evidence provenance, quantity-aware symbolic aggregation, and the end-to-end grounding theorem. |
+| `RebarPersonalModelPromotion.lean` | Personal handwriting model promotion: a candidate replaces the active model only when its held-back character error is strictly lower and its printed-control error is no worse. `organ/handwriting/promotion.py` is the executable twin; `tests/test_handwriting_promotion_lean.py` differentially checks it. It does not prove classifier generalization or that the held-back/printed sets represent a real user. |
 
 ## Evidence, quantity and generation model
 
@@ -92,6 +93,13 @@ for a few gates, not a proof of refinement.
 - **End-to-end composition.** `runRebarPipeline` composes all five heads, and
   every accepted output satisfies `IsGroundedOutput`
   (`rebar_pipeline_grounded`).
+- **Personal handwriting promotion.** `shouldPromote` uses exact
+  cross-multiplication of integer `(errors, total)` scores.  A promoted model
+  strictly improves held-back reading (`promotion_improves_heldout`) and does
+  not worsen printed control (`promotion_keeps_printed_no_worse`); candidates
+  that fail either test are refused (`worse_heldout_refused`,
+  `worse_printed_refused`).  The two-part rule is an iff
+  (`promotion_iff`).
 
 ## Review items and their status
 
@@ -135,6 +143,10 @@ for a few gates, not a proof of refinement.
   accept `"12.34"` when `"12"` and `"34"` are attested; the Lean model does not
   claim to reproduce that state machine.
 - No refinement proof connects any Lean model to the deployed code.
+- The personal handwriting proof establishes only the comparison rule.  It
+  does not establish that the shape features are sufficient, that the
+  held-back lines are representative, or that the printed control covers the
+  fonts a user will see.
 
 ## Verifying
 
@@ -144,6 +156,7 @@ Lean 4 (tested with 4.37.1) from an `elan` installation:
 lean proofs/RebarCqPerformance.lean
 lean proofs/RebarVgdOracle.lean
 lean proofs/RebarZeroHallucination.lean
+lean proofs/RebarPersonalModelPromotion.lean
 ```
 
 If `lean` is not on `PATH`, use the elan binary directly, for
