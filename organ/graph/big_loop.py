@@ -15,15 +15,15 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from core_py import observe
 from core_py.voice_lines import say
-from organ.graph import context, followup, plan, reading
+from organ.graph import context, followup, plan, reading, rules
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
+from organ.graph.rules import MAX_MOVES
 from organ.graph.turn_graph import TurnGraph
 
-MAX_MOVES = 12      # moves that returned something, over the whole turn
 CANNOT = "I could not get an answer to that."
 STATUSES = ("done", "missing", "ambiguous", "failed")      # what every move reports, or None
 _NUMBER = re.compile(r"(?<![\w.,])[€$£]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.,])[€$£]?\s?\d+(?:\.\d+)?")
@@ -165,7 +165,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     which try this is (state.attempt), and it has to do something it has not done: read further,
     ask otherwise. One with nothing different to try does not ask, or answers None.
     """
-    claimed = False
+    tally = rules.Tally(moves=state.moves)
     stated = reading.read(part)     # one reading of the part, held against every store result
     state.log.append({"part": state.part, "read": {"figures": sorted(stated.figures),
                                                    "day": str(stated.day or "")}})
@@ -177,23 +177,24 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
         observe.emit("debug", "kind", text={"request": part}, kind=chosen["kind"], sure=chosen["sure"])
     state.misses = []
     halved: list[str] = []           # what a store lost of this part: nobody else saves it unasked
-    wrote = False                    # a write was kept for this part: no second one
     best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
-    fresh, first = True, True
+    fresh = True
     only: set[str] | None = None        # a repeat that nothing new justifies is for who asked
     passes = 0
-    while fresh and state.moves < MAX_MOVES:
+    while fresh and rules.may_round(tally):
         fresh, again = False, set()
         passes += 1
+        first = passes == 1
+        tally = replace(tally, rounds=passes)
         for move in moves:
             if only is not None and move.name not in only:
                 continue
-            if state.moves >= MAX_MOVES:
+            if tally.moves >= MAX_MOVES:
                 break
             owns = move.writes(part)
             # one writer per request: no second organ writes after one claimed it or in a chain
-            if owns and (claimed or several or not first or wrote):
+            if not rules.may_run(tally, owns, several):
                 if first:
                     state.steps.append(Step(state.part, move.name, "closed"))
                     state.log.append({"part": state.part, "move": move.name, "round": passes,
@@ -230,8 +231,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 state.tries[key] = state.attempt
             changes = txn.changes(point) if txn else []
             if obs is None:
-                for store, key, before, after in changes:      # saved by a move that then passed
-                    state.graph.stage(request, store, key, before, after, move.name, status="incidental")
+                if rules.settle(tally, rules.Seen(passed=True, changed=bool(changes)))[2]:
+                    undo()          # it saved something and then said the request is not its own
+                    entry["undone"] = len(changes)
                 if first:
                     state.steps.append(Step(state.part, move.name, "pass"))
                 continue
@@ -248,27 +250,39 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 lacks = halved
             if lacks and (changes or obs.data.get("store")) and stated.every:
                 halved = lacks
+            if changes and tally.wrote and not lacks:
+                lacks = ["a second save"]
             if lacks:       # it did something else than was said: undone, and the others get the part
+                tally = rules.settle(tally, rules.Seen(lacks=True, changed=bool(changes)))[0]
                 entry.update(action="repair", unused=lacks)
                 undo()
-                state.moves += 1
+                state.moves = tally.moves
                 state.graph.commit("decision", [], decision="continue", reason="unused: %s" % ", ".join(lacks))
                 state.steps.append(Step(state.part, move.name, obs.status, "repair"))
                 state.misses.append((move.name, Obs("failed", say(None, "loop.unused", value=", ".join(lacks)),
                                                     data={"unused": lacks})))
                 continue
-            claimed = claimed or not (quiet or passed_on or obs.data.get("more"))
-            if (move.name, obs.text) in seen:
+            what = rules.Seen(changed=bool(changes), repeat=(move.name, obs.text) in seen, quiet=quiet,
+                              more=bool(obs.data.get("more")), passed_on=passed_on, done=obs.status == "done",
+                              asks=obs.status == "ambiguous" or bool(obs.data.get("tool_calls")),
+                              wants=bool(obs.data.get("wants")), owns=owns and not passed_on)
+            was = tally
+            if what.repeat:
+                tally = rules.settle(was, what)[0]
                 entry["action"] = "same as before"
                 undo()                          # the same result again: its effects do not count twice
                 continue
             seen.add((move.name, obs.text))
             fresh = fresh or obs.status == "done"       # a round of misses teaches nothing
             state.moves += not quiet                    # a refusal spends no other move's turn
+            if (quiet or what.more) and changes:        # not an ending: nothing it saved stays
+                undo()
+                entry["undone"], changes = len(changes), []
             node = _commit(state, request, move.name, obs, parents)
             for store, key, before, after in changes:
                 state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
-            if quiet or obs.data.get("more"):           # not an ending
+            if quiet or what.more:                      # not an ending
+                tally = rules.settle(was, what)[0]
                 state.graph.commit("decision", [], decision="continue", reason=obs.text)
                 state.steps.append(Step(state.part, move.name, obs.status, "continue"))
                 entry.update(action="continue", more=bool(obs.data.get("more")),
@@ -276,9 +290,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if obs.data.get("more") and state.attempt < MAX_MOVES:
                     again.add(move.name)
                 continue
-            known = _known(obs, owns and not passed_on, changes)
+            known = rules.ruled(what)
             if known:
-                action, why = known
+                action, why = known, _WHY[known, obs.status == "done"]
             else:       # an answer that changed nothing: did it fulfil the request?
                 view = _view(state, request)
                 said = head.decide(view)
@@ -290,18 +304,17 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                     why = "refused %s: %s" % (said.action, err)
                 if action in ("clarify", "call"):       # an answer is not a question
                     action, why = "continue", "refused %s: nothing was asked" % said.action
+            tally, action, taken_back = rules.settle(was, replace(what, said=action))
             state.graph.commit("decision", [], decision=action, reason=why)
             state.steps.append(Step(state.part, move.name, obs.status, action))
             entry.update(action=action, because=why)
-            if action in ("repair", "abstain") and (obs.status == "done" or changes):
+            if taken_back:
                 state.graph.revert(node, why or "did not help")   # the changes go with it
                 undo()
                 if obs.data.get("looked") and obs.status == "done":
                     # it went outside and that answer is not said: nor is a miss that
                     # speaks only of the user's own data, or asks for the search just made
                     state.misses.append((move.name, Obs("failed", CANNOT, data={"looked": True})))
-            elif changes:
-                wrote = True
             if action == "finish":
                 if obs.status == "done":
                     state.graph.mark(request, "fulfilled", why)
@@ -319,7 +332,6 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                     best = None
             elif action != "repair":
                 best = (move.name, obs, "partial", node)
-        first = False
         only = None if fresh else again
         fresh = fresh or bool(again)
     _stop(state, "move cap" if state.moves >= MAX_MOVES else "nothing new", passes)
@@ -345,19 +357,10 @@ def _lacks(stated: reading.Reading, obs: Obs, changes: list) -> list[str]:
     return lacks
 
 
-def _known(obs: Obs, owns: bool, changes: list) -> tuple[str, str] | None:
-    """What code can tell without judging the answer; None leaves it to the decision head."""
-    if obs.status == "ambiguous" or obs.data.get("tool_calls"):
-        return "clarify", "waiting on the user or the client's tool"
-    if obs.data.get("wants") and not changes:
-        return "continue", "a search is still to be made"
-    if owns:
-        return "finish", "the organ that may write has the say on a statement"
-    if obs.status != "done":
-        return "continue", "nothing states it yet"
-    if changes:
-        return "finish", "saved"
-    return None
+# why code decided, for the record
+_WHY = {("clarify", False): "waiting on the user or the client's tool", ("clarify", True): "waiting on the user or the client's tool",
+        ("continue", False): "nothing states it yet", ("continue", True): "a search is still to be made",
+        ("finish", False): "the organ that may write has the say on a statement", ("finish", True): "saved, or the writer's own answer"}
 
 
 def _answered(got) -> bool:
@@ -436,7 +439,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if check:
         moves = [_checked(m, check) for m in moves]
     front, moves = [m for m in moves if m.whole], [m for m in moves if not m.whole]
-    graph, steps = {}, []
+    graph, steps, spent = {}, [], 0
     if front:
         state = State(request, [request], log=log)
         try:
@@ -446,8 +449,8 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
             raise
         if result.status != "pass":
             return result
-        graph, steps = {"graph": state.graph}, state.steps
-    state = State(request, _split(request), log=log, pick=pick, steps=steps, **graph)
+        graph, steps, spent = {"graph": state.graph}, state.steps, state.moves
+    state = State(request, _split(request), log=log, pick=pick, steps=steps, moves=spent, **graph)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
