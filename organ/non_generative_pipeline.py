@@ -1081,8 +1081,13 @@ class CopyGroundingVerifier:
                 abstain_reason="missing_provenance_span",
             )
 
-        # Hard copy invariant: candidate text MUST match exact slice of cited span.
-        if src.text[candidate.char_start : candidate.char_end] != candidate.text:
+        # Hard copy invariant: candidate text MUST match exact slice of cited span,
+        # and the offsets must be valid non-negative bounds (a reversed or
+        # out-of-range slice must not match empty text by Python slicing).
+        if not (
+            0 <= candidate.char_start <= candidate.char_end <= len(src.text)
+            and src.text[candidate.char_start : candidate.char_end] == candidate.text
+        ):
             return VerificationVerdict(
                 accepted=False,
                 label="contradicts",
