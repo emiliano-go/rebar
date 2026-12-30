@@ -20,7 +20,7 @@ from typing import Any
 
 from core_py import staging
 from core_py import attest, observe
-from organ.graph import big_loop, chat_graph, context
+from organ.graph import big_loop, chat_graph, choose_file, context
 from organ.graph.big_loop import Move
 from organ.graph.heads import ACTIONS
 from organ.graph.judge import LearnedHead
@@ -302,7 +302,8 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                                   prepare=lambda text: _prepare(ctl, staged, text, kind_of),
                                   check=lambda obs: _check(staged, obs),
                                   sourced=lambda obs, changes: _unsourced(obs.text, changes, "loop"),
-                                  pick=kinds.picker(kind_of) if kind_of else None, past=past)
+                                  pick=kinds.picker(kind_of) if kind_of else None, past=past,
+                                  reopen=choose_file.reader(ctl.documents_find))
             request = result.state.request
         except Exception as exc:
             from core_py import rebar_access

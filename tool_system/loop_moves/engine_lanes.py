@@ -12,6 +12,8 @@ def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
             return None
         if name == "claim" and state.documents_failed:     # a document question stays with the documents
             return None
+        if name in ("models_a", "models") and getattr(state, "files", ()):
+            return None             # they read every file, and the person said which
         got = turn.ctl.loop_lane(name, part)
         if not got:
             return None

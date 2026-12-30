@@ -13,7 +13,7 @@ from typing import Any, NamedTuple
 from organ.graph.turn_graph import TurnGraph
 
 # which moves look in a place. No other move runs for a question that is asked again there
-PLACES = {"documents": ("received", "documents", "models"),
+PLACES = {"documents": ("received", "documents", "find_file", "models"),
           "records": ("records", "input", "memory", "schedule", "learn"),
           "web": ("web",)}
 
@@ -33,6 +33,7 @@ class Again:
     node: str
     place: str
     change: str = ""            # words of this message that change the question: "the 2025 one"
+    files: tuple[str, ...] = ()     # only in these: the person was asked which file, and said
 
 
 Reader = Callable[[str, TurnGraph], "Again | None"]

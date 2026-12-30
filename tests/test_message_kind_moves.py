@@ -55,7 +55,7 @@ def test_the_kind_is_logged_once_for_the_part():
 
 def moves():
     from loop_moves import kinds
-    names = {*kinds.ALWAYS, *kinds.LAST, *(n for v in kinds.FOR.values() for n in v)}
+    names = {*kinds.ALWAYS, *kinds.ANY, *kinds.LAST, *(n for v in kinds.FOR.values() for n in v)}
     return kinds, [B.Move(n, lambda p, s: None, lambda p: True) for n in sorted(names)]
 
 

@@ -87,6 +87,7 @@ class State:
     past: TurnGraph = field(default_factory=TurnGraph)      # the loops of this chat's earlier turns, joined: read, never written
 
     reopen: elsewhere.Reader | None = None      # does this message only say where to look for an earlier question?
+    files: tuple = ()                           # the files the person chose, for the question asked again
     place: str = ""                             # the one place the person said to look: set while that question is asked again
 
     @property
@@ -140,7 +141,11 @@ def _view(state: State, request: str, owns: bool = False) -> GraphView:
                  for n in g.nodes().values() if n["for"] == request and "move" in n["data"])
     if owns and seen:
         seen = (*seen[:-1], {**seen[-1], "owns": True})
-    return GraphView("turn", g.requests()[request]["data"]["text"], len(g.commits), seen,
+    # what a move answered is judged against the question as it read it: the words that only said in
+    # which file are used up, and no line of that file repeats them
+    mine = [n for n in g.nodes().values() if n["for"] == request and "move" in n["data"]]
+    read_as = (mine[-1]["data"].get("data") or {}).get("read_as") if mine else ""
+    return GraphView("turn", read_as or g.requests()[request]["data"]["text"], len(g.commits), seen,
                      max(0, MAX_MOVES - state.moves), open=() if g.support(request) else (request,),
                      before=tuple(s.line for s in chat_graph.steps(state.known)), waiting=chat_graph.left_open(state.past))
 
@@ -473,11 +478,11 @@ def _again(part: str, request: str, again: elsewhere.Again, moves: Sequence[Move
     child = state.graph.request(text, "elsewhere", parents=(request,))
     state.graph.commit("decision", [], decision="continue",
                        reason="again: %s in %s" % (chat_graph.where(state.past, again.node), again.place))
-    held, state.pick, state.place = state.pick, elsewhere.only(again.place), again.place
+    held, state.pick, state.place, state.files = state.pick, elsewhere.only(again.place), again.place, again.files
     try:
         got = _through(text, child, (), moves, state, head, several, txn, value_of, depth=1)
     finally:
-        state.pick, state.place = held, ""
+        state.pick, state.place, state.files = held, "", ()
         state.wanted.pop(state.part, None)      # a search that place asked for: they said where to look
     if got:
         if _answered(got):

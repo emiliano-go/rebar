@@ -530,14 +530,58 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             else:
                 self.__dict__.pop(a, None)
 
-    def documents_answer(self, question, judged=(), kept=(), tables=()):
+    def documents_find(self, text, among=()):
+        """Which of the loaded files does `text` describe (organ/graph/which_file.py)? Reads only, plain data.
+        `among`: only these names."""
+        import datetime
+        from organ.graph import which_file as describe
+        none = {"files": [], "sure": False, "told": False, "kind_only": False, "other": [], "asks": text, "itself": False}
+        if not (among or describe.mentions(text)):
+            return none
+        if self.docs is None:
+            self._docs_reload()
+        if self.docs is None:
+            return none
+        now, ctx, held = datetime.datetime.now().astimezone(), self.docs["ctx"], {}
+        for path in self.docs["files"]:
+            name = os.path.basename(path)
+            if os.path.exists(path) and (not among or name in among):
+                held[name] = describe.Held(name, datetime.datetime.fromtimestamp(os.path.getmtime(path)).astimezone())
+        rust, names = ctx.get("rust"), ctx.get("rust_filemap") or {}
+        contents = (lambda word: {os.path.basename(names[h["doc_id"]]) for h in rust.search_hits(word, k=50, doc_ids=ctx.get("rust_doc_ids")) if h.get("doc_id") in names}) if rust else None
+        got = describe.find(text, list(held.values()), now, contents)
+        out = [{"name": n, "changed": describe.changed(held[n], now), "why": [[c.word, c.way] for c in got.why[n]]} for n in got.files]
+        attest.read("table", [x for f in out for x in (f["name"], f["changed"])])
+        return {"files": [f["name"] for f in out], "about": out, "sure": got.sure, "told": got.told, "kind_only": got.kind_only, "other": list(got.other), "asks": describe.without(text, got), "itself": describe.itself(text, got)}
+
+    def _describes_file(self, text, named=False):
+        got = self.documents_find(text)
+        return got["told"] and (named or not any("." in word for f in got["about"] for word, _way in f["why"]))
+
+    def _docs_only(self, names):
+        """The loaded archive as if it held only these files."""
+        docs, ctx = self.docs, self.docs["ctx"]
+        ids = sorted(i for i, n in (ctx.get("rust_filemap") or {}).items() if os.path.basename(n) in names)
+        return {**docs, "files": [f for f in docs["files"] if os.path.basename(f) in names], "ctx": {**ctx, "rust_doc_ids": ids}}
+
+    def documents_answer(self, question, judged=(), kept=(), tables=(), only=()):
         """One round of reading the loaded documents for the documents move of the big loop. Reads
         only. `judged` holds the passage ids of earlier rounds. Returns plain data, as it crosses to
         a tool server: the answer or None, the ids now judged, how many were new, and why.
-        `tables` were read as tables and do not hold what was asked: a row of one is no answer."""
+        `tables` were read as tables and do not hold what was asked: a row of one is no answer.
+        `only`: the files to read, by name; none given means all."""
         from core_py.handle_gates import _docs_first_open_answer
         reading = {"judged": set(judged), "new": 0, "kept": list(kept)}
-        answer = _docs_first_open_answer(self, question, reading)
+        if only and self.docs is None:
+            self._docs_reload()
+        whole = self.docs if only else None
+        if whole is not None:
+            self.docs = self._docs_only(set(only))
+        try:
+            answer = _docs_first_open_answer(self, question, reading)
+        finally:
+            if whole is not None:
+                self.docs = whole
         if answer and answer.get("source") in tables:
             answer = None
         attest.read("document", reading.get("read"))
@@ -626,6 +670,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             if got and (got.get("refused") or got.get("status") != "done") and not got.get("file_read"):
                 return {**got, "tables": [os.path.basename(f) for f in self._docs_data_files()]}
             return got
+        if name in ("shell", "models_a", "models") and self._describes_file(text, name != "shell"):
+            return None         # "show me the 2025 file": a description is no path, and says which file to read
         if name == "read_back":         # nothing else was asked of what was handed over: what it holds
             return self._docs_read_received() if getattr(self, "_received_sources", None) else None
         if name == "export":

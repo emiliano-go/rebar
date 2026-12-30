@@ -15,7 +15,7 @@ ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow"
 FOR = {
     "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
     "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "documents"),
-    "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records"),
+    "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records", "documents"),
     "lookup": ("vision", "math", "explain_early", "documents", "summarize", "definition", "research", "followup", "evidence", "claim",
                "explain", "web"),
     "clock": ("assistant", "conversation", "schedule"),
@@ -23,6 +23,7 @@ FOR = {
     "read": ("document_commands", "documents", "summarize"),
     "cannot": ("decline",),
 }
+ANY = ("find_file",)         # after a kind's own: any message may speak of one of the person's files
 LAST = ("read_back", "route", "who")         # what nothing answered: the refusal in words
 SAVES = ("change", "read")       # taking in documents writes them down
 ASKS = ("ask", "lookup", "compute", "clock")
@@ -36,7 +37,7 @@ def picker(kind_of: Callable[[str], list[tuple[str, float]]]):
         kind, sure = ranked[0]
         kinds = [kind] if sure >= SURE else [k for k, _ in ranked[:2]]
         own = {n for k in kinds for n in FOR[k]}        # a kind that places one of the first moves itself
-        names = [*(n for n in ALWAYS if n not in own), *(n for k in kinds for n in FOR[k]), *LAST]
+        names = [*(n for n in ALWAYS if n not in own), *(n for k in kinds for n in FOR[k]), *ANY, *LAST]
         if kind in SAVES and sure < SURE:       # the input head asks before it saves; records does not
             names = [n for n in names if n != "records"]
         by_name = {m.name: m for m in moves}
