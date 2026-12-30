@@ -97,6 +97,8 @@ def main() -> int:
     ap.add_argument("--use-conditioning", type=int, default=1)
     ap.add_argument("--use-adaptive-delta", type=int, default=0)
     args = ap.parse_args()
+    from training import guard
+    guard.start("composer", [args.train, args.val], [Path(__file__).with_name("pairs.py"), __file__])
     random.seed(args.seed)
     torch.manual_seed(args.seed)
 

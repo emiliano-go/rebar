@@ -19,6 +19,7 @@ from tokenizers import Tokenizer
 
 from model import rust_encoder
 from scripts.onnx_weights import patch
+from training import guard
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "train-rs" / "target" / "release" / "rebar-train"
@@ -63,6 +64,7 @@ def fit(state: dict, batches, *, encoder_lr: float, head_lr: float, steps: int,
 
     With REBAR_TRAIN_KEEP=DIR the run lives in DIR: started again after being cut off, it goes on
     from its last save, on the same batches. Without it nothing outlives the process."""
+    guard.need()
     keep = os.environ.get("REBAR_TRAIN_KEEP")
     if keep:
         folder, plan = Path(keep), {"weights": list(weights), "divide": divide, "clip": clip, "encoder_lr": encoder_lr,

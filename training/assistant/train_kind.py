@@ -19,7 +19,7 @@ import numpy as np
 
 from organ.graph.assistant_turn import FOLDER as MODEL, INTENTS
 from organ.graph.message_kind import KINDS, MAX_TOKENS, words
-from training import rust_fit
+from training import guard, rust_fit
 from training.assistant import kind_exam
 from training.assistant.train import PHRASES, noisy
 
@@ -111,6 +111,7 @@ def report(name: str, state: dict, tokens, rows) -> None:
 
 def main() -> None:
     *dory, massive, clinc, out = map(Path, sys.argv[1:])
+    guard.start("kind", [*dory, massive, clinc, PHRASES], [__file__])
     rng, seed = random.Random(3), np.random.default_rng(3)
     rows = gather(dory, massive, clinc, rng)
     rng.shuffle(rows)
