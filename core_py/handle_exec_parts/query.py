@@ -209,8 +209,7 @@ class QueryMixin:
                 lo, hi = fields["_span"]
                 return {"status": "abstain", "reason": "nonexistent",
                         "tool": tool,
-                        "note": "no record in %s is dated between %s and %s"
-                                % (tool, lo, hi)}
+                        "note": say(None, "refusal.no_records_between", tool=attest.read("table", tool), lo=attest.read("asked", lo), hi=attest.read("asked", hi))}
             if not t.get("unique_topic"):
                 fr = self._facts_rescue(fields)
                 if fr is not None:

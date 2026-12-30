@@ -1,5 +1,6 @@
 """Route half of HandleExecMixin."""
 from core_py import observe
+from core_py.voice_lines import say
 from core_py.loud import fell_back as _fell_back
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
@@ -584,16 +585,16 @@ class RouteMixin:
         if _is_conditional_write(low, action):
             return {"status": "abstain", "reason": "unsupported",
                     "tool": tool, "action": action,
-                    "detail": "conditional or hypothetical phrasing cannot trigger a write",
-                    "note": "nothing was created or changed"}
+                    "detail": say(None, "refusal.conditional_write"),
+                    "note": say(None, "refusal.nothing_changed")}
         self._route_state = (tool, t, action, text, low, _stmt)
         return None
     def _create_precheck(self, text, tool, t, fields):
         if _is_conditional_write((text or "").lower(), "create"):
             return {"status": "abstain", "reason": "unsupported",
                     "tool": tool, "action": "create",
-                    "detail": "conditional or hypothetical phrasing cannot trigger a write",
-                    "note": "nothing was created or changed"}
+                    "detail": say(None, "refusal.conditional_write"),
+                    "note": say(None, "refusal.nothing_changed")}
         if t.get("secret_scan") and (SECRET_RE.search(text)
                                      or SECRET_SHAPE_RE.search(text)):
             # songe rule: keys and passwords are never learned. this
@@ -601,7 +602,7 @@ class RouteMixin:
             # refused AS a secret, whatever else it parses as
             return {"status": "abstain", "reason": "secret_refused",
                     "tool": tool,
-                    "note": "secrets are never stored; nothing was saved"}
+                    "note": say(None, "refusal.secret_never")}
         # learn model, who slot: an unknown "with X" entity is not
         # silently dropped - a taught phrase fills the who, an
         # unknown one ASKS before creating a nameless record

@@ -1,4 +1,5 @@
 """Fallback (ToolCtl mixin)."""
+from core_py.voice_lines import say
 from core_py.loud import fell_back as _fell_back
 import os
 import re
@@ -93,13 +94,12 @@ class FallbackMixin:
                 self._docs_reload()
             if self.docs is None:
                 return {"status": "abstain", "reason": "no_tool",
-                        "detail": "no document archive loaded - say "
-                                  "'read the documents in <folder>' first"}
+                        "detail": say(None, "refusal.no_document_archive")}
 
             def _plan_step(t):
                 if rebar_plan.is_plan(t):
                     return {"status": "abstain", "reason": "no_tool",
-                            "detail": "plans cannot nest"}
+                            "detail": say(None, "refusal.plan_nest")}
                 from core_py import subturn
                 return subturn.run(self, t)
 

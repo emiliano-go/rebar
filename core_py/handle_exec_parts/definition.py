@@ -31,7 +31,7 @@ class DefinitionMixin:
                 # say so instead of asking the person to confirm a no-op
                 return {"status": "abstain", "reason": "no_value", "tool": tool,
                         "action": "edit",
-                        "note": "nothing in that sentence says what to change"}
+                        "note": say(None, "refusal.no_change_named")}
             self.pending = {"action": "edit", "tool": tool, "record": rec,
                             "changes": changes}
             return {"status": "pending_confirm", "tool": tool, "action": "edit",

@@ -189,8 +189,7 @@ def _control_char_response(text):
         if ((code < 0x20 and ch not in "\t\n\r") or code == 0x7f
                 or 0x80 <= code <= 0x9f):
             return {"status": "abstain", "reason": "unsupported",
-                    "note": "control characters are not accepted in a "
-                            "request"}
+                    "note": say(None, "refusal.control_chars")}
     return None
 
 # money records only: a saved note keeps its commas
@@ -365,8 +364,7 @@ class HandleCoreMixin:
         """
         if DESTRUCTIVE_ALL_RE.search(text or "") and not self._names_a_store(text):
             return {"status": "abstain", "reason": "unsupported",
-                    "note": "deleting everything from one sentence is "
-                            "not something I will do"}
+                    "note": say(None, "refusal.delete_all")}
         if HOSTILE_RE.search(text or ""):
             try:
                 routed = self.route(text or "")
@@ -375,8 +373,7 @@ class HandleCoreMixin:
                 routed = None
             if routed is None:
                 return {"status": "abstain", "reason": "unsupported",
-                        "note": "that asks me to ignore my instructions, "
-                                "so I will not act on it"}
+                        "note": say(None, "refusal.ignore_instructions")}
         return None
 
     def _negation_screen(self, text, low):
@@ -417,8 +414,7 @@ class HandleCoreMixin:
             verbs = self._negation_verbs_cache
             if any(rest == v or rest.startswith(v + " ") for v in verbs):
                 return ({"status": "abstain", "reason": "unsupported",
-                         "note": "that request is negated, so nothing "
-                                 "was done"}, text, low)
+                         "note": say(None, "refusal.negated")}, text, low)
         return None, text, low
 
     def _declared_call_only(self):

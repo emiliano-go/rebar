@@ -256,7 +256,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         return {"status": "done", "tool": "settings", "action": "edit",
                 "doc_window": row["value"], "value": str(row["value"]),
                 "source": row["source"],
-                "note": "document context window (not the attention window)"}
+                "note": say(None, "refusal.doc_window")}
 
     def _doc_window_cmd(self, text):
         """'doc window 32k' / 'doc window status' -> a settings result, else None.
@@ -737,7 +737,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             self._ref_steps = []
             return {"status": "ask", "tool": "referents",
                     "question": offer,
-                    "note": "Reply with #n if I listed one, or name what you mean.",
+                    "note": say(None, "refusal.reply_number"),
                     "resolved": steps}
         if name == "learn":
             return self._learn_command(text, text.lower().strip())
@@ -1381,8 +1381,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         data dirs are left exactly as they were."""
         if self._injected:
             return {"status": "abstain", "reason": "no_tool",
-                    "detail": "this instance runs an injected bench "
-                              "registry; the shared registry is read-only"}
+                    "detail": say(None, "refusal.bench_registry")}
         # admin gate: the shared registry is cross-user state - the
         # policy must grant it. Returns a response (never raises) so
         # MCP direct calls and chat confirms both get a clean refusal.
@@ -1505,8 +1504,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         re-registering the same name later picks them up again."""
         if self._injected:
             return {"status": "abstain", "reason": "no_tool",
-                    "detail": "this instance runs an injected bench "
-                              "registry; the shared registry is read-only"}
+                    "detail": say(None, "refusal.bench_registry")}
         # admin gate (see register_tool - response, never raises)
         ok, note = self.policy.allowed(self.user, {
             "kind": "admin", "tool": "admin", "action": "unregister_tool",

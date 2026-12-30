@@ -16,6 +16,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from html import unescape as _html_unescape
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from core_py.voice_lines import say
 
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
@@ -418,7 +419,7 @@ def run_find_research(query: str, user: str = "default",
     q = (query or "").strip()
     if not q:
         return {"status": "abstain", "tool": "research", "reason": "empty_query",
-                "detail": "Please provide a topic to research."}
+                "detail": say(None, "refusal.topic_needed")}
     if found is None:           # a forecast is data, not a sentence on a page
         from organ import web_weather
 
@@ -669,7 +670,7 @@ def save_web_result_to_archive(
             "status": "abstain",
             "tool": "research",
             "reason": "no_web_session",
-            "detail": "No recent web research results to save. Run a research query first.",
+            "detail": say(None, "refusal.nothing_to_save"),
         }
 
     page = _find_page(entry, int(index))
@@ -687,7 +688,7 @@ def save_web_result_to_archive(
             "status": "abstain",
             "tool": "research",
             "reason": "no_archive_dir",
-            "detail": "Archive inbox directory is not configured.",
+            "detail": say(None, "refusal.inbox_unset"),
         }
 
     inbox_dir = os.path.join(data_dir, "documents", "inbox")

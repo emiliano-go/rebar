@@ -15,6 +15,7 @@ search backend and the web fetch helper.
 """
 from __future__ import annotations
 from core_py.loud import fell_back as _fell_back
+from core_py.voice_lines import say
 
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -377,8 +378,7 @@ def _epistemic_abstain(text: str) -> Optional[Dict[str, Any]]:
     return {
         "status": "abstain", "tool": "claim_verify", "action": "verify",
         "reason": "unverifiable_opinion_or_prediction",
-        "detail": "no documentary source can settle an opinion, prediction "
-                  "or unobservable claim",
+        "detail": say(None, "refusal.unverifiable"),
     }
 
 
@@ -1515,7 +1515,7 @@ def _disputed_abstain(supports, refutes) -> Dict[str, Any]:
     return {
         "status": "abstain", "tool": "claim_verify", "action": "verify",
         "reason": "disputed",
-        "detail": "sources genuinely disagree; no single settled fact",
+        "detail": say(None, "refusal.disputed"),
         "evidence": ev,
     }
 
@@ -1711,7 +1711,7 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
     return {
         "status": "abstain", "tool": "claim_verify", "action": "verify",
         "reason": "no_evidence",
-        "detail": "no reliable evidence sentence for this yes/no claim",
+        "detail": say(None, "refusal.no_yes_no_evidence"),
     }
 
 def verify(ctl: Any, text: str, timeout: float = 6.0,
@@ -1727,5 +1727,5 @@ def verify(ctl: Any, text: str, timeout: float = 6.0,
         return {
             "status": "abstain", "tool": "claim_verify",
             "action": "verify", "reason": "error",
-            "detail": "claim verification failed safely",
+            "detail": say(None, "refusal.verify_failed"),
         }

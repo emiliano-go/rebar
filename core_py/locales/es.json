@@ -2411,6 +2411,87 @@
   "refusal.one_total": [
    "Puedo sumar una cosa a la vez. Pregunta por cada lado por separado y los mantendré aparte."
   ],
+  "refusal.control_chars": [
+   "no se aceptan caracteres de control en una petición"
+  ],
+  "refusal.delete_all": [
+   "borrar todo con una sola frase no es algo que voy a hacer"
+  ],
+  "refusal.ignore_instructions": [
+   "eso me pide ignorar mis instrucciones, así que no voy a actuar según ello"
+  ],
+  "refusal.negated": [
+   "esa petición va en negativo, así que no se hizo nada"
+  ],
+  "refusal.bare_confirm": [
+   "no aplicado: solo una confirmación sin nada más ejecuta un cambio pendiente"
+  ],
+  "refusal.no_document_archive": [
+   "no hay un archivo de documentos cargado: primero diga «lee los documentos en» y la carpeta"
+  ],
+  "refusal.no_code_review": [
+   "revisar un fragmento de código no está disponible en este espacio de trabajo"
+  ],
+  "refusal.plan_nest": [
+   "los planes no pueden anidarse"
+  ],
+  "refusal.doc_window": [
+   "ventana de contexto de documentos (no la ventana de atención)"
+  ],
+  "refusal.reply_number": [
+   "Responda con #n si listé una, o diga a qué se refiere."
+  ],
+  "refusal.bench_registry": [
+   "esta instancia usa un registro de pruebas inyectado; el registro compartido es solo de lectura"
+  ],
+  "refusal.conditional_write": [
+   "una frase condicional o hipotética no puede hacer una escritura"
+  ],
+  "refusal.nothing_changed": [
+   "no se creó ni se cambió nada"
+  ],
+  "refusal.secret_never": [
+   "los secretos nunca se guardan; no se guardó nada"
+  ],
+  "refusal.already_saved": [
+   "ya estaba guardado, así que no se añadió dos veces"
+  ],
+  "refusal.no_change_named": [
+   "nada en esa frase dice qué cambiar"
+  ],
+  "refusal.fact_needs_value": [
+   "un dato necesita un valor: dígalo así: «recuerda que <tema> es <valor>»"
+  ],
+  "refusal.unnamed_record": [
+   "crear produciría un registro sin nombre"
+  ],
+  "refusal.no_records_between": [
+   "ningún registro en {tool} tiene fecha entre {lo} y {hi}"
+  ],
+  "refusal.kept_fact": [
+   "guardado: {thing} = {qty}. Pídalo y se lo diré con el día en que lo dijo."
+  ],
+  "refusal.disputed": [
+   "las fuentes realmente no coinciden; no hay un solo hecho establecido"
+  ],
+  "refusal.no_yes_no_evidence": [
+   "no hay una frase de evidencia fiable para esta afirmación de sí o no"
+  ],
+  "refusal.verify_failed": [
+   "la verificación de la afirmación falló de forma segura"
+  ],
+  "refusal.unverifiable": [
+   "ninguna fuente documental puede resolver una opinión, una predicción o una afirmación no observable"
+  ],
+  "refusal.topic_needed": [
+   "Indique un tema para investigar."
+  ],
+  "refusal.inbox_unset": [
+   "La carpeta de entrada del archivo no está configurada."
+  ],
+  "refusal.nothing_to_save": [
+   "No hay resultados recientes de investigación web para guardar. Haga primero una consulta de investigación."
+  ],
   "refusal.not_in_records": [
    "nada en tus registros menciona eso"
   ],
