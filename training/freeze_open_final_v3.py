@@ -55,6 +55,7 @@ def main() -> None:
     freeze = {
         "candidate": "A-head-only-pass2",
         "status": "frozen-before-final-eval",
+        "metric_schema_version": 2,
         "data_sha256": _sha(args.data),
         "final_subset": str(args.subset),
         "final_subset_sha256": _sha(args.subset),
@@ -83,7 +84,9 @@ def main() -> None:
             "max_wrong_delta": 0,
             "max_unanswerable_false_delta": 0,
             "citation_validity": 1.0,
+            "citation_coverage": 0.5,
             "silent_truncation": 0,
+            "metric_schema_version": 2,
         },
     }
     args.freeze.write_text(json.dumps(freeze, indent=2, sort_keys=True) + "\n")

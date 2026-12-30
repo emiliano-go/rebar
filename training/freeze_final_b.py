@@ -75,7 +75,9 @@ def main() -> None:
             "max_wrong_delta": 0,
             "max_unanswerable_false_delta": 0,
             "citation_validity": 1.0,
+            "citation_coverage": 0.5,
             "silent_truncation": 0,
+            "metric_schema_version": 2,
         },
     }
     FREEZE.write_text(json.dumps(freeze, indent=2, sort_keys=True) + "\n")
