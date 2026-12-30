@@ -163,8 +163,68 @@ def render (b : Book) : List Piece → Option (List Char)
     | some t, some rest => some (t ++ rest)
     | _, _ => none
 
+/-- Marks that end nothing: a space, an apostrophe, a hyphen, emphasis. -/
+def joins (c : Char) : Bool := " '’`*_-".toList.contains c
+
+/-- A stretch out of a longer text, not all of it. -/
+def isPart (b : Book) (i start len : Nat) : Bool :=
+  match b.sources[i]? with
+  | some s => !(decide (start = 0) && decide (len = s.text.length))
+  | none => true
+
+/-- No two parts of what was read stand side by side with nothing that ends the first. `after`
+says whether one has just ended. -/
+def unstitched (b : Book) : Bool → List Piece → Bool
+  | _, [] => true
+  | after, .read i s n _ :: ps =>
+    if isPart b i s n then !after && unstitched b true ps else unstitched b after ps
+  | after, .glue t :: ps => unstitched b (after && t.all joins) ps
+  | _, .fixed _ :: ps => unstitched b false ps
+  | _, .worked _ :: ps => unstitched b false ps
+
 /-- What lets a reply out. -/
-def valid (b : Book) (ps : List Piece) (reply : List Char) : Bool := render b ps == some reply
+def valid (b : Book) (ps : List Piece) (reply : List Char) : Bool :=
+  render b ps == some reply && unstitched b false ps
+
+theorem joins_keep (b : Book) (gs : List (List Char)) (h : ∀ g ∈ gs, g.all joins = true)
+    (ps : List Piece) : unstitched b true (gs.map Piece.glue ++ ps) = unstitched b true ps := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih =>
+    simp only [List.map_cons, List.cons_append, unstitched, h g List.mem_cons_self, Bool.and_self]
+    exact ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+
+theorem unstitched_tail (b : Book) (pre ps : List Piece) (after : Bool)
+    (h : unstitched b after (pre ++ ps) = true) : ∃ after', unstitched b after' ps = true := by
+  induction pre generalizing after with
+  | nil => exact ⟨after, h⟩
+  | cons p pre ih =>
+    cases p with
+    | read i s n u =>
+      simp only [List.cons_append, unstitched] at h
+      split at h
+      · rw [Bool.and_eq_true] at h
+        exact ih _ h.2
+      · exact ih _ h
+    | glue t => exact ih _ h
+    | fixed i => exact ih _ h
+    | worked i => exact ih _ h
+
+/-- **Nothing stitched.** A reply that is let out never puts two parts of longer texts next to
+each other with nothing that ends the first, so a word cannot be left out of the middle of a
+sentence without a mark there. -/
+theorem nothing_stitched (b : Book) (pre post : List Piece) (gs : List (List Char)) (reply : List Char)
+    (i s n j s' n' : Nat) (u u' : Bool) (hg : ∀ g ∈ gs, g.all joins = true)
+    (h1 : isPart b i s n = true) (h2 : isPart b j s' n' = true) :
+    valid b (pre ++ .read i s n u :: (gs.map Piece.glue ++ .read j s' n' u' :: post)) reply = false := by
+  cases hv : valid b (pre ++ .read i s n u :: (gs.map Piece.glue ++ .read j s' n' u' :: post)) reply with
+  | false => rfl
+  | true =>
+    simp only [valid, Bool.and_eq_true] at hv
+    obtain ⟨after, h⟩ := unstitched_tail b pre _ false hv.2
+    simp only [unstitched, h1, ite_true, Bool.and_eq_true] at h
+    rw [joins_keep b gs hg] at h
+    simp [unstitched, h2] at h
 
 /-! ## What an accepted piece is -/
 
@@ -236,7 +296,9 @@ in a row, or a number worked out from numbers that were read. -/
 theorem reply_traced (b : Book) (ps : List Piece) (reply : List Char)
     (h : valid b ps reply = true) :
     ∃ texts : List (List Char), reply = texts.flatten ∧ ∀ t ∈ texts, Traced b t := by
-  replace h : render b ps = some reply := by simpa [valid] using h
+  replace h : render b ps = some reply := by
+    simp only [valid, Bool.and_eq_true] at h
+    simpa using h.1
   induction ps generalizing reply with
   | nil =>
     simp only [render] at h

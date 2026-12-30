@@ -23,7 +23,8 @@ from functools import lru_cache
 from typing import Any, NamedTuple
 
 GLUE = frozenset(" \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>")
-OWN = ("asked",)            # the user's own words may be repeated in any piece
+OWN = ("asked", "record")   # the user's own words, said or saved, may be repeated in any piece
+JOINS = " '’`*_-"          # marks that end nothing
 OPS = ("+", "-", "*", "/")
 ROW = 4                     # words in a row that a piece of a longer text needs
 
@@ -277,7 +278,27 @@ def valid(pieces: list[Piece], reply: str, wording: list[str], book: Ledger) -> 
         else:
             return False
         said.append(text)
-    return "".join(said) == reply
+    return "".join(said) == reply and unstitched(pieces, reply, book)
+
+
+def _part(p: Piece, book: Ledger) -> bool:
+    """A stretch out of a longer text, not all of it."""
+    return not (p.start == 0 and p.length == len(book.reads[p.ref].text))
+
+
+def unstitched(pieces: list[Piece], reply: str, book: Ledger) -> bool:
+    """No two parts of what was read stand side by side with nothing that ends the first: "I am" and
+    "allergic" out of "I am not allergic" would be a new sentence."""
+    after = False
+    for p in pieces:
+        if p.kind in ("read", "raised"):
+            if _part(p, book):
+                if after:
+                    return False
+                after = True
+        elif not (p.kind == "glue" and all(c in JOINS for c in reply[p.start:p.start + p.length])):
+            after = False
+    return True
 
 
 def _accounted(part: str, book: Ledger) -> bool:
@@ -330,12 +351,15 @@ def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece]
     for i, w in enumerate(words):
         by_first.setdefault(w[0], []).append(i)
     counts = [Sum("count", c, str(len(c))) for c in book.counts]
-    back: dict[int, tuple[int, Piece]] = {0: (0, Piece("glue", 0, 0, 0))}
-    todo, far = [0], 0
+    first = (0, False)              # a place in the reply, and whether a quoted stretch just ended
+    back: dict[tuple[int, bool], tuple[tuple[int, bool], Piece]] = {first: (first, Piece("glue", 0, 0, 0))}
+    todo, far, last = [first], 0, None
     while todo:
-        at = todo.pop()
+        here = todo.pop()
+        at, after = here
         far = max(far, at)
         if at == len(reply):
+            last = here
             break
         nexts: list[tuple[int, Piece]] = []
         if reply[at] in GLUE:
@@ -361,14 +385,19 @@ def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece]
                     lowered = reply[:at] + reply[at].lower() + reply[at + 1:]
                     nexts += [(e, x._replace(kind="raised")) for e, x in _longest(lowered, at, i, source)]
         for end, piece in sorted(nexts, key=lambda n: n[0]):
-            if end not in back:
-                back[end] = (at, piece)
-                todo.append(end)
-    if len(reply) not in back:
+            quoted = piece.kind in ("read", "raised")
+            part = quoted and _part(piece, book)
+            if part and after:
+                continue
+            there = (end, part or (after and (quoted or (piece.kind == "glue" and reply[piece.start] in JOINS))))
+            if there not in back:
+                back[there] = (here, piece)
+                todo.append(there)
+    if last is None:
         return [], far
-    out, at = [], len(reply)
-    while at:
-        at, piece = back[at]
+    out: list[Piece] = []
+    while last != first:
+        last, piece = back[last]
         out.append(piece)
     return out[::-1], len(reply)
 

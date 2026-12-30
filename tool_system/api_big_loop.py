@@ -230,6 +230,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     earlier = _turns(list(req.get("messages") or []))
     attest.read("asked", [said for said, _ in earlier] + [request])      # never what was replied before
+    attest.read("table", (getattr(ctl, "registry", None) or {}).get("smalltalk"))        # its own fixed lines
     attest.read("table", ["Rebar"] + [str(name).replace("_", " ") for name in getattr(ctl, "tools", None) or ()])
     nested_stage = (getattr(ctl, "_turn_stage", None) is not None
                     or getattr(ctl, "_parked_stage", None) is not None)

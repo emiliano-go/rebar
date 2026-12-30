@@ -118,14 +118,16 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
                          line_index=ln.line_index) for ln in ocr.lines if ln.text.strip()]
     rows = _group_rows(words)
     points: List[ChartPoint] = []
+    # numbers alone in a row, in even steps, are an axis: names of columns, not data
+    axes = {i for i, row in enumerate(rows) if (vals := [_parse_num(w.text) for w in row])
+            and None not in vals and _even_steps(vals)}
     for ri, row in enumerate(rows):
         nums = [(w, _parse_num(w.text)) for w in row]
         nums = [(w, v) for w, v in nums if v is not None]
         texts = [w for w in row if _parse_num(w.text) is None and re.search(r"[A-Za-z]", w.text)]
         if not nums:
             continue
-        # Numbers alone in a row, in even steps, are an axis; two numbers are too few to tell.
-        if not texts and _even_steps([v for _, v in nums]):
+        if ri in axes:
             continue
         for w, val in nums:
             best: Optional[Tuple[float, str]] = None
@@ -144,7 +146,10 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
                     ov = _x_overlap(w, t)
                     if ov <= 0.4 * max(1, w.bbox[2]):
                         continue
-                    dist = 10.0 * abs(rj - ri) + max(0, w.bbox[1] - (t.bbox[1] + t.bbox[3]))
+                    # the clear space between them, above or below alike; on a tie, the better lined up
+                    gap = max(0, w.bbox[1] - (t.bbox[1] + t.bbox[3]), t.bbox[1] - (w.bbox[1] + w.bbox[3]))
+                    aside = abs((w.bbox[0] + w.bbox[2] / 2) - (t.bbox[0] + t.bbox[2] / 2))
+                    dist = 10.0 * abs(rj - ri) + gap + 0.01 * aside
                     if best is None or dist < best[0]:
                         best = (dist, t.text)
             labels: List[str] = []
@@ -164,7 +169,7 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
             below = [(abs((w.bbox[0] + w.bbox[2] / 2) - (t.bbox[0] + t.bbox[2] / 2)), t.text)
                      for rj in range(ri + 1, min(len(rows), ri + 8))
                      for t in rows[rj]
-                     if _parse_num(t.text) is None
+                     if (_parse_num(t.text) is None or rj in axes)
                      and re.search(r"[A-Za-z0-9]", t.text)
                      ]
             if below:

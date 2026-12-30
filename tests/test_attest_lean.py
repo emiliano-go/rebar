@@ -66,7 +66,7 @@ def line(pieces, reply):
         return {"glue": "g:" + code(reply[p.start:p.start + p.length]), "fixed": f"f:{p.ref}",
                 "read": f"r:{p.ref}:{p.start}:{p.length}",
                 "raised": f"R:{p.ref}:{p.start}:{p.length}", "worked": f"w:{p.ref}"}[p.kind]
-    return "|".join([",".join(map(code, WORDING)), ",".join(f"{int(s.kind == 'asked')}:{code(s.text)}" for s in SOURCES),
+    return "|".join([",".join(map(code, WORDING)), ",".join(f"{int(s.kind in attest.OWN)}:{code(s.text)}" for s in SOURCES),
                      ",".join(f"{s.op}:{'/'.join(map(code, s.parts))}:{code(s.shown)}" for s in SUMS),
                      ",".join(map(one, pieces)), code(reply)]) + "\n"
 
@@ -84,7 +84,7 @@ def test_python_and_lean_let_out_the_same_replies():
 
 @pytest.mark.skipif(not Path(LEAN).is_file(), reason="Lean is not installed")
 def test_the_proof_has_no_holes():
-    names = "reply_traced digits_traced glue_no_digit nothing_read_nothing_claimed count_exact".split()
+    names = "reply_traced nothing_stitched digits_traced glue_no_digit nothing_read_nothing_claimed count_exact".split()
     got = subprocess.run([LEAN, "--stdin"], input=PROOF.read_text() + "".join("\n#print axioms RebarAttest.%s" % n for n in names),
                          capture_output=True, text=True, timeout=300)
     assert got.returncode == 0, got.stdout
@@ -105,6 +105,9 @@ def test_what_is_let_out_and_what_is_not():
     assert not out("“The bridge opened in 1933 after nine years of work.”")    # one digit changed
     assert not out("“The bridge is 503 years.”")                        # words of the page, put together anew
     assert not out("Paris is lovely.")
+    book.reads.append(Read("asked", "I am not allergic to nuts"))
+    assert out("“I am not allergic to nuts”")
+    assert not out("“I am allergic to nuts”")                            # a word left out of the middle
 
 
 def test_the_wording_with_digits_is_known():
