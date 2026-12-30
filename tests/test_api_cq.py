@@ -119,7 +119,8 @@ class TestCqCoreBackend(unittest.TestCase):
             self.assertIsNone(load_default_cq_backend())
 
             os.environ["REBAR_CQ_MODEL"] = "/nonexistent/does_not_exist.rbcq"
-            self.assertIsNone(load_default_cq_backend())
+            with self.assertRaises(FileNotFoundError):
+                load_default_cq_backend()
         finally:
             if old is None:
                 os.environ.pop("REBAR_CQ_MODEL", None)
