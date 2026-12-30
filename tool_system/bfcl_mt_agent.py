@@ -815,8 +815,9 @@ class Unresolved:
                     return False
                 # A context fragment ("tethering my budget", "Wanderlust
                 # is calling") can become actionable when a late function
-                # is offered later.  Keep it unless it is clearly not work.
-                return bool(words_)
+                # is offered later.  Keep it unless it is small talk.
+                from organ.graph import message_kind
+                return bool(words_) and message_kind.ranked(text)[0][0] != "chat"
             return False
         if reason.startswith(("plan_error", "no_fs_rule", "no_vehicle_rule",
                               "no_math_rule", "no_filesystem", "no_vehicle")):

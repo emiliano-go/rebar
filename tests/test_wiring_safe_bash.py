@@ -74,6 +74,7 @@ def _turn(ctl, text, session="s"):
 
 
 def test_safe_read_runs_and_lands_in_referents(ctl, workspace):
+    _turn(ctl, "show me %s/data.csv" % workspace)      # the first turn of a process loads the models: about a second, once
     result, elapsed_ms = _turn(
         ctl, "show me %s/notes/todo.md" % workspace)
     assert result["status"] == "done", result

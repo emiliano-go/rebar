@@ -30,9 +30,9 @@ def _ocr(*rows):
 
 def test_formula_question_using_latex_format_is_not_an_image_metadata_question():
     q = "please write out the expression of the formula in the image using latex format."
-    assert _answer_metadata_question(IMG, q, "", []) is None
+    assert _answer_metadata_question(IMG, q, []) is None
     # A real image-format question still routes to metadata.
-    assert _answer_metadata_question(IMG, "what is the image format?", "", []) is not None
+    assert _answer_metadata_question(IMG, "what is the image format?", []) is not None
 
 
 def test_scene_text_fallback_returns_the_prominent_line_only_on_short_pages():
