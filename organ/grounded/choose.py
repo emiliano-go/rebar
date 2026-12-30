@@ -62,13 +62,25 @@ def shortlist(question: str, sentences: list[str], keep: int = SHORTLIST) -> lis
 
 
 def features(question: str, docs: list[str], pool, reader, ranker,
-             verifier=None, verifier_scores=None, *, return_detail: bool = False):
+             verifier=None, verifier_scores=None, *, return_detail: bool = False,
+             why: dict | None = None):
     """One row per sentence of `pool`. Sentences the funnel dropped get the lowest scores."""
     sentences = [docs[s.src][s.start:s.start + s.length] for s in pool]
     short = list(range(len(sentences)))
     ranked = dict(zip(short, (float(x) for x in ranker(question, [sentences[i] for i in short]))))
     read = sorted(short, key=lambda i: -ranked[i])[:READ]
     regions = _reader_regions(question, docs, pool, read, reader)
+    if why is not None:
+        # A single sentence can still be longer than the reader budget even
+        # though _reader_regions refuses to merge windows past it. Count the
+        # regions the reader will truncate; callers can surface this as a
+        # measured truncation metric instead of guessing.
+        truncated = sum(
+            1 for a, b in regions
+            if not _fits(reader, question, _text(question, docs, pool, a, b)))
+        if truncated:
+            why["truncated_regions"] = max(
+                int(why.get("truncated_regions", 0) or 0), truncated)
     texts = [docs[pool[a].src][pool[a].start:pool[b].start + pool[b].length] for a, b in regions]
     margins = {}
     try:
@@ -315,7 +327,7 @@ def chooser(docs: list[str], pool, reader, ranker, verifier, weights=None, why: 
     """A `select` for quote.answer. `why` receives what was weighed and how it was decided."""
     def select(question: str, _listing: str, _grammar: str) -> str:
         selected, info = selection(question, docs, pool, reader, ranker, verifier,
-                                   weights=weights)
+                                   weights=weights, why=why)
         if why is not None:
             why.update(judged(info, selected, resolve_policy(weights)["weights"]))
         return ",".join(str(i) for i in selected) or "NONE"
@@ -376,11 +388,11 @@ def select_from_features(question: str, sentences: list[str], rows, stored: dict
 
 
 def selection(question: str, docs: list[str], pool, reader, ranker, verifier,
-              weights=None):
+              weights=None, why: dict | None = None):
     """Return selected sentence ids plus the scored-candidate trace info."""
     stored = resolve_policy(weights)
     sentences = [docs[s.src][s.start:s.start + s.length] for s in pool]
-    rows = features(question, docs, pool, reader, ranker, verifier)
+    rows = features(question, docs, pool, reader, ranker, verifier, why=why)
     alt_rows = None
     if ALT_MODELS is not None:
         alt_rows = features(question, docs, pool, *ALT_MODELS)

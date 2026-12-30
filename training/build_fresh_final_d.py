@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "training"))
 import build_grounded_open_data as base  # noqa: E402
-from organ.grounded import firewall  # noqa: E402
+from training import firewall  # noqa: E402
 
 
 def _digest(text: str) -> str:
@@ -82,7 +82,7 @@ def main() -> None:
             row["domain"] = domain
             row["split"] = "final"
             row["source"] = "synthetic"
-            firewall.assert_open_source(row.get("source"))
+            firewall.assert_open_row(row, "fresh final build")
             rows.append(row)
     rows = [_prep(row) for row in rows]
     rng = random.Random(20270307)

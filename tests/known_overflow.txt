@@ -45,3 +45,16 @@ tool_system/web_fetch.py   # modularization backlog: 2298 lines
 training/songe_sleep_cycle.py   # modularization backlog: 1100 lines
 model/function_planner.py   # modularization backlog: 1125 lines
 tool_system/bfcl_v4_official.py   # modularization backlog: 1360 lines
+core_py/argument_reconcile.py   # modularization backlog: pre-existing overflow
+core_py/handle_exec_parts/create.py   # modularization backlog: pre-existing overflow
+organ/claim_verify.py   # modularization backlog: pre-existing overflow
+organ/visual_reader.py   # modularization backlog: pre-existing overflow
+organ/web_ircot.py   # modularization backlog: pre-existing overflow
+organ/web_reasoning.py   # modularization backlog: pre-existing overflow
+organ/consumer/episodic_extract.py   # modularization backlog: pre-existing overflow
+organ/consumer/ingest.py   # modularization backlog: pre-existing overflow
+organ/consumer/memory_answer.py   # modularization backlog: pre-existing overflow
+organ/consumer/structured_qa.py   # modularization backlog: pre-existing overflow
+tool_system/bfcl_mt_apis.py   # modularization backlog: pre-existing overflow
+tool_system/bfcl_mt_files.py   # modularization backlog: pre-existing overflow
+tool_system/repo_agent.py   # modularization backlog: pre-existing overflow

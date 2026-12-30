@@ -662,7 +662,11 @@ def gate_mode():
     default = str(
         _policy_value("answer_select", "mode_default", "shadow")).strip().lower()
     raw = str(os.environ.get("REBAR_QA_GATE") or default).strip().lower()
-    return raw if raw in GATE_MODES else "shadow"
+    if raw not in GATE_MODES:
+        return "shadow"
+    if raw in ("balanced", "calibrated", "strict") and raw not in GATE_THRESHOLDS:
+        return "shadow"
+    return raw
 
 
 _NEG_Q = re.compile(r"\b(?:not|never|without|no)\b|n't\b", re.I)

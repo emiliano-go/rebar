@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -14,6 +15,7 @@ FREEZE = ROOT / "organ" / "grounded" / "artifacts" / "candidate_a_freeze.json"
 CAND_RESULT = Path("/data/agent-work/grounded_training/eval_final_candidate.json")
 BASE_RESULT = Path("/data/agent-work/grounded_training/eval_final_baseline.json")
 REPORT = Path("/data/agent-work/grounded_training/promotion_v3.json")
+METRIC_SCHEMA_VERSION = 2
 
 
 def _sha(path: Path) -> str:
@@ -22,6 +24,78 @@ def _sha(path: Path) -> str:
 
 def _unans_false(result: dict) -> int:
     return int(result.get("by_kind", {}).get("unanswerable", {}).get("wrong", 0))
+
+
+def _float_metric(value) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _int_metric(value) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
+def _gate_number(gate: dict, key: str, fallback: float) -> float:
+    value = gate.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return fallback
+    return float(value)
+
+
+def gate_checks(cand: dict, base: dict, freeze: dict) -> dict:
+    """All promotion gates, failing closed on missing or unmeasured metrics."""
+    gate = freeze.get("gate") or {}
+    cand_overall = cand.get("overall") or {}
+    base_overall = base.get("overall") or {}
+    p95_cand = _float_metric(cand.get("latency_p95_seconds"))
+    p95_base = _float_metric(base.get("latency_p95_seconds"))
+    checks = {
+        "metric_schema_version": (
+            cand.get("metric_schema_version") == METRIC_SCHEMA_VERSION
+            and base.get("metric_schema_version") == METRIC_SCHEMA_VERSION
+            and gate.get("metric_schema_version") == METRIC_SCHEMA_VERSION
+        ),
+        "data_hash_unchanged": (
+            cand.get("data_sha256") == base.get("data_sha256")
+            == freeze.get("final_subset_sha256", freeze.get("data_sha256"))
+        ),
+        "right_delta": int(cand_overall.get("right", 0))
+                       - int(base_overall.get("right", 0)),
+        "wrong_delta": int(cand_overall.get("wrong", 0))
+                       - int(base_overall.get("wrong", 0)),
+        "unanswerable_false_delta": _unans_false(cand) - _unans_false(base),
+        "citation_validity": _float_metric(cand.get("citation_validity")),
+        "citation_coverage": _float_metric(cand.get("citation_coverage")),
+        "silent_truncation": _int_metric(cand.get("silent_truncation")),
+        "latency_ratio": ((p95_cand / max(1e-9, p95_base))
+                          if p95_cand is not None and p95_base is not None
+                          else None),
+    }
+    max_latency_ratio = _gate_number(gate, "max_latency_ratio", 1.5)
+    checks["pass"] = bool(
+        checks["metric_schema_version"]
+        and checks["data_hash_unchanged"]
+        and checks["right_delta"] >= _gate_number(gate, "min_right_delta", math.inf)
+        and checks["wrong_delta"] <= _gate_number(gate, "max_wrong_delta", -math.inf)
+        and checks["unanswerable_false_delta"]
+        <= _gate_number(gate, "max_unanswerable_false_delta", -math.inf)
+        and checks["citation_validity"] is not None
+        and checks["citation_coverage"] is not None
+        and checks["silent_truncation"] is not None
+        and checks["citation_validity"]
+        >= _gate_number(gate, "citation_validity", math.inf)
+        and checks["citation_coverage"]
+        >= _gate_number(gate, "citation_coverage", math.inf)
+        and checks["silent_truncation"]
+        <= _gate_number(gate, "silent_truncation", -math.inf)
+        and checks["latency_ratio"] is not None
+        and checks["latency_ratio"] <= max_latency_ratio
+    )
+    return checks
 
 
 def main() -> None:
@@ -36,34 +110,17 @@ def main() -> None:
     freeze = json.loads(args.freeze.read_text())
     cand = json.loads(args.candidate_result.read_text())
     base = json.loads(args.baseline_result.read_text())
-    gate = freeze["gate"]
-    expected_data = freeze.get("final_subset_sha256", freeze.get("data_sha256"))
-    checks = {
-        "data_hash_unchanged": cand.get("data_sha256") == base.get("data_sha256") == expected_data,
-        "right_delta": int(cand["overall"].get("right", 0)) - int(base["overall"].get("right", 0)),
-        "wrong_delta": int(cand["overall"].get("wrong", 0)) - int(base["overall"].get("wrong", 0)),
-        "unanswerable_false_delta": _unans_false(cand) - _unans_false(base),
-        "citation_validity": float(cand.get("citation_validity", 0.0)),
-        "silent_truncation": int(cand.get("silent_truncation", 0)),
-        "latency_ratio": (float(cand.get("latency_p95_seconds", 0.0))
-                          / max(1e-9, float(base.get("latency_p95_seconds", 0.0)))),
-    }
-    checks["pass"] = bool(
-        checks["data_hash_unchanged"]
-        and checks["right_delta"] >= int(gate["min_right_delta"])
-        and checks["wrong_delta"] <= int(gate["max_wrong_delta"])
-        and checks["unanswerable_false_delta"] <= int(gate["max_unanswerable_false_delta"])
-        and checks["citation_validity"] >= float(gate["citation_validity"])
-        and checks["silent_truncation"] == int(gate["silent_truncation"])
-        and checks["latency_ratio"] <= 1.5
+    checks = gate_checks(cand, base, freeze)
+    report_fields = (
+        "overall", "by_kind", "citation_validity", "citation_coverage",
+        "citation_answered", "answerable_rows", "silent_truncation",
+        "metric_schema_version", "latency_p95_seconds",
     )
     report = {
         "candidate": freeze["candidate"],
         "checks": checks,
-        "baseline": {k: base.get(k) for k in ("overall", "by_kind", "citation_validity",
-                                              "silent_truncation", "latency_p95_seconds")},
-        "candidate_result": {k: cand.get(k) for k in ("overall", "by_kind", "citation_validity",
-                                                      "silent_truncation", "latency_p95_seconds")},
+        "baseline": {k: base.get(k) for k in report_fields},
+        "candidate_result": {k: cand.get(k) for k in report_fields},
         "promoted": False,
     }
     if checks["pass"] and args.promote:

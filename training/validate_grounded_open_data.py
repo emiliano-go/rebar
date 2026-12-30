@@ -7,8 +7,14 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 from pathlib import Path
+
+try:
+    from training.grounded_split import normalize_question, question_family
+except ImportError:
+    from grounded_split import normalize_question, question_family
 
 OPEN = Path("/data/agent-work/grounded_training/open_data_v2.jsonl")
 HARD = Path("/data/agent-work/grounded_training/hard_chooser_features.jsonl")
@@ -107,10 +113,20 @@ def validate_open_v3(path: Path) -> dict:
         if not doc or not family or not domain:
             errors.append(f"line {line_no}: missing document/domain/template metadata")
         elif split in {"train", "calib", "final"}:
-            bucket = splits.setdefault(split, {"doc": set(), "domain": set(), "family": set()})
+            bucket = splits.setdefault(split, {
+                "doc": set(), "domain": set(), "family": set(),
+                "question": set(), "context": set(),
+            })
             bucket["doc"].add(doc)
             bucket["domain"].add(domain)
-            bucket["family"].add(family)
+            canonical = question_family(question)
+            if family != canonical:
+                errors.append(
+                    f"line {line_no}: template_family {family!r} is not the "
+                    f"canonical question family {canonical!r}")
+            bucket["family"].add(canonical)
+            bucket["question"].add(normalize_question(question))
+            bucket["context"].add(hashlib.sha256(context.encode("utf-8")).hexdigest())
         spans = row.get("gold_spans") or []
         if spans:
             counts["answerable"] += 1
@@ -153,7 +169,10 @@ def validate_open_v3(path: Path) -> dict:
     split_names = sorted(splits)
     for i, left in enumerate(split_names):
         for right in split_names[i + 1:]:
-            for field in ("doc", "domain", "family"):
+            for field in ("doc", "domain", "family", "question", "context"):
+                if (field in {"family", "question", "context"}
+                        and "final" not in {left, right}):
+                    continue
                 overlap = splits[left][field] & splits[right][field]
                 if overlap:
                     errors.append(

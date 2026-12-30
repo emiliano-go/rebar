@@ -75,6 +75,39 @@ def test_schema_overlap_is_rejected_against_explicit_bfcl_root(tmp_path):
     assert not eval_guard.row_benchmark_schemas([other], data=str(bfcl))
 
 
+def test_xlam_row_matching_bfcl_v3_is_dropped(tmp_path):
+    from training.understand import call_data
+
+    bfcl = tmp_path / "bfcl"
+    bfcl.mkdir()
+    fn = {
+        "name": "calculate_triangle_area",
+        "description": "Calculate the area of a triangle.",
+        "parameters": {"type": "dict", "properties": {
+            "base": {"type": "integer"}, "height": {"type": "integer"}},
+            "required": ["base", "height"]},
+    }
+    instance = {
+        "id": "simple_0",
+        "question": [[{"role": "user",
+                       "content": "Find the area of a triangle with a base of 10 units and height of 5 units."}]],
+        "function": [fn],
+    }
+    (bfcl / "BFCL_v3_simple.json").write_text(
+        json.dumps(instance) + "\n", encoding="utf-8")
+    questions, names = call_data.benchmark_marks(str(bfcl))
+    row = {
+        "query": "Find the area of a triangle with a base of 10 units and height of 5 units.",
+        "answers": json.dumps([{"name": "calculate_triangle_area"}]),
+    }
+    assert call_data.row_is_benchmark(row, questions, names)
+    other = {
+        "query": "Book a table for two.",
+        "answers": json.dumps([{"name": "book_table"}]),
+    }
+    assert not call_data.row_is_benchmark(other, questions, names)
+
+
 def test_reasoner_generator_emits_disjoint_calibration_split(tmp_path):
     out = tmp_path / "reasoner"
     manifest = tmp_path / "manifest.json"

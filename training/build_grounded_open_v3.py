@@ -12,7 +12,6 @@ import argparse
 import hashlib
 import json
 import random
-import re
 import sys
 from pathlib import Path
 
@@ -21,8 +20,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "training"))
 
 import build_grounded_open_data as base  # noqa: E402
-from organ.grounded import firewall  # noqa: E402
+from training import firewall  # noqa: E402
 from organ.grounded.question import parse_question  # noqa: E402
+try:  # support both `python training/script.py` and package imports
+    from training.grounded_split import filter_final_rows, question_family, split_hygiene_errors
+except ImportError:
+    from grounded_split import filter_final_rows, question_family, split_hygiene_errors
 
 OLD = Path("/data/agent-work/grounded_training/open_data_v2.jsonl")
 OUT = Path("/data/agent-work/grounded_training/open_data_v3.jsonl")
@@ -43,17 +46,10 @@ def _fact_key(question: str, gold: str, answer_type: str) -> str:
     return _digest(f"{question.lower().strip()}|{gold.lower().strip()}|{anchors}|{answer_type}")
 
 
-def _family(domain: str, question: str) -> str:
-    # Domain-qualified question shape; generated rows keep the same family only
-    # inside one split because domains are assigned to exactly one split.
-    skeleton = re.sub(r"\b\d[\d,.]*\b", "<num>", question.lower())
-    skeleton = re.sub(r"[^a-z<>]+", " ", skeleton)
-    words = [w for w in skeleton.split() if w not in {
-        "what", "which", "who", "where", "when", "how", "many", "much", "the", "a", "an",
-        "is", "are", "was", "were", "do", "does", "did", "of", "to", "in", "on", "for",
-        "at", "by", "with", "and", "or", "from", "this", "that",
-    }]
-    return f"{domain}:{' '.join(words[:8])}"
+def _family(question: str) -> str:
+    # Question shape without the domain; domain names are only for
+    # stratification and must not hide question-template reuse across splits.
+    return question_family(question)
 
 
 def _prepare(row: dict, split: str, source: str) -> dict:
@@ -74,7 +70,7 @@ def _prepare(row: dict, split: str, source: str) -> dict:
         "split": split,
         "source": source,
         "document_id": doc_id,
-        "template_family": _family(domain, question),
+        "template_family": _family(question),
         "fact_key": fact_key,
         "required_fact": {
             "fact_key": fact_key,
@@ -132,7 +128,7 @@ def _cross_context_negatives(rows: list[dict], split: str,
             "split": split,
             "source": donor["source"],
             "document_id": base_doc,
-            "template_family": donor["template_family"],
+            "template_family": _family(donor["question"]),
             "fact_key": None,
             "required_fact": donor["required_fact"],
             "context_fact_keys": [target["fact_key"]],
@@ -148,6 +144,32 @@ def _cross_context_negatives(rows: list[dict], split: str,
     return out
 
 
+def _final_schedule(rng: random.Random, split: str, n: int) -> list[dict]:
+    """Final-only domain with fresh question shapes not used in train/calib."""
+    out = []
+    places = ["harbor", "north dock", "east pier", "river landing"]
+    people = ["Iris", "Tomas", "Nadia", "Felix", "Maren"]
+    times = ["06:15", "07:40", "09:05", "11:30", "14:20", "16:45"]
+    for _ in range(n):
+        place = rng.choice(places)
+        person = rng.choice(people)
+        departure = rng.choice(times)
+        gate = rng.choice(["A", "B", "C", "D"])
+        context = (
+            f"The {place} ferry departs at {departure} from gate {gate}. "
+            f"{person} checks the ticket list before boarding at the {place}."
+        )
+        facts = [
+            (f"At what time does the {place} ferry depart?", departure, "time"),
+            (f"Which gate does the {place} ferry use?", gate, "other"),
+            (f"Who checks the ticket list before boarding?", person, "person"),
+        ]
+        for question, span, answer_type in facts:
+            out.append(base._row(question, context, span, answer_type,
+                                 "final_schedule", split))
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=OUT)
@@ -156,7 +178,7 @@ def main() -> None:
     old = firewall.assert_open_path(args.old, "open data builder")
     rows = [json.loads(line) for line in old.read_text().splitlines() if line.strip()]
     for row in rows:
-        firewall.assert_open_source(row.get("source"))
+        firewall.assert_open_row(row, "open data builder")
     rng = random.Random(20261230)
     # Domain-disjoint splits. Existing open synthetic rows are assigned by
     # domain; fresh final rows are generated with a separate RNG and are not
@@ -180,16 +202,21 @@ def main() -> None:
         for row in extra:
             row["domain"] = domain
         final_src.extend(extra)
-    splits = {
-        "train": [_prepare(r, "train", str(r.get("source") or "synthetic")) for r in train_src],
-        "calib": [_prepare(r, "calib", str(r.get("source") or "synthetic")) for r in calib_src],
-        "final": [_prepare(r, "final", str(r.get("source") or "synthetic")) for r in final_src],
-    }
+    final_src.extend(_final_schedule(random.Random(20261237), "final", 30))
+    train_rows = [_prepare(r, "train", str(r.get("source") or "synthetic")) for r in train_src]
+    calib_rows = [_prepare(r, "calib", str(r.get("source") or "synthetic")) for r in calib_src]
+    raw_final = [_prepare(r, "final", str(r.get("source") or "synthetic")) for r in final_src]
+    final_rows = filter_final_rows(raw_final, train_rows + calib_rows)
+    dropped_final = len(raw_final) - len(final_rows)
+    splits = {"train": train_rows, "calib": calib_rows, "final": final_rows}
     for split in ("train", "calib", "final"):
         splits[split].extend(_cross_context_negatives(
             splits[split], split, max(40, len(splits[split]) // 5), rng))
         rng.shuffle(splits[split])
     all_rows = splits["train"] + splits["calib"] + splits["final"]
+    hygiene = split_hygiene_errors(all_rows)
+    if hygiene:
+        raise SystemExit("open split hygiene failure: " + "; ".join(hygiene))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as fh:
         for row in all_rows:
@@ -198,7 +225,7 @@ def main() -> None:
     for row in all_rows:
         key = (row["split"], row["domain"])
         counts[key] = counts.get(key, 0) + 1
-    print("rows", len(all_rows), "counts",
+    print("rows", len(all_rows), "final_filtered", dropped_final, "counts",
           {f"{k[0]}:{k[1]}": v for k, v in sorted(counts.items())})
 
 

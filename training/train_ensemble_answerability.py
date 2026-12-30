@@ -22,7 +22,8 @@ from scipy.optimize import minimize
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from organ.grounded import answerability, firewall  # noqa: E402
+from organ.grounded import answerability  # noqa: E402
+from training import firewall  # noqa: E402
 from organ.grounded.policy import load_policy  # noqa: E402
 
 

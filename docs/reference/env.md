@@ -388,7 +388,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MULTI_TENANT` | `-` | `tool_system/memory_ownership.py` | 1 hides unowned legacy memory rows from every workspace, 0 gives them to the single workspace; unset infers multi-tenant from REBAR_API_KEYS or several workspaces under the data root. |
 | `REBAR_NAME` | `Rebar` | `tools/routines_answers.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `-` | `core_py/handle_core.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
-| `REBAR_NEURAL_GATE` | `-` | `organ/consumer/neural_gate.py` | undescribed |
+| `REBAR_NEURAL_GATE` | `off` | `organ/consumer/neural_gate.py` | Neural answer-change gate: off, agree, or grounded. Default is off; benchmark-fitted `agree` is quarantined until its fit/report proof is committed. |
 | `REBAR_OCR_CACHE` | `1` | `organ/visual_ocr.py` | undescribed |
 | `REBAR_OCR_CACHE_DIR` | `-` | `organ/visual_ocr.py` | undescribed |
 | `REBAR_OCR_HTR` | `-` | `organ/visual_ocr.py` | undescribed |
@@ -545,7 +545,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SUBAGENT_URL` | `-` | `tool_system/rebar_subagent_worker.py` | Rebar HTTP endpoint the subagent worker calls; overrides REBAR_API_URL and REBAR_BASE_URL. |
 | `REBAR_SUITE_KEEP` | `-` | `tool_system/eval_audit_test.py` | 1 keeps a suite's temporary workspace for inspection instead of removing it on exit. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
-| `REBAR_SYNTHESIS` | `-` | `organ/consumer/synthesis.py` | Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Override may replace the turn reader's answer for a plan whose operands the verifier can replay (temporal day differences and orderings); fallback is tried only after the reader abstains. Unset is the measured override-only default and 0/off disables the plans. Fallback and trace stay opt-in: on a 60-case LongMemEval oracle sample, override-only scored EM .2586/F1 .384, fallback-only and off both .2414/.3754, and override+fallback .2586/.384 (no gain over override alone). |
+| `REBAR_SYNTHESIS` | `fallback` | `organ/consumer/synthesis.py` | Typed answer-plan modes for the episodic path: a comma list of fallback/override/trace. Unset uses the neutral fallback-only policy with neutral trust; 0/off disables the plans. The LongMemEval-tuned override policy is quarantined pending its fit/report proof and is not loaded by any profile. |
+| `REBAR_POLICY_PROFILE` | `-` | `core_py/policy_config.py` | Opt-in runtime policy profile. Unset/neutral uses base neutral entries; `benchmark` loads benchmark-fitted entries that carry a committed file-hash fit proof. Benchmark results should stamp the active profile. |
+| `REBAR_BFCL_HARNESS_PROFILE` | `-` | `tool_system/bfcl_harness_adaptations.py` | Opt-in BFCL harness adaptations. Unset runs unadapted; `benchmark` enables `CALL_VERBS` and records `harness_patch` in BFCL JSON output. |
 | `REBAR_TAVILY_API_KEY` | `-` | `tool_system/search_backend.py` | undescribed |
 | `REBAR_TENANT_HANDLES` | `-` | `core_py/tenant_store.py` | Maximum tenant SQLite handles kept in the process-wide LRU cache; default 8 (in-use connections are pinned). |
 | `REBAR_TENANT_TTL` | `-` | `core_py/tenant_store.py` | Idle seconds before a tenant handle is closed and evicted from the LRU cache; default 300. |

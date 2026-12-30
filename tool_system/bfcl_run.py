@@ -58,7 +58,10 @@ def _setup_work():
     os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
     shutil.copy(tool_ctl.BUNDLED, REG)
     os.environ["REBAR_REGISTRY_FILE"] = REG
-    os.environ["REBAR_BFCL_HARNESS_PATCH"] = HARNESS_PATCH_ID
+    if harness_enabled():
+        os.environ["REBAR_BFCL_HARNESS_PATCH"] = HARNESS_PATCH_ID
+    else:
+        os.environ.pop("REBAR_BFCL_HARNESS_PATCH", None)
     # The tool server enforces its own bounds, and this bench lives inside
     # them rather than asking the caller to know them: its workspace is the
     # isolated WORK tree (not whatever TMPDIR is), and registering the BFCL
@@ -89,9 +92,9 @@ DATA = os.environ.get("BFCL_DATA") or os.environ.get("REBAR_BFCL_DATA", "")
 # Benchmark-only BFCL schema adaptations live in an explicitly named adapter
 # module; production code never imports it.
 try:
-    from bfcl_harness_adaptations import CALL_VERBS, HARNESS_PATCH_ID
+    from bfcl_harness_adaptations import CALL_VERBS, HARNESS_PATCH_ID, harness_enabled
 except ImportError:  # pragma: no cover - direct package import path
-    from .bfcl_harness_adaptations import CALL_VERBS, HARNESS_PATCH_ID
+    from .bfcl_harness_adaptations import CALL_VERBS, HARNESS_PATCH_ID, harness_enabled
 
 STOP = set("""the a an of for with given and to in is are that this from on or
 be by as at it using use can you me my your please find get calculate compute
@@ -523,7 +526,6 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     # the model-wide CRUD vocabulary for these tools only
     spec = {"name": name, "keywords": kws,
             "strong_keywords": strong,
-            "verbs": {"create": CALL_VERBS},
             "archive": "bfcl_%d.json" % idx,
             "actions": ["create"], "fields": fields,
             # a BFCL function is a call, and a request may state several
@@ -542,6 +544,8 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # object, tuple, any, nested) bind through the schema-guided
             # binder
             "parameters": fn.get("parameters") or {}}
+    if harness_enabled():
+        spec["verbs"] = {"create": CALL_VERBS}
     return spec, arg_map, dropped
 
 
@@ -717,6 +721,8 @@ def _run_official(simple, irrel, gold):
                        "action": [act_ok, total], "args": [args_ok, total],
                        "irrelevance": [ir_pass, ir_total], "ladder": ladder,
                        "metrics": _m,
+                       "policy_profile": os.environ.get("REBAR_POLICY_PROFILE") or None,
+                       "harness_patch": HARNESS_PATCH_ID if harness_enabled() else None,
                        "provenance": _bm.provenance_summary(prov),
                        "controller": controller_stats(),
                        "decoder_env": os.environ.get("REBAR_DECODER")}, fh)
@@ -928,6 +934,8 @@ def main():
                        "irrelevance": [ir_pass, ir_total],
                        "ladder": ladder, "registered": len(spec_of),
                        "metrics": _m,
+                       "policy_profile": os.environ.get("REBAR_POLICY_PROFILE") or None,
+                       "harness_patch": HARNESS_PATCH_ID if harness_enabled() else None,
                        "provenance": _bm.provenance_summary(prov),
                        "decoder_env": os.environ.get("REBAR_DECODER")}, fh)
     print("BFCL-RUN-DONE")

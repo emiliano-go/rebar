@@ -17,11 +17,13 @@ import re
 import time
 from pathlib import Path
 
-from organ.grounded import engine, firewall
+from organ.grounded import engine
+from training import firewall
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = Path("/data/agent-work/grounded_training/open_data_v2.jsonl")
 DEFAULT_OUT = Path("/data/agent-work/grounded_training/production_open_eval.json")
+METRIC_SCHEMA_VERSION = 2
 
 
 def _gold_spans(row: dict) -> list[dict]:
@@ -37,6 +39,25 @@ def _gold_spans(row: dict) -> list[dict]:
 def _gold_text(row: dict) -> str:
     spans = _gold_spans(row)
     return " ".join(str(s.get("text", "")) for s in spans).strip().lower()
+
+
+def citation_summary(citation_ok: int, citation_bad: int,
+                     answerable_rows: int) -> dict:
+    """Citation metrics that stay undefined when there was nothing to check.
+
+    `citation_validity` is the share of answered rows whose citations were
+    valid; it is None when no answer was given. `citation_coverage` is the
+    share of answerable rows that produced an answer (and therefore a
+    citation check). Both are None when their denominator is empty so a gate
+    cannot mistake "nothing checked" for "everything correct".
+    """
+    answered = citation_ok + citation_bad
+    return {
+        "citation_validity": (citation_ok / answered) if answered else None,
+        "citation_coverage": (answered / answerable_rows) if answerable_rows else None,
+        "citation_answered": answered,
+        "answerable_rows": answerable_rows,
+    }
 
 
 def _make_search(corpus: list[dict]):
@@ -92,7 +113,7 @@ def main() -> None:
     rows = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
     rows = [r for r in rows if r.get("split") == args.split]
     for r in rows:
-        firewall.assert_open_source(r.get("source"))
+        firewall.assert_open_row(r, "production evaluation")
     if args.limit:
         rows = rows[:args.limit]
     if args.candidate is not None:
@@ -124,6 +145,8 @@ def main() -> None:
     by_domain = collections.defaultdict(collections.Counter)
     citation_ok = 0
     citation_bad = 0
+    silent_truncation = 0
+    answerable_rows = 0
     latencies: list[float] = []
     examples = []
     for idx, row in enumerate(rows):
@@ -134,6 +157,9 @@ def main() -> None:
         latencies.append(time.perf_counter() - t0)
         status = out.get("status")
         value = str(out.get("value") or "")
+        why = out.get("why") if isinstance(out.get("why"), dict) else {}
+        if int(why.get("truncated_regions", 0) or 0) > 0:
+            silent_truncation += 1
         if status == "done":
             quotes = re.findall(r"“([^”]+)”", value)
             valid = bool(quotes) and all(
@@ -145,6 +171,8 @@ def main() -> None:
             else:
                 citation_bad += 1
         gold = _gold_text(row)
+        if gold:
+            answerable_rows += 1
         if not gold:
             outcome = "right" if status == "abstain" else "wrong"
             kind = "unanswerable"
@@ -164,15 +192,16 @@ def main() -> None:
             examples.append({"question": row.get("question"), "gold": gold,
                              "outcome": outcome, "status": status,
                              "value": value[:160]})
+    citations = citation_summary(citation_ok, citation_bad, answerable_rows)
     result = {
         "data": str(data), "split": args.split, "rows": len(rows),
         "route": "engine.answer_question", "loop": os.environ.get("REBAR_LOOP", "0"),
+        "metric_schema_version": METRIC_SCHEMA_VERSION,
         "overall": dict(stats),
         "citation_valid": citation_ok,
         "citation_invalid": citation_bad,
-        "citation_validity": (citation_ok / (citation_ok + citation_bad)
-                              if citation_ok + citation_bad else 1.0),
-        "silent_truncation": 0,
+        **citations,
+        "silent_truncation": silent_truncation,
         "latency_mean_seconds": (sum(latencies) / len(latencies) if latencies else 0.0),
         "latency_p95_seconds": (
             sorted(latencies)[min(len(latencies) - 1, int(0.95 * len(latencies)))]

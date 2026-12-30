@@ -20,7 +20,8 @@ from scipy.optimize import minimize
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from organ.grounded import answerability, firewall  # noqa: E402
+from organ.grounded import answerability  # noqa: E402
+from training import firewall  # noqa: E402
 from organ.grounded.policy import load_policy  # noqa: E402
 
 FEATURES = Path("/data/agent-work/grounded_training/open_v3_chooser_features.jsonl")
@@ -88,13 +89,28 @@ def _eval(rows, mean, scale, model_weights, threshold):
     return stats
 
 
+def artifact_version(out: Path, version: str | None) -> str:
+    """Require an explicit version whose filename matches its metadata."""
+    if not version:
+        raise SystemExit("--version is required (for example v3-open-v3)")
+    expected = version.replace("-", "_") + ".json"
+    if out.name != expected:
+        raise SystemExit(
+            f"artifact filename {out.name!r} must match version {version!r}: "
+            f"expected {expected!r}")
+    return version
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--features", type=Path, default=FEATURES)
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--version", required=True,
+                    help="artifact version, e.g. v2-open-v3; must match the output filename")
     ap.add_argument("--max-calib-wrong", type=int, default=None,
                     help="Constrain the operating point to at most this many calibration wrong answers")
     args = ap.parse_args()
+    version = artifact_version(args.out, args.version)
     path = firewall.assert_open_path(args.features, "selector training")
     rows = _rows(path)
     if not any(row[0] == "train" for row in rows):
@@ -115,7 +131,7 @@ def main() -> None:
         raise SystemExit("calibration produced no operating point")
     model = {
         "schema": "rebar-grounded-answerability",
-        "version": "v2-open-v3",
+        "version": version,
         "features": list(answerability.FEATURES),
         "mean": mean,
         "scale": scale,

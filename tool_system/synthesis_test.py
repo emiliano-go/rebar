@@ -148,20 +148,34 @@ gate("row order does not change diff_days",
      first and S.execute(plan, list(reversed(rows))) == first)
 # ---------------------------------------------------------------- gate
 
+# profile gate
+import importlib
+
 os.environ.pop("REBAR_SYNTHESIS", None)
-gate("default is the measured override-only policy",
-     S.modes() == {"override"} and S.DEFAULT_MODES == ("override",))
+gate("default is neutral fallback-only policy",
+     S.modes() == {"fallback"} and S.DEFAULT_MODES == ("fallback",))
+gate("neutral trust table does not override",
+     S.TRUST["order"] == "fallback" and S.TRUST["diff_days"] == "fallback")
 os.environ["REBAR_SYNTHESIS"] = "override"
 gate("override mode parses", S.modes() == {"override"})
-gate("trust table gates order out of override",
-     S.TRUST["order"] == "fallback" and S.TRUST["diff_days"] == "override")
-gate("attempt honours the stage",
+gate("explicit override is blocked by neutral trust",
      S.attempt("How many days between the workshop and the meeting?", None,
                turns=[{"date": (2023, 4, 10), "speaker": "user",
                        "text": "The workshop was on 2023-04-10."},
                       {"date": (2023, 4, 17), "speaker": "user",
                        "text": "The meeting was on 2023-04-17."}],
-               stage="override") is not None)
+               stage="override") is None)
+os.environ["REBAR_POLICY_PROFILE"] = "benchmark"
+S = importlib.reload(S)
+gate("benchmark profile keeps unproven synthesis quarantined",
+     S.DEFAULT_MODES == ("fallback",) and S.TRUST["diff_days"] == "fallback")
+gate("quarantined synthesis does not run in override",
+     S.attempt("How many days between the workshop and the meeting?", None,
+               turns=[{"date": (2023, 4, 10), "speaker": "user",
+                       "text": "The workshop was on 2023-04-10."},
+                      {"date": (2023, 4, 17), "speaker": "user",
+                       "text": "The meeting was on 2023-04-17."}],
+               stage="override") is None)
 gate("fallback-only plan does not run in override",
      S.attempt("Which did I start first, the Ferrari or the Zero plane?", None,
                turns=[{"date": (2023, 3, 1), "speaker": "user",
@@ -169,6 +183,8 @@ gate("fallback-only plan does not run in override",
                       {"date": (2023, 3, 5), "speaker": "user",
                        "text": "I started the Zero plane on 2023-03-05."}],
                stage="override") is None)
+os.environ.pop("REBAR_POLICY_PROFILE", None)
+S = importlib.reload(S)
 os.environ["REBAR_SYNTHESIS"] = "fallback"
 gate("fallback-only plan runs in fallback",
      S.attempt("Which did I start first, the Ferrari or the Zero plane?", None,
