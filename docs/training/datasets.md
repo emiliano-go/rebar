@@ -25,6 +25,7 @@ itself before redistributing anything.
 | [ChartQA](https://huggingface.co/datasets/HuggingFaceM4/ChartQA) | Masry et al. | GPL-3.0 | image type head |
 | [ImageNette](https://huggingface.co/datasets/frgfm/imagenette) | fast.ai | Apache 2.0 | image type head |
 | DocVQA, SROIE, FUNSD | their authors | not verified | image type head |
+| [IAM handwriting lines](https://huggingface.co/datasets/cyttic/iam-lines-real) | IAM authors; HF `cyttic` mirror | mirror has no licence field; underlying IAM is research/non-commercial; `Teklia/IAM-line` card claims MIT | personal handwriting writer-held-out evaluation |
 
 **Before publishing checkpoints:** the image type head was trained partly on a GPL-3.0
 dataset and on sets whose license is not verified. CC BY-SA sources may require derived

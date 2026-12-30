@@ -1,0 +1,108 @@
+/-!
+# Personal handwriting model promotion
+
+Lean 4, `Init` only, no `sorry`, no `axiom`.
+
+A candidate personal model replaces the old one only when its character
+error count on the user's held-back lines is strictly lower AND its character
+error count on printed control text is no higher.  The comparison uses exact
+cross-multiplication of `(errors, total)` pairs so the rule is a statement
+about integer counts, not floating-point rounding.
+
+This models the rule in `organ/handwriting/promotion.py`; the differential
+test `tests/test_handwriting_promotion_lean.py` runs both implementations on
+the same queries.  It does not prove that the image features or classifier
+generalize to unseen writers, nor that the deployed reader's word selection
+finds the optimum.
+-/
+
+namespace RebarPersonalPromotion
+
+/-- True when the candidate has strictly fewer errors per character on held-back lines
+and no more errors per character on printed text. -/
+def shouldPromote
+    (oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+     oldPrintErr oldPrintTotal newPrintErr newPrintTotal : Nat) : Bool :=
+  decide (newHeldErr * oldHeldTotal < oldHeldErr * newHeldTotal ∧
+          newPrintErr * oldPrintTotal ≤ oldPrintErr * newPrintTotal)
+
+/-- Promoted models strictly improve held-back reading. -/
+theorem promotion_improves_heldout
+    (oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+     oldPrintErr oldPrintTotal newPrintErr newPrintTotal : Nat)
+    (h : shouldPromote oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+          oldPrintErr oldPrintTotal newPrintErr newPrintTotal = true) :
+    newHeldErr * oldHeldTotal < oldHeldErr * newHeldTotal := by
+  unfold shouldPromote at h
+  exact (of_decide_eq_true h).1
+
+/-- Promoted models do not make printed text worse. -/
+theorem promotion_keeps_printed_no_worse
+    (oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+     oldPrintErr oldPrintTotal newPrintErr newPrintTotal : Nat)
+    (h : shouldPromote oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+          oldPrintErr oldPrintTotal newPrintErr newPrintTotal = true) :
+    newPrintErr * oldPrintTotal ≤ oldPrintErr * newPrintTotal := by
+  unfold shouldPromote at h
+  exact (of_decide_eq_true h).2
+
+/-- A candidate that is no better on held-back lines is refused. -/
+theorem worse_heldout_refused
+    (oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+     oldPrintErr oldPrintTotal newPrintErr newPrintTotal : Nat)
+    (h : oldHeldErr * newHeldTotal ≤ newHeldErr * oldHeldTotal) :
+    shouldPromote oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+      oldPrintErr oldPrintTotal newPrintErr newPrintTotal = false := by
+  unfold shouldPromote
+  have hnot : ¬ (newHeldErr * oldHeldTotal < oldHeldErr * newHeldTotal) :=
+    Nat.not_lt.mpr h
+  have hnot' : ¬ (newHeldErr * oldHeldTotal < oldHeldErr * newHeldTotal ∧
+      newPrintErr * oldPrintTotal ≤ oldPrintErr * newPrintTotal) :=
+    fun hc => hnot hc.1
+  exact decide_eq_false hnot'
+
+/-- A candidate that makes printed text worse is refused. -/
+theorem worse_printed_refused
+    (oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+     oldPrintErr oldPrintTotal newPrintErr newPrintTotal : Nat)
+    (h : oldPrintErr * newPrintTotal < newPrintErr * oldPrintTotal) :
+    shouldPromote oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+      oldPrintErr oldPrintTotal newPrintErr newPrintTotal = false := by
+  unfold shouldPromote
+  have hnot : ¬ (newPrintErr * oldPrintTotal ≤ oldPrintErr * newPrintTotal) :=
+    Nat.not_le.mpr h
+  have hnot' : ¬ (newHeldErr * oldHeldTotal < oldHeldErr * newHeldTotal ∧
+      newPrintErr * oldPrintTotal ≤ oldPrintErr * newPrintTotal) :=
+    fun hc => hnot hc.2
+  exact decide_eq_false hnot'
+
+/-- The executable Boolean is exactly the stated two-part rule. -/
+theorem promotion_iff
+    (oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+     oldPrintErr oldPrintTotal newPrintErr newPrintTotal : Nat) :
+    shouldPromote oldHeldErr oldHeldTotal newHeldErr newHeldTotal
+      oldPrintErr oldPrintTotal newPrintErr newPrintTotal = true ↔
+    (newHeldErr * oldHeldTotal < oldHeldErr * newHeldTotal ∧
+     newPrintErr * oldPrintTotal ≤ oldPrintErr * newPrintTotal) := by
+  unfold shouldPromote
+  constructor
+  · exact of_decide_eq_true
+  · exact decide_eq_true
+
+end RebarPersonalPromotion
+
+/-- For the differential test: tab-separated
+`oldHeldErr oldHeldTotal newHeldErr newHeldTotal oldPrintErr oldPrintTotal
+newPrintErr newPrintTotal`. -/
+partial def main : IO Unit := do
+  let rec loop (h : IO.FS.Stream) : IO Unit := do
+    let row ← h.getLine
+    if row.isEmpty then return
+    let row := (row.splitOn "\n").headD ""
+    match row.splitOn "\t" with
+    | [a, b, c, d, e, f, g, i] =>
+      IO.println (toString (RebarPersonalPromotion.shouldPromote
+        a.toNat! b.toNat! c.toNat! d.toNat! e.toNat! f.toNat! g.toNat! i.toNat!))
+    | _ => IO.println "bad"
+    loop h
+  loop (← IO.getStdin)
