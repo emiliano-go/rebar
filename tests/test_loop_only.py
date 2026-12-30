@@ -16,7 +16,108 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROOTS = ('tool_system', 'core_py')
 
-KNOWN = Counter()
+# organ reached by name (organ_portal.resolve) outside the loop, found when the scan learned to see it.
+# Each entry is a site to move onto a loop move; remove it when it moves (the test insists the list shrinks).
+KNOWN = Counter({
+    ('core_py/argument_reconcile.py', 'organ.call_binder'): 4,
+    ('core_py/code_ground.py', 'organ'): 1,
+    ('core_py/context_answer.py', 'organ.consumer.consumer_span'): 1,
+    ('core_py/explain_route.py', 'organ'): 1,
+    ('core_py/explain_route.py', 'organ.answer_head'): 2,
+    ('core_py/extraction_bind_parts/binder.py', 'organ.call_binder'): 4,
+    ('core_py/extraction_bind_parts/lexicons.py', 'organ.call_binder'): 1,
+    ('core_py/extraction_bind_parts/names.py', 'organ.call_binder'): 1,
+    ('core_py/extraction_bind_parts/readers_place.py', 'organ.call_binder'): 1,
+    ('core_py/extraction_bind_parts/readers_value.py', 'organ.call_binder'): 3,
+    ('core_py/handle_core.py', 'organ.internal.fact_recall'): 1,
+    ('core_py/handle_exec_parts/definition.py', 'organ.consumer'): 1,
+    ('core_py/handle_exec_parts/definition.py', 'organ.consumer.consumer_answer'): 2,
+    ('core_py/handle_exec_parts/route.py', 'organ.consumer.relation_chain'): 1,
+    ('core_py/handle_gates.py', 'organ'): 1,
+    ('core_py/handle_gates.py', 'organ.consumer'): 4,
+    ('core_py/handle_gates.py', 'organ.web_research'): 1,
+    ('core_py/registry_api.py', 'organ'): 3,
+    ('core_py/registry_api.py', 'organ.cq_chat_fallback'): 1,
+    ('core_py/registry_api.py', 'organ.grounded'): 4,
+    ('core_py/registry_api.py', 'organ.grounded.engine'): 1,
+    ('core_py/registry_api.py', 'organ.web_research'): 1,
+    ('core_py/shared.py', 'organ.grounding'): 1,
+    ('core_py/summarize_cmd.py', 'organ'): 8,
+    ('core_py/window_profiles.py', 'organ'): 1,
+    ('tool_system/_mcp_client/host.py', 'organ'): 1,
+    ('tool_system/api_cq.py', 'organ'): 1,
+    ('tool_system/api_cq.py', 'organ.cq_core_backend'): 4,
+    ('tool_system/api_cq.py', 'organ.non_generative_pipeline'): 4,
+    ('tool_system/api_cq.py', 'organ.ocr_self_train'): 2,
+    ('tool_system/api_cq.py', 'organ.pointer_copy_runtime'): 1,
+    ('tool_system/api_cq.py', 'organ.visual_image'): 1,
+    ('tool_system/api_cq.py', 'organ.visual_organ'): 2,
+    ('tool_system/api_get.py', 'organ.pointer_copy_runtime'): 1,
+    ('tool_system/api_get.py', 'organ.visual_organ'): 1,
+    ('tool_system/api_graph_business.py', 'organ.internal'): 1,
+    ('tool_system/api_graph_math.py', 'organ.internal'): 1,
+    ('tool_system/api_graph_memory.py', 'organ.internal.fact_recall'): 3,
+    ('tool_system/api_graph_reason.py', 'organ.internal'): 1,
+    ('tool_system/api_graph_schedule.py', 'organ.internal'): 1,
+    ('tool_system/api_memory_review.py', 'organ.internal.memory_review'): 1,
+    ('tool_system/api_runtime.py', 'organ'): 1,
+    ('tool_system/api_runtime.py', 'organ.grounded.choose'): 1,
+    ('tool_system/api_runtime.py', 'organ.grounded.concept'): 2,
+    ('tool_system/bfcl_arguments.py', 'organ.function_call_head'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.call_binder'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.dialogue_state'): 5,
+    ('tool_system/bfcl_mt_agent.py', 'organ.method_choice_head'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_case_memory'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_controller'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_dialogue'): 7,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_dry_run'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_embed_rank'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_goal'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_method_rank'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_order_format'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_pending'): 3,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_plan'): 3,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_plan_score'): 4,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_schema_world'): 4,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_state'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_turn_retrieval'): 2,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_values'): 1,
+    ('tool_system/bfcl_mt_agent.py', 'organ.mt_verified_decode'): 2,
+    ('tool_system/bfcl_official.py', 'organ.head_registry'): 1,
+    ('tool_system/bfcl_official.py', 'organ.value_completion'): 3,
+    ('tool_system/bfcl_shortlist.py', 'organ.function_call_head'): 1,
+    ('tool_system/bfcl_step_adapter.py', 'organ.consumer'): 1,
+    ('tool_system/bfcl_support.py', 'organ.consumer'): 1,
+    ('tool_system/bfcl_support.py', 'organ.relevance_gate'): 1,
+    ('tool_system/bfcl_toolset.py', 'organ.toolset_select'): 4,
+    ('tool_system/bfcl_v4_official.py', 'organ'): 3,
+    ('tool_system/bfcl_v4_official.py', 'organ.consumer'): 1,
+    ('tool_system/bfcl_v4_official.py', 'organ.consumer.fact_payload'): 1,
+    ('tool_system/bfcl_v4_official.py', 'organ.consumer.memory_answer'): 11,
+    ('tool_system/bfcl_v4_official.py', 'organ.head_registry'): 1,
+    ('tool_system/bfcl_v4_official.py', 'organ.web_cache'): 1,
+    ('tool_system/calibration_report.py', 'organ'): 1,
+    ('tool_system/calibration_report.py', 'organ.semantic_route'): 2,
+    ('tool_system/grammar.py', 'organ.grammar'): 1,
+    ('tool_system/harness_status.py', 'organ.consumer'): 2,
+    ('tool_system/longmemeval_run.py', 'organ.consumer.ingest'): 1,
+    ('tool_system/mcp_plan.py', 'organ.consumer'): 1,
+    ('tool_system/mermaid_eval.py', 'organ.consumer'): 2,
+    ('tool_system/method_select_eval.py', 'organ.function_call_head'): 2,
+    ('tool_system/method_select_eval.py', 'organ.method_select'): 5,
+    ('tool_system/model_api.py', 'organ.consumer'): 1,
+    ('tool_system/mt_default_agent.py', 'organ.dialogue_state'): 1,
+    ('tool_system/mt_default_agent.py', 'organ.mt_dialogue'): 1,
+    ('tool_system/mt_default_agent.py', 'organ.mt_schema_resolver'): 1,
+    ('tool_system/pointer.py', 'organ.pointer'): 1,
+    ('tool_system/rebar_cli.py', 'organ'): 1,
+    ('tool_system/rebar_subagent_check.py', 'organ'): 1,
+    ('tool_system/rebar_subagent_worker.py', 'organ'): 1,
+    ('tool_system/rebar_subagents.py', 'organ'): 3,
+    ('tool_system/repo_agent.py', 'organ'): 1,
+    ('tool_system/repo_agent.py', 'organ.turn_intent'): 1,
+    ('tool_system/spanselect.py', 'organ.spanselect'): 1,
+})
 
 def _serving_files():
     for base in ROOTS:
@@ -39,6 +140,12 @@ def _organ_imports(path: Path, rel: str):
                 name = alias.name
                 if name == "organ" or name.startswith("organ."):
                     yield rel, name, node.lineno
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "resolve":
+            # the same reach by name: organ_portal.resolve("organ.x", "y") or portal.resolve("organ", "x")
+            if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                module = node.args[0].value
+                if (module == "organ" or module.startswith("organ.")) and not (module == "organ.graph" or module.startswith("organ.graph.")):
+                    yield rel, module, node.lineno
         elif isinstance(node, ast.ImportFrom):
             module = node.module or ""
             if module == "organ":
