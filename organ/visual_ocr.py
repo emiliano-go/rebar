@@ -752,13 +752,12 @@ def _maybe_htr(image: ImagePayload, base: OcrResult, lang: str) -> OcrResult:
         if mode in ("0", "false", "off", "no", ""):
             return base
         line_mode = mode in ("1", "true", "on", "yes")
-    # An empty OCR page that is clearly a colour photograph is not a
-    # handwritten document. Running HTR page mode there hallucinates words
-    # out of image texture (measured on the kittens-on-train photo), so the
-    # auto path declines the page instead of fabricating text.
-    if not line_mode and base.word_count == 0 and image.pixel_stats is not None:
-        rgb = image.pixel_stats.mean_rgb
-        if max(rgb) - min(rgb) > 0.02:
+    # Where the first reader found no word there may be handwriting or none at all, and the page
+    # reader makes words out of the texture of a photo. The picture encoder says which it is.
+    if raw is None and base.word_count == 0:
+        from organ.visual_classify import shows_writing
+
+        if not shows_writing(image):
             return base
     try:
         from organ.htr_organ import enhance_ocr_with_htr

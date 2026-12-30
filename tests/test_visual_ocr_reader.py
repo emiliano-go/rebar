@@ -181,3 +181,13 @@ def test_ocr_cache_reads_a_page_once(tmp_path, monkeypatch):
     assert first.full_text == second.full_text == "hello"
     assert second.latency_ms == 0.0
     assert len(second.words) == 1
+
+
+def test_a_picture_without_writing_is_not_given_to_the_handwriting_reader(monkeypatch):
+    from organ import htr_organ, visual_classify, visual_ocr
+    monkeypatch.delenv("REBAR_OCR_HTR", raising=False)
+    monkeypatch.setattr(htr_organ, "enhance_ocr_with_htr", lambda *_a, **_k: "read")
+    empty = visual_ocr.OcrResult(available=True, backend="tesseract", lang="eng", full_text="")
+    for writing in (True, False):
+        monkeypatch.setattr(visual_classify, "shows_writing", lambda _image: writing)
+        assert visual_ocr._maybe_htr(None, empty, "eng") == ("read" if writing else empty)
