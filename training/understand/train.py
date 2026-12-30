@@ -13,7 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from organ.graph import meaning, understand as u
+from organ.graph import meaning, refer, understand as u
 from training.understand import batches
 from training.understand.data import HELD_TOOLS, OUT, REGISTRY
 
@@ -94,6 +94,7 @@ def main() -> None:
     args.add_argument("--meaning", type=Path, help="examples of each meaning (meaning_data)")
     args.add_argument("--compose", type=Path, help="how sentences are put together (compose_data)")
     args.add_argument("--when", type=Path, help="how people say when (when_data)")
+    args.add_argument("--follow", type=Path, help="follow-up questions and what they leave unsaid (follow_data)")
     args.add_argument("--none-scenarios", nargs="*", default=[], help="more MASSIVE rows that need no tool")
     a = args.parse_args()
     rng = random.Random(2)
@@ -153,7 +154,11 @@ def main() -> None:
         if said["shape"] in ("once", "stretch"):
             by_meaning.setdefault(("side", said["side"]), []).append(r["text"])
             by_meaning.setdefault(("from", said["counted"]), []).append(r["text"])
-    print("== links", len(links), flush=True)
+    follows = []            # each question with both of its marks, so that the two are learnt together
+    for r in map(json.loads, a.follow.read_text().splitlines()) if a.follow else ():
+        rows = [(refer.POINTS, r["question"], r["points"]), (refer.asks(r["question"]), refer.before(r["earlier"]), r["subject"])]
+        follows.append([(q, t, *(span if span[1] else (-1, -1))) for q, t, span in rows])
+    print("== links", len(links), "follow-ups", len(follows), flush=True)
     print("== meanings", {"/".join(k): len(v) for k, v in by_meaning.items()}, flush=True)
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
 
@@ -188,7 +193,8 @@ def main() -> None:
         if sizes:
             parts.append({"kind": "groups", "sizes": sizes, "gold": right, "rows": batches.rows(firsts, seconds)})
         parts.append(batches.spans(rng.sample(spans, 24) + rng.sample(links, min(8, len(links)))
-                                   + rng.sample(found, min(16, len(found)))))
+                                   + rng.sample(found, min(16, len(found)))
+                                   + [x for pair in rng.sample(follows, min(6, len(follows))) for x in pair]))
         return parts
 
     weights = [0.0] * (a.loops - 1) + [1.0]  # only the last pass is graded
