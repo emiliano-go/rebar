@@ -1,0 +1,129 @@
+"""The steps of a request, read off the graph. The head is a stand-in: what the code does is tested."""
+import json
+import random
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from organ.graph import chat_graph, state_text, step_head
+from organ.graph.turn_graph import TurnGraph
+
+PROOF = Path(__file__).resolve().parents[1] / "proofs" / "RebarStep.lean"
+LEAN = shutil.which("lean") or str(Path.home() / ".elan" / "bin" / "lean")
+
+
+def _tool(name, need=(), **props):
+    return {"name": name, "description": "Does %s." % name, "parameters": {"type": "object", "properties": props, "required": list(need)}}
+
+
+def _chat(text, *calls):
+    out = [{"role": "user", "content": text}]
+    for i, (tool, args, back) in enumerate(calls):
+        out.append({"role": "assistant", "content": "", "tool_calls": [{"id": str(i), "function": {"name": tool, "arguments": json.dumps(args)}}]})
+        if back is not None:
+            out.append({"role": "tool", "tool_call_id": str(i), "content": json.dumps(back)})
+    return out
+
+
+def _graph(*messages):
+    return chat_graph.whole([*messages, {"role": "tool"}], [], lambda m: m.get("content") or "")
+
+
+class Scripted:
+    """Answers from a list: "finish", "ask", or (tool, values, lacks)."""
+
+    def __init__(self, reads):
+        self.reads, self.graphs = list(reads), []
+
+    def next(self, graph, tools):
+        self.graphs.append(state_text.write(graph).text)
+        self.now = self.reads.pop(0) if self.reads else "finish"
+        return self.now if isinstance(self.now, str) else self.now[0]
+
+    def values(self, graph, tool):
+        return self.now[1], {}, self.now[2]
+
+
+@pytest.mark.skipif(not Path(LEAN).exists(), reason="Lean is not installed")
+def test_the_same_rounds_in_lean(tmp_path):
+    rng, cases = random.Random(3), []
+    for _ in range(1500):
+        cases.append([rng.choice(("finish", "ask", *(("step", rng.randrange(3), rng.random() < .4) for _ in range(5)))) for _ in range(rng.randrange(7))])
+    rows = ["[%s]" % ", ".join(".%s" % r if isinstance(r, str) else ".step %d %s" % (r[1], str(r[2]).lower()) for r in c) for c in cases]
+    parts = [rows[i:i + 50] for i in range(0, len(rows), 50)]
+    file = tmp_path / "Check.lean"
+    file.write_text(PROOF.read_text() + "\nopen RebarStep in\ndef out (o : Outcome) : String := s!\"{o.steps.map toString} {match o.how with | .finish => \"finish\" | .ask => \"ask\" | .wait => \"wait\"}\"\n" + "".join(
+        "def c%d : List (List RebarStep.Read) := [%s]\n#eval IO.println (String.intercalate \"\\n\" (c%d.map (fun r => out (RebarStep.plan 20 r [] []))))\n" % (i, ", ".join(p), i) for i, p in enumerate(parts)))
+    done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=200)
+    assert done.returncode == 0, done.stdout[-500:] + done.stderr[-500:]
+    tools, want = [_tool(str(i)) for i in range(3)], []
+    for c in cases:
+        got = step_head.plan(_graph(*_chat("go")), tools, Scripted([r if isinstance(r, str) else (str(r[1]), {}, ["x"] if r[2] else []) for r in c]))
+        want.append("[%s] %s" % (", ".join(s.tool for s in got.steps), got.end))
+    assert done.stdout.strip().splitlines() == want
+    assert len({w.split()[-1] for w in want}) == 3
+
+
+def test_a_step_that_lacks_something_is_put_on_the_graph_and_read_again():
+    head = Scripted([("book", {}, ["dock_id"]), ("find", {"name": "Looe"}, []), "finish"])
+    got = step_head.plan(_graph(*_chat("book Looe")), [_tool("book", ["dock_id"], dock_id={"type": "string"}), _tool("find")], head)
+    assert [s.tool for s in got.steps] == ["find"] and got.end == "wait"
+    assert "missing: dock id for book" in head.graphs[1] and "waiting" in head.graphs[2]
+
+
+def test_the_graph_given_is_not_changed():
+    graph = _graph(*_chat("go"))
+    before = graph.commits
+    step_head.plan(graph, [_tool("a")], Scripted([("a", {}, [])]))
+    assert graph.commits == before
+
+
+def test_a_failed_step_is_taken_again_only_after_something_worked():
+    tools = [_tool("rent"), _tool("open")]
+    again = lambda *calls: step_head.plan(_graph(*_chat("rent it", *calls)), tools, Scripted([("rent", {}, [])])).steps
+    failed, opened = ("rent", {}, {"error": "closed"}), ("open", {}, {"ok": True})
+    assert not again(failed) and [s.tool for s in again(failed, opened)] == ["rent"] and not again(failed, opened, ("rent", {}, {"ok": True}))
+
+
+def test_a_value_pointed_at_in_a_step_is_the_steps_own_whole_and_of_its_type():
+    state = state_text.write(_graph(*_chat("go", ("find", {"q": "Looe"}, {"dock": {"id": 7041, "open": True, "label": "North Pier 12"}}))))
+    at = lambda words: (state.text.index(words), state.text.index(words) + len(words))
+    assert step_head.taken(state, state.text, *at("704"), {"type": "integer"})[0] == 7041
+    value, node = step_head.taken(state, state.text, *at("Pier"), {"type": "string"})
+    assert value == "North Pier 12" and node == "n3"
+    assert step_head.taken(state, state.text, *at("True"), {"type": "boolean"})[0] is True
+    assert step_head.taken(state, state.text, *at("Pier"), {"type": "integer"}) in (None, (12, "n3"))
+    assert step_head.taken(state, state.text, 0, 2, {"type": "string"}) == ("go", "")
+
+
+def test_choices_and_days_take_the_form_the_parameter_asks_for():
+    state = state_text.write(_graph(*_chat("sail on March 5, 2027 at dawn")))
+    day = {"type": "string", "description": "Day as YYYY-MM-DD"}
+    assert step_head.taken(state, state.text, 8, 21, day) == ("2027-03-05", "")
+    flag = {"type": "boolean", "description": "with a pilot"}
+    text = step_head.sources(state, "pilot", flag)
+    assert step_head.taken(state, text, text.index("false"), len(text), flag) == (False, "")
+
+
+def test_nothing_is_cut_without_a_word():
+    long = "tell " + " ".join("word%d" % i for i in range(400)) + " end"
+    parts = state_text.windows(long)
+    assert len(parts) > 2 and all(len(p) <= state_text.WINDOW for p in parts)
+    assert all(any(" %s " % w in " %s " % p for p in parts) for w in long.split())
+    graph = _graph(*[m for i in range(9) for m in _chat("ask %d" % i, ("t%d" % i, {"a": "v" * 60}, {"b": "w" * 60}))], *_chat("now"))
+    state = state_text.write(graph)
+    assert state.cut and len(state.text) <= state_text.LIMIT and "t8" in state.text and "t0" not in state.text
+    # what is looked for is written out however old it is
+    old = _graph(*_chat("a", ("make", {}, {"dock_id": "D9"})), *[m for i in range(9) for m in _chat("ask %d" % i, ("t%d" % i, {"a": "v" * 60}, {"b": "w" * 60}))], *_chat("now"))
+    assert "D9" in state_text.write(old, wanted=step_head.wanted("dock_id", "rent")).text
+
+
+def test_many_tools_are_laid_out_whole_and_none_is_lost():
+    tools = [_tool("tool_%d" % i, ["thing"], thing={"type": "string"}) for i in range(40)]
+    cards = {t["name"]: step_head.card(t) for t in tools}
+    laid = step_head.pages(list(cards), cards)
+    assert [n for p in laid for n in p] == list(cards) and all(len(step_head.page(p, cards)[0]) <= step_head.PAGE for p in laid)
+    text, at = step_head.page(laid[1], cards)
+    assert all(text[a:b] == n for a, b, n in at)

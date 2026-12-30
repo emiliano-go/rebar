@@ -41,7 +41,7 @@ class Turn:
 def run(monkeypatch, text, name, settings=None, args=None):
     asked = []
 
-    def handle(req, trace, past=None, attempt=1):
+    def handle(req, trace, past=None):
         asked.append(req)
         return {"content": "", "status": "call", "tool_calls": [
             {"id": "c", "type": "function", "function": {"name": name, "arguments": json.dumps(args or {})}}]}

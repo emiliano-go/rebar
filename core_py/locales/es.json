@@ -2342,6 +2342,8 @@
   "loop.cannot": ["No pude obtener una respuesta a eso."],
   "secret.call": ["No he llamado a {tool}: su {argument} llevaría un secreto que no has dado para eso. Escríbelo en el chat si quieres que se envíe."],
   "secret.search": ["Eso parece contener una contraseña o clave, así que no lo busco en la web."],
+  "step.lacks": ["¿Qué {what} uso para {tool}?"],
+  "step.ask": ["¿Qué uso exactamente para eso? Falta algo que necesito."],
   "explain.no_verbatim_evidence_survived_the_copy_gate": ["ninguna cita literal pasó la comprobación de copia"],
   "explain.no_evidence_found_for_this_request_so": ["No encontré nada que respalde esta petición, así que no afirmo nada."],
   "explain.what_was_tried": ["Lo que se intentó: {what}"],
