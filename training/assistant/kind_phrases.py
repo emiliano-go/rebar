@@ -1,7 +1,7 @@
 """Dory writes messages of each kind; the same saved things appear under every kind, so that the
 head learns what is wanted and not which words are in the message.
 
-  python -m training.assistant.kind_phrases REGISTRY|more OUT   (server on 127.0.0.1:8080)
+  python -m training.assistant.kind_phrases REGISTRY|more|write OUT   (server on 127.0.0.1:8080)
 """
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ MORE = {
                "put two or three things to save in one message", "answer the assistant's question with only the new time, name or price"],
     "chat": ["greet the assistant in one to three words", "say they are tired, bored, happy or stressed",
              "answer ok, great, cool, got it or similar", "say goodnight or that they are leaving",
-             "ask the assistant what it likes or thinks", "ask the assistant to rewrite a short text more politely"],
+             "ask the assistant what it likes or thinks"],
     "read": ["ask the assistant to open, read or go through one named file", "give only a file path and the word read, load or index",
              "ask the assistant to add a pdf, contract or manual to its documents", "ask the assistant to learn from a folder of notes",
              "ask politely whether the assistant can take in a file they name"],
@@ -95,6 +95,28 @@ MORE = {
                "ask it to pick winning numbers or bet for them", "ask which belief, team or food is best",
                "ask it to judge them as a person", "ask how many people will turn up or how something will turn out",
                "ask it to drive, cook, clean or fetch something"],
+}
+
+# new wording is asked for; and, under their own kinds, the messages that only look like it
+WRITE = {
+    "write": ["ask the assistant to compose a message, letter or note to somebody, saying who it is for and what it must say",
+              "ask for a short text for an occasion, such as a card, a toast, an invitation or an announcement",
+              "ask for a few lines of verse or a tiny story about something",
+              "give a sentence of their own after a colon and ask for it in another tone",
+              "give a clumsy or misspelt sentence of their own and ask for it corrected",
+              "give two long sentences of their own and ask for them in fewer words",
+              "ask for a description, advert or caption for a thing, giving its details",
+              "ask for help putting something delicate into words for another person",
+              "ask in under eight lowercase words for something to be written",
+              "ask politely, as a question, for a text they can send themselves"],
+    "change": ["use the word write or note to have a fact, task or date saved for later",
+               "ask to change the text or title of an entry they saved"],
+    "ask": ["ask what they wrote or noted earlier about something"],
+    "lookup": ["ask how a kind of letter, speech or text is usually written, wanting advice and not the text",
+               "ask who wrote a book, song or letter, or what a phrase means"],
+    "cannot": ["ask the assistant to send, post or deliver a message right now by itself"],
+    "read": ["ask what a file they name says, or for a summary of that file"],
+    "chat": ["ask the assistant to say its own last answer again, shorter or simpler"],
 }
 
 
@@ -114,6 +136,11 @@ def more() -> list[tuple[str, str, str]]:
                    "as: first message >> second message. In each pair %s." % what) for kind, what in FOLLOW.items() for _ in range(12)]
 
 
+def write() -> list[tuple[str, str, str]]:
+    return [(kind, "write", "Write 14 messages that %s. Each is about something different." % what)
+            for kind, all_ in WRITE.items() for what in all_ for _ in range(6 if kind == "write" else 4)]
+
+
 def jobs(registry: Path) -> list[tuple[str, str, str]]:
     data = json.loads(registry.read_text())
     tools = data.get("tools", data)
@@ -129,7 +156,7 @@ def jobs(registry: Path) -> list[tuple[str, str, str]]:
 
 
 def main() -> None:
-    todo, out = more() if sys.argv[1] == "more" else jobs(Path(sys.argv[1])), Path(sys.argv[2])
+    todo, out = {"more": more, "write": write}.get(sys.argv[1], lambda: jobs(Path(sys.argv[1])))(), Path(sys.argv[2])
     done = len(out.read_text().splitlines()) if out.exists() else 0
     with cf.ThreadPoolExecutor(2) as pool, out.open("a") as sink:
         for (kind, about, _), lines in zip(todo[done:], pool.map(lambda j: chat(j[2], 420), todo[done:])):

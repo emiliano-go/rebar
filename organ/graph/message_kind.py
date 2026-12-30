@@ -10,7 +10,7 @@ import numpy as np
 
 from organ.graph import assistant_turn
 
-KINDS = ("change", "ask", "compute", "lookup", "clock", "chat", "read", "cannot")
+KINDS = ("change", "ask", "compute", "lookup", "clock", "chat", "read", "cannot", "write")      # the last added later: a model without it never says it
 MAX_TOKENS = 96
 HEAD = "kind"
 
