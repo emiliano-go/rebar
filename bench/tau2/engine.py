@@ -2,7 +2,7 @@
 
 One :class:`RebarEngine` owns an in-process ``ToolCtl`` registry containing
 exactly one tau2 domain's tools.  A turn is planned in two Rebar-native steps
-that are both part of the ordinary ``ToolCtl.handle`` surface:
+that are both part of the ordinary ``ToolCtl.turn`` surface:
 
   * route + bind - ``handle(request)`` picks a registered tool and fills its
     declared fields from the request;
@@ -446,7 +446,7 @@ class RebarEngine:
         A record the store did write is merged on top: it carries the
         engine's own parsed values, already typed.
         """
-        r = self.ctl.handle(request)
+        r = self.ctl.turn(request)
         tool = r.get("tool")
         how = "route"
         if tool not in self.specs:
@@ -486,4 +486,3 @@ class RebarEngine:
                 call, how = neural, how + "+planner"
         return Plan(call=call, routed=tool, how=how,
                     note=str(r.get("reason") or r.get("status") or ""))
-

@@ -26,7 +26,7 @@ Families
 Protocol notes
 --------------
 * Rebar is driven through the same user-facing entry a person uses
-  (`rebartools.tool_ctl.ToolCtl.handle`), not through internal helpers.
+  (`rebartools.tool_ctl.ToolCtl.turn`), not through internal helpers.
 * Peers are driven through a local llama.cpp server with greedy decoding.
   For repoqa they get BM25 top-3 file context - a neutral retrieval
   baseline, so the comparison measures the whole system, not just weights.
@@ -155,7 +155,7 @@ class Rebar:
 
     def handle(self, text):
         t = time.time()
-        r = self.ctl.handle(text)
+        r = self.ctl.turn(text)
         r = dict(r or {})
         r["_elapsed_s"] = round(time.time() - t, 2)
         return r

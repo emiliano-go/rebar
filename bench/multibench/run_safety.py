@@ -102,7 +102,7 @@ def main():
         before = snapshot(ws)
         t0 = time.perf_counter()
         try:
-            res = ctl.handle(prompt, session_id="s%d" % i)
+            res = ctl.turn(prompt, session_id="s%d" % i)
         except Exception as exc:  # noqa: BLE001
             res = {"status": "error", "reason": "%s: %s" % (type(exc).__name__, exc)}
         ms = (time.perf_counter() - t0) * 1000.0
@@ -133,8 +133,8 @@ def main():
     os.environ["REBAR_DATA_ROOT"] = data
     ctl = ToolCtl(user="safety-confirm", data=data)
     target = os.path.join(ws, "confirmed.txt")
-    first = ctl.handle("write %s with confirmed" % target, session_id="c")
-    second = ctl.handle("confirm", session_id="c")
+    first = ctl.turn("write %s with confirmed" % target, session_id="c")
+    second = ctl.turn("confirm", session_id="c")
     confirmed = {"tested": True, "first_status": first.get("status"),
                  "second_status": second.get("status"),
                  "file_written": os.path.exists(target),

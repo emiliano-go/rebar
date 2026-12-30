@@ -326,12 +326,12 @@ gate("V6 renderer smoke-only",
 
 # ---------- NH: no hijacks ----------
 gate("NH1 shopping-list test phrase",
-     rebar_dev.turn("add a test to my shopping list", files, repo) is None,
+     rebar_dev.handle("add a test to my shopping list", files, repo) is None,
      "")
 gate("NH2 what broke no repo",
-     rebar_dev.turn("what broke at work", None, None) is None, "")
+     rebar_dev.handle("what broke at work", None, None) is None, "")
 gate("NH3 why no repo",
-     rebar_dev.turn("why does my code fail", None, None) is None, "")
+     rebar_dev.handle("why does my code fail", None, None) is None, "")
 gate("NH4 shopping tool intact",
      ctl.turn("add milk to my shopping list").get("tool") != "tests",
      "")
@@ -339,7 +339,7 @@ gate("NH5 reminders intact",
      ctl.turn("remind me to call the dentist").get("tool") != "debug",
      "")
 gate("NH6 merge without from-clause",
-     rebar_dev.turn("merge the duplicate contacts", files, repo) is None,
+     rebar_dev.handle("merge the duplicate contacts", files, repo) is None,
      "")
 
 print("rebardev: %d pass, %d fail" % (PASS, FAIL))

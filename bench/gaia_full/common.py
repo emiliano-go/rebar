@@ -225,7 +225,7 @@ def run_gaia_task(ctl, question, task_id, protocol="scaffold", max_turns=4,
         t0 = time.time()
         turn_files = files if index == 0 else None
         try:
-            result = ctl.handle(text, files=turn_files,
+            result = ctl.turn(text, files=turn_files,
                                 session_id="gaia-" + str(task_id))
         except Exception as exc:  # the engine is the system under test
             error = "%s: %s" % (type(exc).__name__, exc)
