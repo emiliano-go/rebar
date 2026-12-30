@@ -1518,6 +1518,210 @@
   "summary.lead": [
    "Estos son los puntos principales, tomados directamente del texto."
   ],
+  "engine.connect_which_file": [
+   "¿qué archivo? Diga: conecte la base de datos <ruta-al-archivo-sqlite>"
+  ],
+  "engine.no_database_connected": [
+   "no hay ninguna base de datos conectada. Diga: conecte la base de datos <ruta-al-archivo-sqlite>"
+  ],
+  "engine.nothing_to_export_yet": [
+   "todavía no hay nada que exportar: pida primero una lista y después el archivo"
+  ],
+  "engine.say_yes_or_no_goal": [
+   "Diga sí para aplicar la meta, o no para dejarla."
+  ],
+  "engine.no_standing_jobs": [
+   "no hay trabajos programados que cancelar"
+  ],
+  "engine.no_job_named": [
+   "no hay ningún trabajo {job} - diga 'list my jobs'"
+  ],
+  "engine.job_limit_reached": [
+   "se alcanzó el límite de trabajos ({max}) - cancele uno primero"
+  ],
+  "engine.confirm_cancel_job": [
+   "¿Cancelar {ids} ({jobs})? Diga sí o no."
+  ],
+  "engine.metric_lacks_columns": [
+   "a la métrica indicada le faltan columnas que este catálogo no tiene: {failures}"
+  ],
+  "engine.databases_read_only": [
+   "las bases de datos son de solo lectura aquí: haga una pregunta sobre los datos y se responde desde una conexión que no puede escribir"
+  ],
+  "engine.no_dimension_declared": [
+   "nada conectado tiene a la vez una agrupación y una medida que esta pregunta nombra. Agrupaciones: {dims}"
+  ],
+  "engine.no_group_named": [
+   "no se nombra ningún {dim} en la pregunta; los grupos son {groups}"
+  ],
+  "engine.undo_gone": [
+   "el {what} {id} ya no existe, así que lo dejé como estaba"
+  ],
+  "engine.undo_changed_saved": [
+   "el {what} {id} cambió desde que lo guardé, así que lo dejé como estaba"
+  ],
+  "engine.undo_changed_edited": [
+   "el {what} {id} cambió desde que lo edité, así que lo dejé como estaba"
+  ],
+  "engine.undo_already_back": [
+   "el {what} {id} ya volvió, así que lo dejé como estaba"
+  ],
+  "engine.undo_removed_saved": [
+   "Deshecho: quité el {what} que acabo de guardar ({label})."
+  ],
+  "engine.undo_restored_edited": [
+   "Deshecho: restauré el {what} '{label}' que edité."
+  ],
+  "engine.undo_restored_removed": [
+   "Deshecho: restauré el {what} que quité ({label})."
+  ],
+  "engine.undo_nothing": [
+   "no hay ningún cambio mío que deshacer en esta sesión"
+  ],
+  "engine.docs_path_not_found": [
+   "no se encuentra la ruta de documentos: {path}"
+  ],
+  "engine.docs_folder_too_many": [
+   "la carpeta de documentos supera {max} archivos"
+  ],
+  "engine.docs_archive_too_big": [
+   "el archivo de documentos supera {mb} MB"
+  ],
+  "engine.no_received_file": [
+   "no hay ningún archivo recibido que se pueda leer - adjunte uno primero"
+  ],
+  "engine.binary_file": [
+   "{name} es un archivo binario, no texto legible"
+  ],
+  "engine.no_received_file_save": [
+   "no hay ningún archivo recibido que guardar - adjunte uno primero"
+  ],
+  "engine.no_grounded_extract": [
+   "los documentos dicen: no hay un extracto sustentado para {subject}"
+  ],
+  "engine.single_point_extract": [
+   "el extracto de {subject} es un solo punto - vale la respuesta en texto; un diagrama no aportaría nada"
+  ],
+  "engine.nothing_to_diagram": [
+   "todavía no hay nada que diagramar - pregunte primero por algo y luego diga diagrama eso"
+  ],
+  "engine.export_format_unknown": [
+   "no escribo exportaciones {fmt}: los formatos que sé escribir son XLSX, CSV, PDF, DOCX, Markdown y JSON."
+  ],
+  "engine.export_empty_file": [
+   "{label} no tiene registros ni encabezado que exportar"
+  ],
+  "engine.export_last_summary": [
+   "el último resultado ({label}) es un resumen, no los datos completos - diga 'exporta esta lista' para exportarlo, o suba o conecte los datos"
+  ],
+  "engine.export_nothing_yet": [
+   "todavía no hay nada que exportar: suba un archivo XML, CSV o JSON, conecte una base de datos, o pida primero una lista"
+  ],
+  "engine.summary_no_match": [
+   "nada en {label} coincide con ese resumen - contiene: {fields}"
+  ],
+  "engine.path_not_found": [
+   "no se encuentra la ruta: {path}"
+  ],
+  "engine.work_out_of_what": [
+   "¿trabajo de qué? el hilo de la última pregunta no está registrado - diga el tema"
+  ],
+  "engine.documents_say": [
+   "los documentos dicen: {value}"
+  ],
+  "engine.not_a_folder": [
+   "'{name}' no es una carpeta - un resumen de documentos necesita una ruta existente"
+  ],
+  "engine.research_what": [
+   "¿investigar qué? Diga el tema, por ejemplo: investiga sobre relojes de marea, quinientas palabras"
+  ],
+  "engine.plan_no_undo": [
+   "este plan no hizo ningún cambio que pueda deshacer"
+  ],
+  "engine.plan_no_recent_undo": [
+   "no hay ningún cambio reciente del plan que deshacer"
+  ],
+  "engine.no_step_to_skip": [
+   "ningún paso está esperando para saltarse"
+  ],
+  "engine.condition_writes": [
+   "las condiciones solo sirven para consultar - '{cond}' escribiría algo. Quite el 'si' para ejecutarlo, o plantee la condición como una pregunta."
+  ],
+  "engine.condition_blocked": [
+   "las condiciones solo sirven para consultar - '{cond}' escribiría. Quite el 'si' para ejecutarlo."
+  ],
+  "engine.person_answered_yes": [
+   "la persona respondió sí"
+  ],
+  "engine.person_answered_no": [
+   "la persona respondió no"
+  ],
+  "engine.docs_registered_lazy": [
+   "registrado; se carga al primer uso"
+  ],
+  "engine.told_you_on": [
+   "me dijiste el {when}: {title} = {value} (tu propio registro, no una medición)"
+  ],
+  "engine.told_you_earlier": [
+   "me dijiste antes: {title} = {value} (tu propio registro, no una medición)"
+  ],
+  "engine.teach_unknown": [
+   "no conozco eso todavía - dime qué es (o di 'confirm' para usarlo tal cual, 'wait' para saltarlo)"
+  ],
+  "engine.teach_unsafe_answer": [
+   "esa respuesta parece insegura para aprenderla - la petición no se ejecutó"
+  ],
+  "engine.teach_names_only": [
+   "las respuestas son nombres, no oraciones - enséñalo así: 'tech team means the development department'"
+  ],
+  "engine.alias_unsafe": [
+   "ese alias no es seguro para aprenderlo"
+  ],
+  "engine.alias_same_names": [
+   "un alias necesita dos nombres distintos"
+  ],
+  "engine.alias_replace": [
+   "'{src}' ya significa '{cur}' - confirma para cambiarlo por '{dst}'"
+  ],
+  "engine.resolve_comparison": [
+   "no se pudieron resolver los dos lados de la comparación"
+  ],
+  "engine.resolve_difference": [
+   "no se pudieron resolver los dos lados de la diferencia"
+  ],
+  "engine.resolve_ratio": [
+   "no se pudieron resolver los dos lados del cociente"
+  ],
+  "engine.resolve_total": [
+   "no se pudo resolver cada parte del total"
+  ],
+  "engine.scan_deadline": [
+   "la búsqueda en las fuentes llegó a su límite de tiempo; los resultados pueden estar incompletos"
+  ],
+  "engine.no_booking_tool": [
+   "no tengo herramienta de reservas, así que no voy a fingir que la reserva se hizo. Puedo guardarla como viaje o como nota."
+  ],
+  "engine.no_calendar_write": [
+   "no puedo cambiar un calendario externo ni enviar una invitación. Puedo guardar la reunión en tus registros: diga 'programa una reunión con ...'."
+  ],
+  "engine.no_airline_booking": [
+   "no puedo actuar sobre una reserva de vuelo u hotel; eso está fuera de este espacio de trabajo. Puedo registrar el viaje o una nota sobre él."
+  ],
+  "engine.no_health_tool": [
+   "no tengo herramienta para medidas de salud; no voy a anotar ese número como gasto. Diga 'añade una nota: ...' si quiere guardarlo."
+  ],
+  "engine.nothing_written_yet": [
+   "todavía no se ha escrito nada en esta conversación."
+  ],
+  "engine.bulk_delete_filter": [
+   "un borrado masivo necesita un filtro; diga cuáles."
+  ],
+  "engine.nothing_on_record_mentions": [
+   "nada registrado menciona {entity}."
+  ],
+  "engine.nothing_on_record_matches": [
+   "nada registrado coincide con {entity}."
+  ],
   "table.count": [
    "Cantidad"
   ],

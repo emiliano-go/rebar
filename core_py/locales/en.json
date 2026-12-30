@@ -1703,6 +1703,210 @@
    "This is the short version, using lines from the text itself.",
    "Here is a summary drawn from the text."
   ],
+  "engine.connect_which_file": [
+   "connect which file? Say: connect database <path-to-sqlite-file>"
+  ],
+  "engine.no_database_connected": [
+   "no database is connected. Say: connect database <path-to-sqlite-file>"
+  ],
+  "engine.nothing_to_export_yet": [
+   "nothing to export yet: ask for a list first, then ask for the file"
+  ],
+  "engine.say_yes_or_no_goal": [
+   "Say yes to apply the goal, or no to leave it."
+  ],
+  "engine.no_standing_jobs": [
+   "no standing jobs to cancel"
+  ],
+  "engine.no_job_named": [
+   "no job {job} - say 'list my jobs'"
+  ],
+  "engine.job_limit_reached": [
+   "job limit reached ({max}) - cancel one first"
+  ],
+  "engine.confirm_cancel_job": [
+   "Cancel {ids} ({jobs})? Say yes or no."
+  ],
+  "engine.metric_lacks_columns": [
+   "the named metric needs columns this catalogue lacks: {failures}"
+  ],
+  "engine.databases_read_only": [
+   "databases are read-only here: ask a question about the data and it is answered from a connection that cannot write"
+  ],
+  "engine.no_dimension_declared": [
+   "nothing connected has both a grouping and a measure this question names. Groupings: {dims}"
+  ],
+  "engine.no_group_named": [
+   "no {dim} named in the question; the groups are {groups}"
+  ],
+  "engine.undo_gone": [
+   "the {what} {id} is already gone, so I left it alone"
+  ],
+  "engine.undo_changed_saved": [
+   "the {what} {id} changed since I saved it, so I left it alone"
+  ],
+  "engine.undo_changed_edited": [
+   "the {what} {id} changed since I edited it, so I left it alone"
+  ],
+  "engine.undo_already_back": [
+   "the {what} {id} is already back, so I left it alone"
+  ],
+  "engine.undo_removed_saved": [
+   "Undone: removed the {what} I just saved ({label})."
+  ],
+  "engine.undo_restored_edited": [
+   "Undone: restored the {what} '{label}' I edited."
+  ],
+  "engine.undo_restored_removed": [
+   "Undone: restored the {what} I removed ({label})."
+  ],
+  "engine.undo_nothing": [
+   "no change of mine to undo in this session"
+  ],
+  "engine.docs_path_not_found": [
+   "docs path not found: {path}"
+  ],
+  "engine.docs_folder_too_many": [
+   "docs folder exceeds {max} files"
+  ],
+  "engine.docs_archive_too_big": [
+   "docs archive exceeds {mb} MB"
+  ],
+  "engine.no_received_file": [
+   "no readable received file - attach one first"
+  ],
+  "engine.binary_file": [
+   "{name} is a binary file, not readable text"
+  ],
+  "engine.no_received_file_save": [
+   "no received file to save - attach one first"
+  ],
+  "engine.no_grounded_extract": [
+   "documents say: no grounded extract for {subject}"
+  ],
+  "engine.single_point_extract": [
+   "the extract for {subject} is a single point - the text answer stands; a diagram would add nothing"
+  ],
+  "engine.nothing_to_diagram": [
+   "nothing to diagram yet - ask about something first, then say diagram it"
+  ],
+  "engine.export_format_unknown": [
+   "I don't write {fmt} exports: the formats I can write are XLSX, CSV, PDF, DOCX, Markdown and JSON."
+  ],
+  "engine.export_empty_file": [
+   "{label} holds no records or header to export"
+  ],
+  "engine.export_last_summary": [
+   "the last result ({label}) is a summary, not the full data - say 'export this list' to export it, or upload/connect the data"
+  ],
+  "engine.export_nothing_yet": [
+   "nothing to export yet: upload an XML, CSV or JSON file, connect a database, or ask for a list first"
+  ],
+  "engine.summary_no_match": [
+   "nothing in {label} matches that summary - it holds: {fields}"
+  ],
+  "engine.path_not_found": [
+   "path not found: {path}"
+  ],
+  "engine.work_out_of_what": [
+   "work out of what? the thread of the last question is not saved - name the subject"
+  ],
+  "engine.documents_say": [
+   "documents say: {value}"
+  ],
+  "engine.not_a_folder": [
+   "'{name}' is not a folder - a docs digest needs an existing path"
+  ],
+  "engine.research_what": [
+   "research what? Name the subject, e.g.: research about tide clocks, five hundred words"
+  ],
+  "engine.plan_no_undo": [
+   "this plan made no change I can take back"
+  ],
+  "engine.plan_no_recent_undo": [
+   "no recent plan change to take back"
+  ],
+  "engine.no_step_to_skip": [
+   "no step is waiting to be skipped"
+  ],
+  "engine.condition_writes": [
+   "conditions are lookups only - '{cond}' would write something. Drop the 'if' to run it, or restate the condition as a question."
+  ],
+  "engine.condition_blocked": [
+   "conditions are lookups only - '{cond}' would write. Drop the 'if' to run it."
+  ],
+  "engine.person_answered_yes": [
+   "the person answered yes"
+  ],
+  "engine.person_answered_no": [
+   "the person answered no"
+  ],
+  "engine.docs_registered_lazy": [
+   "registered; loads on first use"
+  ],
+  "engine.told_you_on": [
+   "you told me on {when}: {title} = {value} (your own record, not a measurement)"
+  ],
+  "engine.told_you_earlier": [
+   "you told me earlier: {title} = {value} (your own record, not a measurement)"
+  ],
+  "engine.teach_unknown": [
+   "I don't know that one yet - tell me what it is (or say 'confirm' to use it as-is, 'wait' to skip)"
+  ],
+  "engine.teach_unsafe_answer": [
+   "that answer looks unsafe to learn - the request was not executed"
+  ],
+  "engine.teach_names_only": [
+   "answers are names, not sentences - teach it as 'tech team means the development department'"
+  ],
+  "engine.alias_unsafe": [
+   "that alias is not safe to learn"
+  ],
+  "engine.alias_same_names": [
+   "an alias needs two different names"
+  ],
+  "engine.alias_replace": [
+   "'{src}' already means '{cur}' - confirm to replace it with '{dst}'"
+  ],
+  "engine.resolve_comparison": [
+   "could not resolve both sides of the comparison"
+  ],
+  "engine.resolve_difference": [
+   "could not resolve both sides of the difference"
+  ],
+  "engine.resolve_ratio": [
+   "could not resolve both sides of the ratio"
+  ],
+  "engine.resolve_total": [
+   "could not resolve every side of the total"
+  ],
+  "engine.scan_deadline": [
+   "source scan hit its deadline; results may be partial"
+  ],
+  "engine.no_booking_tool": [
+   "I have no booking feature, so I will not pretend the booking happened. I can store it as a trip or a note instead."
+  ],
+  "engine.no_calendar_write": [
+   "I cannot change an external calendar or send an invite. I can keep the meeting in your records instead: say 'schedule a meeting with ...'."
+  ],
+  "engine.no_airline_booking": [
+   "I cannot act on an airline or hotel booking; that is outside this workspace. I can record the trip or a note about it."
+  ],
+  "engine.no_health_tool": [
+   "I have no health-measurement feature; I will not file that number under spending. Say 'add a note: ...' if you want it kept."
+  ],
+  "engine.nothing_written_yet": [
+   "Nothing has been written in this conversation yet."
+  ],
+  "engine.bulk_delete_filter": [
+   "A bulk delete needs a filter; say which ones."
+  ],
+  "engine.nothing_on_record_mentions": [
+   "Nothing saved mentions {entity}."
+  ],
+  "engine.nothing_on_record_matches": [
+   "Nothing saved matches {entity}."
+  ],
   "table.count": [
    "Count"
   ],
