@@ -1725,7 +1725,7 @@
    "job limit reached ({max}) - cancel one first"
   ],
   "engine.confirm_cancel_job": [
-   "cancel {ids} ({jobs})? Reply confirm."
+   "Cancel {ids} ({jobs})? Say yes or no."
   ],
   "table.count": [
    "Count"

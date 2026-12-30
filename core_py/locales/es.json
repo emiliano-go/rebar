@@ -1540,7 +1540,7 @@
    "se alcanzó el límite de trabajos ({max}) - cancele uno primero"
   ],
   "engine.confirm_cancel_job": [
-   "¿cancelar {ids} ({jobs})? Responda confirm."
+   "¿Cancelar {ids} ({jobs})? Diga sí o no."
   ],
   "table.count": [
    "Cantidad"
