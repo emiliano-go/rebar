@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from core_py.voice_lines import say
 from organ.graph import reason_route
 from organ.internal import record_query, steps
+from organ.internal.record_facts import Facts, of_record  # noqa: F401  (for the move that loads the records)
 
 _JOIN = re.compile(r"(?:[?;.]+\s+|,?\s+\b(?:and then|then|and also|after that|y luego|luego)\b\s+"
                    r"|,\s+and\s+)", re.IGNORECASE)

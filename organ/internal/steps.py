@@ -66,7 +66,7 @@ def run(name: str, slots: dict[str, str], world: World, question: str = "") -> R
     elif len({words.lower() for words in slots.values()}) < len(slots):
         return None  # without the question, one string cannot be both sides of an operation
     try:
-        return _run(op, slots, world, 0)
+        return _think(op, slots, world, question) if op.kind == "think" else _run(op, slots, world, 0)
     except _Cannot as stop:
         return Ran(stop.text, "missing") if stop.text else None
 
@@ -148,11 +148,17 @@ def _figure(words: str, kind: str, slot: str, world: World, depth: int) -> Figur
     raise _Cannot(say(None, "steps.no_figure", what=words))
 
 
-def _think(op: Op, slots: dict[str, str], world: World) -> Ran:
+_UNIT = re.compile(r"\b(day|week|month|year)s\b", re.IGNORECASE)
+_LENGTHS = ("_until", "_since", "_between")        # answered in the unit asked for
+
+
+def _think(op: Op, slots: dict[str, str], world: World, question: str = "") -> Ran:
     thought = think.Thought("", "done")
     memory = think._Memory(world.statements, thought)
     try:
         word = {"word": op.word} if op.word else {}
+        if op.run in _LENGTHS and (asked := _UNIT.search(question)):
+            word["unit"] = asked.group().lower()
         answer = getattr(think, op.run)(memory, world.today, **slots, **word)
     except think._Stop as stop:
         if not thought.sources and stop.status == "missing":
