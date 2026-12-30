@@ -274,3 +274,51 @@ def rows() -> list[tuple[str, str, str]]:
             before, _, said = line.rpartition(" >> ")
             out.append((said, before, kind))
     return out
+
+
+# written on 30 Dec 2026 after the first training on "write", before any data for the shape was made: that
+# training had been examined on the lines above, so these are the ones that count for it
+FRESH = {
+"write": """
+soften this: we are not lending you the van again
+make it sound professional: sorry, forgot to attach the thing
+fix the spelling: definately seperate the wite socks
+in fewer words: at this point in time we are unable to offer you a place on the course you applied for
+can you polish this up: I bought eleven chairs and they was all wobbly
+say this nicely: nobody liked your soup
+turn this into a proper sentence: meeting tues moved room 4 bring laptops
+rewrite in a cheerful tone: the library closes early on Fridays
+translate into plain words: remuneration shall be disbursed quarterly
+is there a kinder way to say this: you sing out of tune
+expand this into a paragraph: hiking, rain, got lost, laughed a lot
+a farewell note for our caretaker
+three lines about the sea at night
+an invitation for a pottery evening
+get well soon message for uncle Pete
+draft an answer to a client who wants a refund
+can you do me a short bio for the choir website
+write to the council about the broken street lamp
+compose a birthday rhyme for a six year old
+what could I write in a sympathy card
+""",
+"change": """
+note: spare fuse is behind the toaster
+save this: Lena takes oat milk
+remember: bins go out on Wednesday
+write this down: paid 18 for the parking
+put this on my list: buy a new mop
+for my notes: the attic key is the small brass one
+keep this for later: gallery opens at 11
+write down that Omar owes me 30
+""",
+"lookup": """
+quick question: how tall is Kilimanjaro
+look this up: when was the zip invented
+tell me: which planet has the most moons
+search for: how to bleed a radiator
+""",
+}
+
+
+def fresh() -> list[tuple[str, str, str]]:
+    return [(line, "", kind) for kind, block in FRESH.items() for line in block.strip().split("\n")]
