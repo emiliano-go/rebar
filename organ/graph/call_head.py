@@ -138,7 +138,7 @@ def _arguments(params: list[dict], found: list) -> dict:
     return {p["name"]: f[0] for p, f in zip(params, found) if f is not None}
 
 
-def _calls_of(model, text: str, tool: dict, known=None) -> list[dict]:
+def _calls_of(model, text: str, tool: dict, known=None, lacks: list | None = None) -> list[dict]:
     """Every call of one tool: ask for call 1, then 2, ... until the request gives nothing new.
 
     A later call keeps the first call's values for whatever it does not say itself. It counts only
@@ -150,7 +150,10 @@ def _calls_of(model, text: str, tool: dict, known=None) -> list[dict]:
     found = _read(model, text, tool, params)
     if known is not None:       # what the message leaves out and the chat holds
         found = [f if f is not None or p["optional"] else known(tool, p) for p, f in zip(params, found)]
-    if not all(f is not None or p["optional"] for p, f in zip(params, found)):
+    open_ = [p["name"] for p, f in zip(params, found) if f is None and not p["optional"]]
+    if open_:
+        if lacks is not None:
+            lacks.append((tool["name"], open_))
         return []
     calls, spans = [_arguments(params, found)], [[f and f[1] for f in found]]
     for k in range(2, MAX_PER_TOOL + 1):
@@ -171,7 +174,7 @@ def _calls_of(model, text: str, tool: dict, known=None) -> list[dict]:
     return calls
 
 
-def _calls_in(model, text: str, tools: list[dict], known=None) -> list[tuple[str, dict]]:
+def _calls_in(model, text: str, tools: list[dict], known=None, lacks: list | None = None) -> list[tuple[str, dict]]:
     lines = [f"{t['name']}: {str(t.get('description', ''))[:200]}" for t in tools]
     scored = [(s, t) for t, s in zip(tools, model.scores([text] * len(tools), lines)) if s > 0]
     if known is not None and scored:
@@ -179,15 +182,17 @@ def _calls_in(model, text: str, tools: list[dict], known=None) -> list[tuple[str
         # asked for in words of its own
         best = max(scored, key=lambda x: x[0])[1]
         return [(t["name"], args) for _, t in scored
-                for args in _calls_of(model, text, t, known if t is best else None)]
+                for args in _calls_of(model, text, t, known if t is best else None, lacks)]
     chosen = [t for _, t in scored]
     return [(t["name"], args) for t in chosen for args in _calls_of(model, text, t, known)]
 
 
-def calls(request: str, tools: list[dict], graph: Any = None, origins: dict | None = None) -> list[tuple[str, dict]]:
+def calls(request: str, tools: list[dict], graph: Any = None, origins: dict | None = None,
+          lacks: list | None = None) -> list[tuple[str, dict]]:
     """Every call the request asks for. `tools` carry standard schemas (tool_schema.standard).
     `graph`: the chat so far (chat_graph). A required argument the request does not say is taken
-    from there; `origins` then tells which node each came from."""
+    from there; `origins` then tells which node each came from, `lacks` which
+    tools were asked for and are not called, with what nobody has said."""
     if not tools or not request.strip():
         return []
     model = _model()
@@ -204,4 +209,4 @@ def calls(request: str, tools: list[dict], graph: Any = None, origins: dict | No
         if origins is not None:
             origins["%s.%s" % (tool["name"], param["name"])] = got[1]
         return got[0], None, 0.0
-    return _calls_in(model, request, tools, known)
+    return _calls_in(model, request, tools, known, lacks)

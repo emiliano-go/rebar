@@ -22,7 +22,15 @@ MORE = "I have updated some more functions you can choose from. What about now?"
 
 
 class _Quiet:
+    """The trace: only how often each stage decided what, no words."""
     turn_id = ""
+
+    def __init__(self) -> None:
+        self.count: collections.Counter = collections.Counter()
+
+    def decision(self, node, status, value="", **_k):
+        if node == "call_head":
+            self.count["%s %s" % (status, "none" if value == "none" else "some")] += 1
 
     def __getattr__(self, _name):
         return lambda *_a, **_k: None
@@ -32,7 +40,7 @@ def _tool(doc: dict) -> dict:
     return {"type": "function", "function": {k: doc[k] for k in ("name", "description", "parameters")}}
 
 
-def episode(entry: dict, funcs: list, holdout: dict, ctl, run) -> list[list[list[str]]]:
+def episode(entry: dict, funcs: list, holdout: dict, ctl, run, trace) -> list[list[list[str]]]:
     """The calls of each turn, step by step."""
     import api_big_loop
     from bfcl_runner import format_call
@@ -46,7 +54,7 @@ def episode(entry: dict, funcs: list, holdout: dict, ctl, run) -> list[list[list
         messages.extend(copy.deepcopy(said))
         steps: list[list[str]] = []
         for _ in range(STEPS):
-            reply = api_big_loop.turn({"messages": copy.deepcopy(messages), "tools": tools}, ctl, "bench", _Quiet(), chat=entry["id"])
+            reply = api_big_loop.turn({"messages": copy.deepcopy(messages), "tools": tools}, ctl, "bench", trace, chat=entry["id"])
             calls = reply.get("tool_calls") or []
             messages.append({"role": "assistant", "content": str(reply.get("content") or ""), **({"tool_calls": calls} if calls else {})})
             if not calls:
@@ -114,13 +122,15 @@ def main() -> None:
         def run(calls, entry=entry, category=category):
             return execute_multi_turn_func_call(calls, entry["initial_config"], entry["involved_classes"], "rebar_loop",
                                                 entry["id"], long_context="long_context" in category)[0]
+        quiet = _Quiet()
         row = {"category": category, "ok": False}
         try:
-            decoded = [[w] if w else [] for w in want] if a.check else episode(entry, funcs, holdout, None if a.check else tool_ctl.ToolCtl(user="bench", data=tempfile.mkdtemp()), run)
+            decoded = [[w] if w else [] for w in want] if a.check else episode(entry, funcs, holdout, None if a.check else tool_ctl.ToolCtl(user="bench", data=tempfile.mkdtemp()), run, quiet)
             row["ok"] = bool(multi_turn_checker(decoded, want, entry, category, "rebar_loop_check").get("valid"))
             row["turns"] = [shape(g, w) if sorted(c for s in g for c in s) != sorted(w) else "same" for g, w in zip(decoded, want)]
         except Exception as exc:        # counted as wrong, and named
             row["crashed"] = "%s: %s" % (type(exc).__name__, str(exc)[:120])
+        row["stages"] = dict(quiet.count)
         row["s"] = round(time.time() - began, 1)
         rows.append(row)
         a.json.write_text(json.dumps(rows))

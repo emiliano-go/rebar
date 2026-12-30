@@ -64,7 +64,10 @@ def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, A
     if os.environ.get("REBAR_CALL_HEAD", "1") == "1" and messages[-1].get("role") == "user":
         from organ.graph import call_head, chat_graph
         origins: dict[str, str] = {}
-        chosen = call_head.calls(state.requests[-1], tools, chat_graph.build(messages, lambda m: extract_user_text([m]) or ""), origins)
+        lacks: list = []
+        chosen = call_head.calls(state.requests[-1], tools, chat_graph.build(messages, lambda m: extract_user_text([m]) or ""), origins, lacks)
+        if lacks:
+            trace.decision("call_head", "lacks", ",".join("%s.%s" % (t, p) for t, open_ in lacks for p in open_), reason="nobody has said it")
         if origins:
             trace.decision("call_head", "past graph", ",".join("%s<-%s" % x for x in sorted(origins.items())), reason="left out of the message")
         trace.decision("call_head", "calls", ",".join(n for n, _ in chosen) or "none",
