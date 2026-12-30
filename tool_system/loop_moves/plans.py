@@ -32,8 +32,6 @@ def moves(turn: Turn) -> dict[str, Move]:
         return None
 
     def reason(part, state):
-        if turn.plain:
-            return None
         return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace), "Math")
 
     def plan(part, state):

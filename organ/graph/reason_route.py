@@ -7,13 +7,16 @@ the answer and never changes a record.
 from __future__ import annotations
 
 import datetime
+import re
 from collections.abc import Callable, Sequence
 
+from core_py.shared import NUM_WORDS
 from organ.graph.operations import OPS
 from organ.internal import math_operators, math_organ, steps, think
 
 FLOOR = 0.3  # below this the head has no reading
 TRIES = 2  # operations tried when the first does not fit
+_COUNT = re.compile(r"\b(?:%s)\b" % "|".join(w for w in NUM_WORDS if w not in ("one", "a", "an")), re.IGNORECASE)
 Head = Callable[[str], list[tuple[str, float, dict[str, str]]]]
 
 
@@ -54,10 +57,24 @@ def head_from(model) -> Head:
     return read
 
 
+def _digits(question: str) -> str:
+    """Counts written as words, as figures: "three coffees". "one" is left: it is mostly a pronoun."""
+    return _COUNT.sub(lambda m: str(NUM_WORDS[m.group().lower()]), question)
+
+
+def _named_operation(name: str, question: str) -> str:
+    """The head's operation, or the one plain operation the words name when they rule its pick out."""
+    named = math_operators.named(question) & math_operators.PLAIN
+    if name in math_operators.PLAIN and name not in named and len(named) == 1:
+        return next(iter(named))
+    return name
+
+
 def answer(question: str, statements: Sequence, rows: Callable[[str], list[dict]],
            today: datetime.date, head: Head | None = None, last=None):
     """(steps.Ran or None, (operation, slots) the head picked or None). `last` is the math
     problem of the previous turn, so a follow-up such as "and what about 20 percent?" reuses it."""
+    question = _digits(question)
     solved = math_organ.solve(question, last)
     if solved is not None and solved.status == "done":
         money = next((n.money for n in math_organ._numbers(question) if n.money), "")
@@ -77,6 +94,7 @@ def answer(question: str, statements: Sequence, rows: Callable[[str], list[dict]
     world = steps.World(statements=statements, rows=rows, today=today, read=read)
     picked = None
     for name, _, slots in head(question):
+        name = _named_operation(name, question)
         picked = picked or (name, slots)
         ran = steps.run(name, slots, world, question)
         if ran is not None and ran.status == "done":

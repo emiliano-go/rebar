@@ -74,6 +74,7 @@ class State:
     attempt: int = 1                            # which try this is, for the move now running
     tries: dict = field(default_factory=dict)   # (part, move) -> tries that reported something
     log: list = field(default_factory=list)     # every move run and every stop, in order
+    pick: Callable | None = None                # (part, moves) -> (what kind of message it is, its moves)
 
     @property
     def part(self) -> int:
@@ -164,6 +165,11 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     stated = reading.read(part)     # one reading of the part, held against every store result
     state.log.append({"part": state.part, "read": {"figures": sorted(stated.figures),
                                                    "day": str(stated.day or "")}})
+    chosen: dict = {}
+    if state.pick:                  # what kind of message it is decides who is asked, once
+        chosen, moves = state.pick(part, moves)
+        state.log.append({"part": state.part, **{k: v for k, v in chosen.items() if k != "free"}})
+        observe.emit("debug", "kind", text={"request": part}, kind=chosen["kind"], sure=chosen["sure"])
     state.misses = []
     wrote = False                    # a write was kept for this part: no second one
     best = None                      # the last result that was kept but did not finish the request
@@ -228,6 +234,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             # a read that found nothing, or a refusal of the words, has not taken the request
             passed_on = bool(obs.data.get("read_miss") or obs.data.get("released")) and not changes
             lacks = _lacks(stated, obs, changes)
+            if changes and chosen and not chosen["saves"] and move.name not in chosen["free"]:
+                lacks = [*lacks, "a question, so nothing is saved"]
             if lacks:       # it did something else than was said: undone, and the others get the part
                 entry.update(action="repair", unused=lacks)
                 undo()
@@ -405,7 +413,8 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         value_of: Callable[[str, str], str] | None = None,
         readings: Callable[[str], list[str]] | None = None,
         prepare: Callable[[str], str] | None = None,
-        check: Callable[[Obs], Obs] | None = None) -> Result:
+        check: Callable[[Obs], Obs] | None = None,
+        pick: Callable | None = None) -> Result:
     """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
     head = head or RuleHead()
     log: list = []
@@ -414,7 +423,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         log.append({"part": 0, "move": "prepare", "outcome": "changed" if request != said else "same"})
     if check:
         moves = [_checked(m, check) for m in moves]
-    state = State(request, _split(request), log=log)
+    state = State(request, _split(request), log=log, pick=pick)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
@@ -429,7 +438,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph,
-                  log=state.log)
+                  log=state.log, pick=pick)
     try:
         return _run(request, moves, head, txn, whole, value_of, readings)
     except BaseException as exc:

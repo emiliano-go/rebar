@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from organ.graph import plan, reason_route
+from organ.internal import record_facts
 
 _HEAD: list = []
 # only a message that asks something or states a figure is worth the head's third of a second
@@ -41,6 +42,20 @@ def _statements(root: str, user: str) -> list:
     return api_graph_memory._turn_for(path).memory.list_all()
 
 
+def _records(ctl: Any) -> list:
+    """Every record that carries a date or an amount, and every stated fact, as sentences."""
+    from core_py.shared_words import store_forms
+
+    out = []
+    for name, spec in ctl.tools.items():
+        fields = {k: str(v) for k, v in (spec.get("fields") or {}).items()}
+        if name != "facts" and not {"date", "money"} & {v.split("@")[0] for v in fields.values()}:
+            continue
+        nouns = "" if name == "facts" else " ".join(sorted(store_forms(name, spec)))
+        out += [record_facts.of_record(name, nouns, fields, r) for r in ctl._read(name) or []]
+    return out
+
+
 def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
            ) -> dict[str, Any] | None:
     """`linked_only`: just a request whose later steps use an earlier result."""
@@ -61,7 +76,7 @@ def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
             trace.decision("reason_route", "follow_up", "done", candidates=["done", "pass"],
                            reason=follow.text[:120])
             return {"text": follow.text, "status": "done", "steps": follow.steps}
-    ran, nodes = plan.answer(text, _statements(ctl.data, user),
+    ran, nodes = plan.answer(text, record_facts.Facts(_statements(ctl.data, user), lambda: _records(ctl)),
                              lambda archive: list(ctl._load(archive) or []),
                              datetime.date.today(), head())
     done = ran is not None and ran.status == "done"

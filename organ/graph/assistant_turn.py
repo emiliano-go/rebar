@@ -32,11 +32,12 @@ class IntentModel:
 
     def __init__(self, folder: Path = FOLDER) -> None:
         self.encoder = Encoder(folder, MAX_TOKENS)  # missing model: raise
-        self.encoder.tokenizer.enable_truncation(MAX_TOKENS)
+        self.encoder.tokenizer.no_truncation()      # each output cuts at its own length
 
     def __call__(self, text: str) -> tuple[str, float]:
         enc = self.encoder.tokenizer.encode(text.lower())
-        pooled = self.encoder.hidden(enc.ids, enc.type_ids).mean(axis=0)
+        ids, types = enc.ids[:MAX_TOKENS], enc.type_ids[:MAX_TOKENS]
+        pooled = self.encoder.hidden(ids, types).mean(axis=0)
         logits = self.encoder.layer("intent", pooled).astype(np.float64)
         probs = np.exp(logits - logits.max())
         probs /= probs.sum()
@@ -47,13 +48,18 @@ class IntentModel:
 _MODEL: list[Any] = []
 
 
+def model() -> Any:
+    """The one loaded encoder, shared with the message-kind output."""
+    if not _MODEL:
+        _MODEL.append(IntentModel())
+    return _MODEL[0]
+
+
 def classify(text: str) -> str:
     """The intent of a short message, or "other" when it is long or the model is unsure."""
     if not text.strip() or len(text.split()) > MAX_WORDS:
         return "other"
-    if not _MODEL:
-        _MODEL.append(IntentModel())
-    intent, sure = _MODEL[0](text)
+    intent, sure = model()(text)
     return intent if sure >= CONFIDENT else "other"
 
 

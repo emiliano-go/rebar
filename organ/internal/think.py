@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 
@@ -81,6 +81,8 @@ def _words(text: str) -> set[str]:
 
 
 def _dates(statement) -> list[date]:
+    if getattr(statement, "dates", None) is not None:       # a record's own date
+        return list(statement.dates)
     found = []
     for m in _DATE.finditer(statement.text):
         g = m.groups()
@@ -103,6 +105,8 @@ def _dates(statement) -> list[date]:
 
 
 def _amounts(statement) -> list[tuple[Decimal, str]]:
+    if getattr(statement, "amounts", None) is not None:
+        return list(statement.amounts)
     bare = _DATE.sub(" ", statement.text)
     return [(Decimal(m[2].replace(",", "") + (m[3] or "")),
              _CURRENCY.get(m[1], "") or (m[4] or "").lower().rstrip("s") + ("s" if m[4] else ""))
@@ -140,7 +144,7 @@ class _Memory:
                 continue
             values = [(v, "") for v in _dates(s)] if kind != "amount" else _amounts(s)
             if len(values) == 1:
-                things.append(Thing(values[0][0], values[0][1], s.text, f"memory:{s.id}"))
+                things.append(Thing(values[0][0], values[0][1], getattr(s, "said", "") or s.text, f"memory:{s.id}"))
         name = say(None, "think.your_birth") if kind == "birth" and mine and not wanted else phrase
         if not things:
             raise _Stop("missing", say(None, "think.unknown", what=name))
@@ -252,8 +256,23 @@ def _since(memory, today, event, unit=""):
     return say(None, "think.since", length=_length(then.value, today, unit), when=_show(then))
 
 
+def _next(day: date, today: date) -> date:
+    """The day's next anniversary; 29 February falls on 1 March in a common year."""
+    for year in (today.year, today.year + 1):
+        try:
+            then = day.replace(year=year)
+        except ValueError:
+            then = date(year, 3, 1)
+        if then >= today:
+            return then
+    raise AssertionError("an anniversary comes every year")
+
+
 def _until(memory, today, event, unit=""):
-    then = memory.find(event, "date")
+    yearly = _stem("born") in _words(event)
+    then = memory.find(event, "birth" if yearly else "date")
+    if yearly:          # a birthday comes round again
+        then = replace(then, value=_next(then.value, today))
     if then.value < today:
         return say(None, "think.passed", when=_show(then))
     return say(None, "think.until", length=_length(today, then.value, unit), when=_show(then))

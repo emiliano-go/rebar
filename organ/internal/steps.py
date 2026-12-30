@@ -161,5 +161,5 @@ def _think(op: Op, slots: dict[str, str], world: World) -> Ran:
     if answer is None:
         raise _Cannot()
     basis = "\"; \"".join(dict.fromkeys(
-        s.text for s in world.statements if f"memory:{s.id}" in thought.sources))
+        getattr(s, "said", "") or s.text for s in world.statements if f"memory:{s.id}" in thought.sources))
     return Ran(answer + say(None, "memory.basis", source=basis), "done")

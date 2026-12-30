@@ -17,7 +17,7 @@ _CLASSES = {
     "add": (re.compile(r"\bplus\b|\badd(?:ed|s|ing)?\b|\bsum\b|\btotal of\b|\+", re.IGNORECASE),
             {"add"}),
     "subtract": (re.compile(r"\bminus\b|\bsubtract(?:ed|s|ing)?\b|\btake away\b|\bless than\b|"
-                            r"\bdifference\b|\bleft\b|(?<=\d)\s*-\s*(?=\d)", re.IGNORECASE),
+                            r"\bdifference\b|\bleft\b|\bmore\b.*\bthan\b|(?<=\d)\s*-\s*(?=\d)", re.IGNORECASE),
                  {"subtract"}),
 }
 # the plain operations this module checks; any other operation is left alone

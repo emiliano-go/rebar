@@ -167,6 +167,18 @@ def _prepare(ctl: Any, staged: Any, text: str) -> str:
     return staged._prepare_referents(text) if hasattr(ctl, "_prepare_referents") else text
 
 
+def _pick(req: dict[str, Any]):
+    """The kind of a plain message chooses its moves; a picture or a tool's result has its own order."""
+    turn = Turn(req, None, "", None)
+    if not turn.plain:
+        return None
+    from loop_moves import kinds
+    from organ.graph import message_kind
+
+    before = next((said for said, _ in reversed(_turns(list(req.get("messages") or [])))), "")
+    return kinds.picker(lambda part: message_kind.ranked(part, before))
+
+
 def _check(ctl: Any, obs: Any) -> Any:
     """Before a result is judged: read it off the store again, cite it, and let a refusal pass on."""
     raw = obs.data.get("result")
@@ -212,7 +224,8 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                                   value_of=ctl.answer_value,
                                   readings=lambda part: context.meanings(part, earlier),
                                   prepare=lambda text: _prepare(ctl, staged, text),
-                                  check=lambda obs: _check(staged, obs))
+                                  check=lambda obs: _check(staged, obs),
+                                  pick=_pick(req))
             request = result.state.request
         except Exception as exc:
             from core_py import rebar_access

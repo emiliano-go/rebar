@@ -23,4 +23,4 @@ def moves(turn: Turn) -> dict[str, Move]:
 
     return {"business": Move("business", business, writes=lambda p: True,
                              snapshot=lambda: api_graph_business.snapshot(turn.user)),
-            "figure": Move("records", figure)}
+            "figure": Move("figure", figure)}
