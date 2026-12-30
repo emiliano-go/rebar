@@ -93,8 +93,7 @@ class RouteMixin:
             return None
         value = m.group("value").strip()
         ftype = fields[field]
-        fn = getattr(self, "ex_" + ftype, None)
-        parsed = fn(value) if fn else None
+        parsed = getattr(self, "ex_" + ftype)(value)       # no reader for a type is a bug
         if parsed is None and ftype == "person":
             parsed = self._snap_person(value)
         if parsed is None:

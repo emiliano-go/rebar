@@ -27,4 +27,4 @@ def build(turn: Turn) -> list:
         order = ("latex", "vision", "web")
     else:                               # a tool's result coming back
         order = ("planner", "latex", "models_a", "models", "route", "web")
-    return [found[name] for name in order if name in found]
+    return [found[name] for name in order]      # a name no module builds is a wiring fault
