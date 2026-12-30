@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from core_py import attest
 from core_py.shared import HELP_RE, STATUS_RE
 from core_py import small_talk
 from core_py.voice_lines import month_name, say, weekday_name
@@ -23,11 +24,10 @@ class ConversationTurnMixin:
             "status": "done",
             "tool": "clock",
             "action": "now",
-            "value": say(None, "clock.now", time=now.strftime("%H:%M"),
-                         weekday=weekday_name(now.weekday()),
-                         month=month_name(now.month),
-                         day=now.strftime("%d"), year=now.year,
-                         zone=now.strftime("%Z")),
+            "value": say(None, "clock.now", **{k: attest.read("clock", v) for k, v in {
+                "time": now.strftime("%H:%M"), "weekday": weekday_name(now.weekday()),
+                "month": month_name(now.month), "day": now.strftime("%d"), "year": str(now.year),
+                "zone": now.strftime("%Z")}.items()}),
         }
 
     def _help_status_turn(self, text, low):

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
+from core_py import attest
 from organ.graph.errors import SchemaError
 from organ.graph.executor import Operation, OrganResult
 from organ.graph.schema import validate
@@ -248,6 +249,34 @@ def _eval(node: ast.AST, env: dict[str, _Operand], used: set[str]) -> _Q:
     raise _Refusal("failed", "unsupported_syntax")  # pragma: no cover - checked earlier
 
 
+def _steps(node: ast.AST, env: dict[str, _Operand]) -> tuple[str, ...]:
+    """The same expression for the ledger, with each part of it on record: numbers as they were
+    read, then the sign. A figure of the formula itself (the 100 of a percentage) is its own source."""
+    if isinstance(node, ast.Constant):
+        return (attest.read("table", attest.spelled(node.value)),)
+    if isinstance(node, ast.Name):
+        value = env[node.id].quantity.value
+        return attest.steps_to(value) if isinstance(value, Fraction) else ()
+    if isinstance(node, ast.UnaryOp):
+        inner = _steps(node.operand, env)
+        out = (attest.read("table", "0"), *inner, "-") if inner and isinstance(node.op, ast.USub) else inner
+    else:
+        left, right = _steps(node.left, env), _steps(node.right, env)
+        if not left or not right:
+            return ()
+        sign = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}.get(type(node.op))
+        if sign:
+            out = (*left, *right, sign)
+        else:                       # a power, as the multiplications it is
+            times = int(_eval(node.right, env, set()).value)
+            if times < 1:
+                return ()
+            out = left + (*left, "*") * (times - 1)
+    if out:
+        attest.work(out)
+    return out
+
+
 def _json_number(value: Fraction) -> int | float:
     if value.denominator == 1 and abs(value.numerator) < 2 ** 53:
         return int(value.numerator)
@@ -291,6 +320,8 @@ def _evaluate(expression: object, operands: object) -> OrganResult:
     _check_tree(tree)
     used: set[str] = set()
     result = _eval(tree.body, env, used)
+    if attest.ledger() is not None and result.kind == "number":
+        _steps(tree.body, env)
     source = {
         "expression": text,
         "operands": {name: {"source": env[name].source, "kind": env[name].quantity.kind,

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
-from core_py import voice_lines as voice
+from core_py import attest, voice_lines as voice
 from core_py.shared_words import _vocabulary, possessive_tail
 from organ.internal.think import _words
 from organ.internal.timex import read_when
@@ -282,8 +282,12 @@ def _figure(text: str, found: list, tool: Tool, say) -> str:
         if not all(sides):
             return ""
         one, other = (sum(float(r.get(column) or 0) for r in side) for side in sides)
+        big, small = sorted((one, other), reverse=True)
+        attest.work([attest.spelled(big), attest.spelled(small), "-"])
         return say("act.difference", kind=tool.name, value=voice.number(round(abs(one - other), 2)), one=voice.number(one), other=voice.number(other))
+    attest.counted(attest.spelled(f) for f in figures)
     if _AVERAGE.search(text):
+        attest.average(figures)
         return say("act.average", kind=tool.name, value=voice.number(round(sum(figures) / len(figures), 2)), count=len(figures))
     for wanted, pick in ((_MOST, max), (_LEAST, min)):
         if wanted.search(text):
@@ -291,8 +295,12 @@ def _figure(text: str, found: list, tool: Tool, say) -> str:
                 (r for r in found if r.get(column) not in (None, "")), key=lambda r: float(r[column])), tool))
     total = sum(figures)
     if tool.per:        # "netflix at 15.49 a month plus streamflix": an amount said, not saved
-        total += sum(float(n) for n in _SAID_EACH.findall(text) if float(n) not in figures)
+        figures = [*figures, *(float(n) for n in _SAID_EACH.findall(text) if float(n) not in figures)]
+        total = sum(figures)
+    attest.total(figures)
+    attest.counted(str(r.get("id")) for r in found)
     if tool.per == "month" and _YEARLY.search(text):
+        attest.total(figures, times="12")
         return say("act.yearly", kind=tool.name, total=voice.number(round(total * 12, 2)), each=voice.number(total))
     if len(found) == 1:
         return say("act.list", kind=tool.name, items=_shown(found[0], tool))

@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 from html import unescape
 from typing import Dict, List, Optional, Sequence
 
+from core_py import attest
 from organ import web_passage_reranker
 from organ.grounded import quote
 from tool_system import search_backend, web_fetch
@@ -340,6 +341,8 @@ def to_sentences(page: dict) -> List[Passage]:
             if s.rstrip()[-1:] not in '.!"\u201d' and len(s.split()) < 8 and not re.search(r"\d\s?[a-z]", s):
                 continue
             out.append(Passage(s, row["url"], row["title"], page["date"]))
+    attest.read("page", [text, row["url"], row["title"], page["date"], registrable(row["url"]),
+                         urllib.parse.urlsplit(row["url"]).netloc, page.get("tables")])
     for passage in out[:LEAD_SENTENCES]:
         passage.lead = True
     out += [Passage(line, row["url"], row["title"], page["date"]) for line in page.get("tables", [])]

@@ -11,6 +11,7 @@ import re
 from decimal import Decimal, localcontext
 from fractions import Fraction
 
+from core_py import attest
 from core_py.voice_lines import say
 
 # unit -> (measure, factor to the measure's base unit). Temperatures are not here.
@@ -144,8 +145,13 @@ def convert(text: str) -> tuple[str, str, list[str]] | None:
     else:
         factor = _LINEAR[src][1] / _LINEAR[dst][1]
         result = value * factor
+        parts = [attest.spelled(value), *(attest.read("table", attest.spelled(_LINEAR[u][1])) for u in (src, dst))]
+        attest.work((parts[1], parts[2], "/"))
+        attest.work((parts[2], parts[1], "/"))
+        attest.work((parts[0], parts[1], "*", parts[2], "/"))
         by = f"* {_decimal(factor)}" if factor >= 1 else f"/ {_decimal(1 / factor)}"      # never "473176473/2000000"
         working = [f"{amount} {by} = {_decimal(result)}"]
+    attest.read("table", [_label(src), _label(dst)])
     answer = say(None, "units.result", amount=amount, from_unit=_label(src),
                  value=_decimal(result), to_unit=_label(dst))
     return ("done", answer, working)

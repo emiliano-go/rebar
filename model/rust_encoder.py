@@ -14,11 +14,13 @@ import ctypes
 import glob
 import importlib.util
 import json
+import mmap
 import threading
 import os
 from pathlib import Path
 
 import numpy as np
+from safetensors import safe_open
 from safetensors.numpy import load_file
 from tokenizers import Tokenizer
 
@@ -94,6 +96,27 @@ def _session(lib, model: Path, width: int):
         return _SESSIONS[key]
 
 
+def _belongs(folder: Path, export: Path) -> bool:
+    """Were the graph and the folder's output layers trained together? The last layer norm of the
+    folder's own weights must stand in the graph, byte for byte: a head on another training's
+    encoder runs without a word and answers nonsense."""
+    weights = folder / "model.safetensors"
+    if not weights.is_file():
+        return True             # nothing to compare: the folder holds no weights of its own
+    with safe_open(str(weights), "np") as file:
+        names = [n for n in file.keys() if n.endswith("LayerNorm.bias") or n.endswith("layer_norm.bias")]
+        if not names:
+            return True
+        last = max(names, key=lambda n: ([int(x) for x in n.split(".") if x.isdigit()] or [-1], "output" in n, n))
+        want = file.get_tensor(last).astype(np.float32).tobytes()
+    for part in sorted(export.iterdir()):
+        if part.name != "meta.json" and part.stat().st_size:
+            with open(part, "rb") as raw, mmap.mmap(raw.fileno(), 0, access=mmap.ACCESS_READ) as held:
+                if held.find(want) >= 0:
+                    return True
+    return False
+
+
 class Encoder:
     def __init__(self, folder: Path, max_length: int = 384, dtype: str = "f32",
                  onnx_root: Path | None = None) -> None:
@@ -106,6 +129,8 @@ class Encoder:
         if not (model.is_file() and meta_file.is_file()):
             raise QAError("not_cached", f"no ONNX export in {export}; run "
                           f"the converter left with PyTorch (git history: scripts/export_onnx_encoders.py)")
+        if not _belongs(folder, export):
+            raise QAError("mixed_models", f"{export} was not made from the weights in {folder}")
         meta = json.loads(meta_file.read_text())
         self.layers = tuple(meta["layers"])
         self.width = int(meta["width"])

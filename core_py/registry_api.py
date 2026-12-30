@@ -1,5 +1,5 @@
 """Registry Api (ToolCtl mixin)."""
-from core_py import observe
+from core_py import attest, observe
 from core_py.loud import fell_back as _fell_back
 import copy
 
@@ -453,9 +453,9 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         """The tool's rows this principal may read (the prefiltered read)."""
         decided = self._visible_ids(tool)
         if decided is None:
-            return self._load_raw(tool)
+            return attest.read("record", self._load_raw(tool))
         keep, indexed = decided
-        return self._load_raw(tool, keep_ids=keep, indexed_ids=indexed)
+        return attest.read("record", self._load_raw(tool, keep_ids=keep, indexed_ids=indexed))
 
     def _load_raw(self, tool, keep_ids=None, indexed_ids=None):
         """The tool's rows off disk, or none when no archive exists yet.
@@ -536,6 +536,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         from core_py.handle_gates import _docs_first_open_answer
         reading = {"judged": set(judged), "new": 0, "kept": list(kept)}
         answer = _docs_first_open_answer(self, question, reading)
+        attest.read("document", reading.get("read"))
         return {"answer": answer, "judged": sorted(reading["judged"]), "new": reading["new"], "kept": reading["kept"],
                 "status": reading.get("status"), "why": reading.get("why")}
 

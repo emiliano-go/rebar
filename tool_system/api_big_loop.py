@@ -11,6 +11,7 @@ import time
 import collections
 import functools
 import json
+import os
 import threading
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -18,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from core_py import staging
-from core_py import observe
+from core_py import attest, observe
 from organ.graph import big_loop, context
 from organ.graph.big_loop import Move
 from organ.graph.heads import ACTIONS
@@ -136,10 +137,30 @@ def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
          chat: str = "") -> dict[str, Any]:
     """Public single entry for one chat turn and its one output dict."""
     token = observe.turn(getattr(trace, "turn_id", ""))
+    book = None if attest.ledger() else attest.start()      # a turn inside a turn adds to the same one
     try:
-        return _turn(req, ctl, user, trace, chat)
+        reply = _turn(req, ctl, user, trace, chat)
+        if book is not None and reply["content"]:
+            _attest(reply)
+        return reply
     finally:
+        if book is not None:
+            attest.stop(book)
         observe.done(token)         # a reused thread must not label later lines with this turn
+
+
+def _attest(reply: dict[str, Any]) -> None:
+    """The one way out: a reply is let through when every piece of it is accounted for
+    (core_py/attest.py, proven in proofs/RebarAttest.lean). While REBAR_ATTEST is "measure" a
+    reply that is not is let through too, with what nobody accounts for on record."""
+    try:
+        attest.check(reply["content"])
+        reply["attested"] = True
+    except attest.Unattested as exc:
+        reply["attested"] = False
+        observe.emit("info", "unattested", text={"why": str(exc)}, move=reply["move"])
+        if os.environ.get("REBAR_ATTEST", "measure") != "measure":
+            raise
 
 
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
@@ -208,12 +229,15 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     earlier = _turns(list(req.get("messages") or []))
+    attest.read("asked", [said for said, _ in earlier] + [request])      # never what was replied before
+    attest.read("table", ["Rebar"] + [str(name).replace("_", " ") for name in getattr(ctl, "tools", None) or ()])
     nested_stage = (getattr(ctl, "_turn_stage", None) is not None
                     or getattr(ctl, "_parked_stage", None) is not None)
     stage_cm = nullcontext(None) if nested_stage else staging.staged()
     with _LOCKS.setdefault(str(ctl.data), threading.RLock()), stage_cm as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
+        opened = txn.savepoint()
         started, turn_id = time.perf_counter(), getattr(trace, "turn_id", "")
 
         def took() -> float:
@@ -276,6 +300,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         send = result.data.get("send")
         if send is not None and result.text != send.get("text"):
             send = None             # the reply is more than the pipeline's own: a chain's steps
+        attest.read("record", [row for change in txn.changes(opened) for row in change[2:4]])
         try:
             txn.commit()
             result.state.graph.written()

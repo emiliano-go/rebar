@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from core_py import voice_lines as voice
+from core_py import attest, voice_lines as voice
 from model.rust_encoder import Encoder
 
 FOLDER = Path(__file__).resolve().parents[2] / "models_rust_new" / "assistant_intent"
@@ -86,6 +86,7 @@ def answer(text: str, history: Sequence[str], name: str = "Rebar", detect=classi
     if intent == "other":
         return None
     now = now or datetime.now().astimezone()
+    attest.read("table", name)
 
     def say(key: str, **slots: Any) -> str:
         return voice.say(None, key, _extra=(text, len(history)), **slots)
@@ -95,12 +96,12 @@ def answer(text: str, history: Sequence[str], name: str = "Rebar", detect=classi
         earlier = detect(history[-1]) if history else "other"
         if days is None or (earlier not in _CLOCK and len(text.split()) <= 3):
             return None
-        return intent, say("assistant.day", date=voice.date_words(
-            (now + timedelta(days=days)).date(), now.date()))
+        return intent, say("assistant.day", date=attest.read("clock", voice.date_words(
+            (now + timedelta(days=days)).date(), now.date())))
     if intent == "time":
-        return intent, say("assistant.time", time=voice.time_words(now))
+        return intent, say("assistant.time", time=attest.read("clock", voice.time_words(now)))
     if intent == "date":
-        return intent, say("assistant.date", date=voice.date_words(now.date(), now.date()))
+        return intent, say("assistant.date", date=attest.read("clock", voice.date_words(now.date(), now.date())))
     if intent == "name":
         return intent, say("assistant.name", name=name)
     if intent == "capabilities":

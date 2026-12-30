@@ -1,0 +1,408 @@
+"""Nothing is said that cannot be traced: every reply is cut into pieces, and each piece is one of
+  fixed   a whole piece of the program's own wording (core_py/locales)
+  read    words read this turn, in a row: the user's own, a record's field, a page, a document
+  worked  a number code worked out from numbers it read (the sum is done again here)
+  glue    spaces, punctuation and list marks
+
+`split` looks for such a cut. `valid` checks one, and is the Python twin of `valid` in
+proofs/RebarAttest.lean, where it is proven that a reply it accepts holds nothing else. `split` is
+not trusted: whatever it gets wrong can only refuse a reply.
+
+This says where words come from. It does not say that a page is right or that a quote answers the
+question: those are measured.
+"""
+from __future__ import annotations
+
+import ast
+import re
+from collections.abc import Iterator
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from fractions import Fraction
+from functools import lru_cache
+from typing import Any, NamedTuple
+
+GLUE = frozenset(" \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>")
+OWN = ("asked",)            # the user's own words may be repeated in any piece
+OPS = ("+", "-", "*", "/")
+ROW = 4                     # words in a row that a piece of a longer text needs
+
+
+class Unattested(Exception):
+    """A reply holds words that nothing accounts for."""
+
+
+class Piece(NamedTuple):
+    kind: str               # fixed | read | raised (read, its first letter made a capital) | worked | glue
+    ref: int                # which wording, source or sum; for glue, 0
+    start: int
+    length: int
+
+
+class Read(NamedTuple):
+    kind: str               # asked | record | page | search | document | clock | table
+    text: str
+
+
+class Sum(NamedTuple):
+    """`shown` is what `parts` come to. "work": numbers and + - * / in reverse Polish order.
+    "count": how many parts there are. Every number in it was read."""
+    op: str
+    parts: tuple[str, ...]
+    shown: str
+
+
+@dataclass
+class Ledger:
+    reads: list[Read] = field(default_factory=list)
+    works: list[tuple[str, ...]] = field(default_factory=list)      # worked out, not shown yet
+    counts: list[tuple[str, ...]] = field(default_factory=list)
+    sums: list[Sum] = field(default_factory=list)                   # shown in the reply
+    known: set = field(default_factory=set)
+
+
+_LEDGER: ContextVar[Ledger | None] = ContextVar("attest", default=None)
+
+
+def start() -> Any:
+    return _LEDGER.set(Ledger())
+
+
+def stop(token: Any) -> None:
+    _LEDGER.reset(token)
+
+
+def ledger() -> Ledger | None:
+    return _LEDGER.get()
+
+
+def read(kind: str, what: Any) -> Any:
+    """Note that this was read, field by field; hands it back so that a call can be wrapped."""
+    book = _LEDGER.get()
+    if book is not None:
+        for text in _texts(what):
+            if text.strip() and (kind, text) not in book.known:
+                book.known.add((kind, text))
+                book.reads.append(Read(kind, text))
+    return what
+
+
+def _texts(what: Any) -> Iterator[str]:
+    if isinstance(what, str):
+        yield what
+    elif isinstance(what, bool) or what is None:
+        return
+    elif isinstance(what, (int, float)):
+        yield from dict.fromkeys((str(what), "%g" % what, "%.2f" % what, f"{what:,}"))
+    elif isinstance(what, dict):
+        for v in what.values():
+            yield from _texts(v)
+    elif isinstance(what, (list, tuple)):
+        for v in what:
+            yield from _texts(v)
+
+
+def spelled(value: Fraction | int | float) -> str:
+    """A number as the ledger holds it: the spelling it was read in, if it was read."""
+    exact = Fraction(repr(value)) if isinstance(value, float) else Fraction(value)
+    book, places = _LEDGER.get(), 0
+    while (exact * 10 ** places).denominator != 1:
+        places += 1
+        if places > 30:
+            return ""                   # not a decimal: it was not read as one
+    text = f"{abs(exact):.{places}f}" if places == 0 else f"{abs(int(exact * 10 ** places)):0{places + 1}d}"
+    if places:
+        text = text[:-places] + "." + text[-places:]
+    whole, dot, rest = text.partition(".")
+    forms = [w + dot + rest + more for w in (whole, f"{int(whole):,}")
+             for more in (("", "0", "00") if dot else ("", ".0", ".00"))]
+    return next((f for f in forms if book and any(_holds(r.text, f) for r in book.reads)), text)
+
+
+def steps_to(value: Fraction) -> tuple[str, ...]:
+    """How a figure was come by: read as it is, or by the steps of an earlier sum."""
+    text, book = spelled(value), _LEDGER.get()
+    if text and value >= 0:
+        work((text,))           # shown again in another spelling: 1,200 as 1200
+    if book is not None and not (text and _accounted(text, book)):
+        for steps in book.works:
+            if outcome(steps) == value:
+                return steps
+    return (text,) if text and value >= 0 else ()
+
+
+def work(parts: Any) -> None:
+    """A figure was worked out, by these steps (see Sum). Its wording comes later."""
+    book, parts = _LEDGER.get(), tuple(parts)
+    if book is not None and parts not in book.works:
+        book.works.append(parts)
+
+
+def expression(text: str) -> None:
+    """The steps of a plain sum, e.g. "(1200) * (1 - 15/100)". Its numbers must have been read; only
+    the 1 and the 100 of a percentage are the formula's own."""
+    if _LEDGER.get() is None:
+        return
+
+    def steps(node: ast.AST) -> tuple[str, ...]:
+        if isinstance(node, ast.Constant):
+            held = spelled(node.value)
+            return (read("table", held),) if held in ("1", "100") else steps_to(Fraction(str(node.value)))
+        if isinstance(node, ast.UnaryOp):
+            inner = steps(node.operand)
+            out = (read("table", "0"), *inner, "-") if inner and isinstance(node.op, ast.USub) else inner
+        elif isinstance(node, ast.BinOp):
+            left, right = steps(node.left), steps(node.right)
+            sign = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}.get(type(node.op))
+            if not left or not right:
+                return ()
+            if sign:
+                out = (*left, *right, sign)
+            elif isinstance(node.op, ast.Pow) and (outcome(right) or 0) >= 1 and outcome(right).denominator == 1:
+                out = left + (*left, "*") * (int(outcome(right)) - 1)
+            else:
+                return ()
+        else:
+            return ()
+        if out:
+            work(out)
+        return out
+    steps(ast.parse(text.strip(), mode="eval").body)
+
+
+def total(values: Any, times: str = "", over: str = "") -> None:
+    held = [spelled(v) for v in values]
+    if held:
+        steps = [held[0], *(x for v in held[1:] for x in (v, "+"))]
+        work([*steps, *((read("table", times), "*") if times else ()), *((over, "/") if over else ())])
+
+
+def average(values: Any) -> None:
+    many = len(values)
+    total(values, over=read("table", str(many)) if many else "")
+
+
+def counted(things: Any) -> None:
+    book = _LEDGER.get()
+    if book is not None:
+        book.counts.append(tuple(str(x) for x in things))
+
+
+# ---- the checker (twin of the Lean one)
+
+def number(text: str) -> tuple[int, int] | None:
+    """'1,200.50' -> (120050, 2), which is 120050 / 10^2."""
+    digits = text.replace(",", "")
+    whole, dot, rest = digits.partition(".")
+    if not whole or (dot and not rest) or not all(c in "0123456789" for c in whole + rest):
+        return None
+    return int(whole + rest), len(rest)
+
+
+def comes_to(s: Sum) -> bool:
+    """Does the sum come to what is shown, to the last place shown?"""
+    shown = number(s.shown)
+    if shown is None:
+        return False
+    if s.op == "count":
+        return shown == (len(s.parts), 0)
+    got = outcome(s.parts)
+    return got is not None and abs(2 * (got * 10 ** shown[1] - shown[0])) <= 1
+
+
+def outcome(parts: tuple[str, ...]) -> Fraction | None:
+    held: list[Fraction] = []
+    for x in parts:
+        if x in OPS:
+            if len(held) < 2:
+                return None
+            b, a = held.pop(), held.pop()
+            if x == "/" and not b:
+                return None
+            held.append(a + b if x == "+" else a - b if x == "-" else a * b if x == "*" else a / b)
+        else:
+            n = number(x)
+            if n is None:
+                return None
+            held.append(Fraction(n[0], 10 ** n[1]))
+    return held[0] if len(held) == 1 else None
+
+
+def _raise(text: str) -> str:
+    return (text[0].upper() if "a" <= text[0] <= "z" else text[0]) + text[1:]
+
+
+def row(text: str) -> int:
+    return len(text.split(" "))
+
+
+def _in_word(c: str) -> bool:
+    return c.isalnum() if c.isascii() else c not in GLUE
+
+
+def _edge(text: str, at: int) -> bool:
+    """Is `at` between two words, not inside one?"""
+    return not (0 < at < len(text) and _in_word(text[at - 1]) and _in_word(text[at]))
+
+
+def valid(pieces: list[Piece], reply: str, wording: list[str], book: Ledger) -> bool:
+    said = []
+    for p in pieces:
+        if p.kind == "glue":
+            text = reply[p.start:p.start + p.length]
+            if not all(c in GLUE for c in text):
+                return False
+        elif p.kind == "fixed":
+            if not 0 <= p.ref < len(wording):
+                return False
+            text = wording[p.ref]
+        elif p.kind == "worked":
+            if not (0 <= p.ref < len(book.sums) and comes_to(book.sums[p.ref])
+                    and all(x in OPS or _accounted(x, book) for x in book.sums[p.ref].parts)):
+                return False
+            text = book.sums[p.ref].shown
+        elif p.kind in ("read", "raised"):
+            if not 0 <= p.ref < len(book.reads):
+                return False
+            source = book.reads[p.ref]
+            end = p.start + p.length
+            if not (p.start >= 0 and p.length > 0 and end <= len(source.text)
+                    and _edge(source.text, p.start) and _edge(source.text, end)):
+                return False
+            text = source.text[p.start:end]
+            if p.kind == "raised":
+                text = _raise(text)
+            if not (source.kind in OWN or p.length == len(source.text) or row(text) >= ROW):
+                return False
+        else:
+            return False
+        said.append(text)
+    return "".join(said) == reply
+
+
+def _accounted(part: str, book: Ledger) -> bool:
+    """A number in a sum stands in something that was read."""
+    return any(_holds(r.text, part) for r in book.reads)
+
+
+def _holds(text: str, part: str) -> bool:
+    if not part:
+        return False
+    at = text.find(part)
+    while at >= 0:
+        if _edge(text, at) and _edge(text, at + len(part)):
+            return True
+        at = text.find(part, at + 1)
+    return False
+
+
+# ---- the search (not trusted)
+
+_FIGURE = re.compile(r"\d[\d,]*(?:\.\d+)?(?<!,)")
+
+
+@lru_cache(maxsize=4)
+def wording(lang: str | None = None) -> tuple[str, ...]:
+    """Every whole piece of the program's own messages, between their slots."""
+    from core_py import voice_lines
+    out: dict[str, None] = {}
+
+    def walk(x: Any) -> None:
+        if isinstance(x, str):
+            for part in re.split(r"\{[^{}]*\}", x):
+                part = part.strip()
+                if part and not all(c in GLUE for c in part):
+                    out[part] = out[part[0].upper() + part[1:]] = None
+        elif isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(voice_lines.catalog(lang)["messages"])
+    return tuple(out)
+
+
+def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece], int]:
+    """A cut of the reply, and how far it got: all the way, or where the first word nobody
+    accounts for begins."""
+    by_first: dict[str, list[int]] = {}
+    for i, w in enumerate(words):
+        by_first.setdefault(w[0], []).append(i)
+    counts = [Sum("count", c, str(len(c))) for c in book.counts]
+    back: dict[int, tuple[int, Piece]] = {0: (0, Piece("glue", 0, 0, 0))}
+    todo, far = [0], 0
+    while todo:
+        at = todo.pop()
+        far = max(far, at)
+        if at == len(reply):
+            break
+        nexts: list[tuple[int, Piece]] = []
+        if reply[at] in GLUE:
+            nexts.append((at + 1, Piece("glue", 0, at, 1)))
+        for i in by_first.get(reply[at], ()):
+            if reply.startswith(words[i], at) and _edge(reply, at + len(words[i])):
+                nexts.append((at + len(words[i]), Piece("fixed", i, 0, len(words[i]))))
+        figure = _FIGURE.match(reply, at) if _edge(reply, at) else None
+        if figure:
+            made = next((x for x in [*(Sum("work", w, figure.group()) for w in book.works), *counts]
+                         if x.shown == figure.group() and comes_to(x)), None)
+            if made:
+                if made not in book.sums:
+                    book.sums.append(made)
+                nexts.append((figure.end(), Piece("worked", book.sums.index(made), 0, len(figure.group()))))
+        for i, source in enumerate(book.reads):
+            if reply.startswith(source.text, at):
+                nexts.append((at + len(source.text), Piece("read", i, 0, len(source.text))))
+        if _edge(reply, at) and _in_word(reply[at]):
+            for i, source in enumerate(book.reads):
+                nexts += _longest(reply, at, i, source)
+                if "A" <= reply[at] <= "Z":
+                    lowered = reply[:at] + reply[at].lower() + reply[at + 1:]
+                    nexts += [(e, x._replace(kind="raised")) for e, x in _longest(lowered, at, i, source)]
+        for end, piece in sorted(nexts, key=lambda n: n[0]):
+            if end not in back:
+                back[end] = (at, piece)
+                todo.append(end)
+    if len(reply) not in back:
+        return [], far
+    out, at = [], len(reply)
+    while at:
+        at, piece = back[at]
+        out.append(piece)
+    return out[::-1], len(reply)
+
+
+def _longest(reply: str, at: int, i: int, source: Read) -> list[tuple[int, Piece]]:
+    first = re.compile(r"\w+").match(reply, at)
+    word = first.group() if first else reply[at]
+    best: tuple[int, int] | None = None
+    seek = source.text.find(word)
+    while seek >= 0:
+        n = 0
+        while at + n < len(reply) and seek + n < len(source.text) and reply[at + n] == source.text[seek + n]:
+            n += 1
+        while n and not (_edge(reply, at + n) and _edge(source.text, seek + n)):
+            n -= 1
+        if n and _edge(source.text, seek) and (best is None or n > best[1]):
+            best = (seek, n)
+        seek = source.text.find(word, seek + 1)
+    if best is None:
+        return []
+    start, n = best
+    text = source.text[start:start + n]
+    ends = [n] if source.kind not in OWN else [m.end() for m in re.finditer(r"\w+", text)] + [n]
+    return [(at + e, Piece("read", i, start, e)) for e in dict.fromkeys(ends)
+            if _edge(source.text, start + e) and (source.kind in OWN or e == len(source.text) or row(text[:e]) >= ROW)]
+
+
+def check(reply: str, book: Ledger | None = None) -> list[Piece]:
+    """The pieces of a reply that may be sent; raises with the first words nobody accounts for."""
+    book = book or _LEDGER.get()
+    if book is None:
+        raise Unattested("nothing was read: this reply was written outside the loop")
+    words = wording()
+    pieces, far = split(reply, words, book)
+    if not valid(pieces, reply, list(words), book):
+        raise Unattested("nothing accounts for %r" % reply[far:far + 60])
+    return pieces

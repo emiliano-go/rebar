@@ -105,6 +105,11 @@ def _x_overlap(a: OcrWord, b: OcrWord) -> float:
     return max(0.0, float(hi - lo))
 
 
+def _even_steps(values: List[float]) -> bool:
+    steps = [b - a for a, b in zip(values, values[1:])]
+    return len(values) < 2 or (len(values) > 2 and max(steps) - min(steps) <= 0.01 * max(map(abs, steps)))
+
+
 def extract_points(ocr: OcrResult) -> List[ChartPoint]:
     """Pair each number on the page with its nearest label."""
     words = list(ocr.words)
@@ -119,8 +124,8 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
         texts = [w for w in row if _parse_num(w.text) is None and re.search(r"[A-Za-z]", w.text)]
         if not nums:
             continue
-        # A row of only numbers is an axis tick line, not data.
-        if not texts:
+        # Numbers alone in a row, in even steps, are an axis; two numbers are too few to tell.
+        if not texts and _even_steps([v for _, v in nums]):
             continue
         for w, val in nums:
             best: Optional[Tuple[float, str]] = None
@@ -170,7 +175,7 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
             if not labels:
                 continue
             points.append(ChartPoint(value=val, raw=w.text.strip(), labels=labels,
-                                     row=ri, bbox=w.bbox, distance=best[0],
+                                     row=ri, bbox=w.bbox, distance=best[0] if best else anchor,
                                      is_year=bool(re.fullmatch(r"(?:19|20)\d{2}\.?", w.text.strip())),
                                      anchor_dist=anchor))
     # One point per (label, value): a value echoed by axis and data label is
