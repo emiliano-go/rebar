@@ -22,6 +22,7 @@ from organ.graph.trace import NULL_TURN
 sched = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'schedule')
 
 _LOCK = threading.Lock()
+_IN_TURN = threading.local()                # set while this thread is inside a schedule turn
 _USERS: dict[str, ScheduleTurn] = {}       # by person and chat
 QUESTION_TOOL = "ask_user_question"
 
@@ -185,12 +186,20 @@ def handle(text: str, ctl: Any, user: str, offers: bool,
         trace.decision("api_graph_schedule", "gate", "skip", candidates=["handle", "skip"],
                        reason="disabled or empty message")
         return None
+    if getattr(_IN_TURN, "active", False):
+        # The engine, asked from inside this turn (a standing job or a cancel), sent its sentence back
+        # here. Answering it would re-enter the same turn and the lock: refuse it loudly instead.
+        raise sched.ScheduleError("engine_reentered")
     with _LOCK:
-        tz = _zone()
-        turn = _turn_for(user, tz)
-        turn.store = ControllerStore(ctl, tz)
-        turn.other_domain = other_domain_words(getattr(ctl, "registry", None) or {})
-        reply = turn.handle(text, trace=trace)
+        _IN_TURN.active = True
+        try:
+            tz = _zone()
+            turn = _turn_for(user, tz)
+            turn.store = ControllerStore(ctl, tz)
+            turn.other_domain = other_domain_words(getattr(ctl, "registry", None) or {})
+            reply = turn.handle(text, trace=trace)
+        finally:
+            _IN_TURN.active = False
     if reply is None:
         trace.decision("api_graph_schedule", "gate", "skip", candidates=["handle", "skip"],
                        reason="schedule turn declined the message")
