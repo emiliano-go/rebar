@@ -1,4 +1,4 @@
-"""How organ.graph.compose puts a message together, with a stand-in for the head that answers from a scene.
+"""How organ.graph.things puts a message together, with a stand-in for the head that answers from a scene.
 
 What is tested is the walk and the proof, for any scene; whether the head reads well is the exam's
 question (training/understand/compose_exam.py)."""
@@ -7,11 +7,11 @@ import random
 import numpy as np
 import pytest
 
-from organ.graph import compose, meaning
+from organ.graph import things, meaning
 
 
 class Head:
-    """Knows the scene, and answers the questions compose asks about it."""
+    """Knows the scene, and answers the questions the reader asks about it."""
 
     def __init__(self, scene, blind=()):
         self.scene, self.blind = scene, blind       # blind: parts it cannot find
@@ -63,13 +63,13 @@ def scene(seed):
 @pytest.mark.parametrize("seed", range(12))
 def test_every_thing_gets_its_own_parts(seed):
     told, text = scene(seed)
-    got = compose.read(Head(told), text)
+    got = things.read(Head(told), text)
     assert [(t.name, t.status, t.parts) for t in got] == told
-    assert compose.unread(text, got) == []
+    assert things.unread(text, got) == []
 
 
 @pytest.mark.parametrize("seed", range(12))
 def test_a_part_the_head_misses_is_reported_not_dropped(seed):
     told, text = scene(seed)
     lost = next(iter(told[-1][2].values()))
-    assert compose.unread(text, compose.read(Head(told, blind=(lost,)), text)) == [lost]
+    assert things.unread(text, things.read(Head(told, blind=(lost,)), text)) == [lost]

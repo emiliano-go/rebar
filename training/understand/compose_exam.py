@@ -16,7 +16,7 @@ from pathlib import Path
 from safetensors.numpy import load_file
 
 from model.input_rust import FOLDER, RustInput
-from organ.graph import compose, meaning
+from organ.graph import things, meaning
 from training import rust_fit
 
 
@@ -28,7 +28,7 @@ def model_of(folder: Path) -> RustInput:
 
 def scene_right(model, r: dict) -> bool:
     """The whole scene from the words alone, as serving reads it: every thing, its standing and its parts."""
-    got = {t.name.lower(): (t.status, {k: v.lower() for k, v in t.parts.items()}) for t in compose.read(model, r["text"])}
+    got = {t.name.lower(): (t.status, {k: v.lower() for k, v in t.parts.items()}) for t in things.read(model, r["text"])}
     return got == {x["thing"].lower(): (x["status"], {k: v.lower() for k, v in x["parts"]}) for x in r["rows"]}
 
 

@@ -94,8 +94,8 @@ def _decimal(value: Fraction) -> str:
     with localcontext() as ctx:
         ctx.prec = 40
         d = Decimal(value.numerator) / Decimal(value.denominator)
-    text = f"{d.quantize(Decimal('0.0001')):,.4f}".rstrip("0").rstrip(".")
-    return text or "0"
+    places = 4 if not d or abs(d) >= 1 else 3 - d.adjusted()       # a small result keeps four figures: 1 mm is not 0 km
+    return f"{d:,.{places}f}".rstrip("0").rstrip(".") if places else f"{d:,.0f}"
 
 
 def _kelvin_to(unit: str, kelvin: Fraction) -> Fraction:
@@ -142,8 +142,10 @@ def convert(text: str) -> tuple[str, str, list[str]] | None:
         result = _kelvin_to(dst, _to_kelvin(src, value))
         working = [f"{amount} {src.upper()} to Kelvin, then to {dst.upper()} = {_decimal(result)}"]
     else:
-        result = value * _LINEAR[src][1] / _LINEAR[dst][1]
-        working = [f"{amount} * {_LINEAR[src][1]} / {_LINEAR[dst][1]} = {_decimal(result)}"]
+        factor = _LINEAR[src][1] / _LINEAR[dst][1]
+        result = value * factor
+        by = f"* {_decimal(factor)}" if factor >= 1 else f"/ {_decimal(1 / factor)}"      # never "473176473/2000000"
+        working = [f"{amount} {by} = {_decimal(result)}"]
     answer = say(None, "units.result", amount=amount, from_unit=_label(src),
                  value=_decimal(result), to_unit=_label(dst))
     return ("done", answer, working)

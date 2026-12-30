@@ -460,3 +460,12 @@ def test_operation_runs_programs_from_the_store_and_reports_typed_statuses():
 def test_operation_rejects_an_invalid_today_at_construction():
     with pytest.raises(GraphError):
         program.program_operations(EvidenceStore(), today="2026-12")
+
+
+def test_a_conversion_shows_plain_figures_and_never_rounds_to_nothing():
+    from organ.internal import math_organ
+    small = math_organ.solve("1 mm in km", None).text
+    assert small.startswith("1 mm is 0.000001 km") and "/ 1,000,000" in small
+    cups = math_organ.solve("how many cups are in 750 ml", None).text
+    assert "750 ml is 3.1701 cups" in cups and "473176473" not in cups and "[" not in cups
+    assert "0.03527" in math_organ.solve("1 g in ounces", None).text

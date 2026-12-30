@@ -419,7 +419,7 @@ def solve(text: str, last: Problem | None = None) -> Solved | None:
     converted = units.convert(text)
     if converted is not None:
         status, answer, working = converted
-        return Solved(f"{answer}\n\n{working}" if working else answer, status, working)
+        return Solved("\n\n".join([answer, *working]), status, working)
     if last is not None and isinstance(last, Margin) and not _numbers(low) \
             and re.search(r"\b(margin|mark[- ]?up|profit)\b.*\b(that|it)\b", low):
         problem, missing = last, ""

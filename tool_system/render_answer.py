@@ -604,6 +604,8 @@ def _render_b22(r, st):
     if named:
         named = named[:1].upper() + named[1:]
     kind = plain_name(r.get("tool", ""))
+    if note and action == "create" and not r.get("plan"):      # it is a sentence that asks for itself
+        return note[:1].upper() + note[1:].rstrip(". ") + ". " + say(r, "confirm.yes_no")
     if note:
         what = note.rstrip(".!? ")
     elif named and action == "delete":

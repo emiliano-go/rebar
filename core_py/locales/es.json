@@ -71,6 +71,9 @@
   "confidence.medium": [
    "media"
   ],
+  "confirm.yes_no": [
+   "¿Sí o no?"
+  ],
   "confirm.create": [
    "Estoy listo para guardar {what}. Di yes para continuar, o no para cancelar."
   ],

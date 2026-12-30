@@ -99,6 +99,9 @@
   "confidence.medium": [
    "medium"
   ],
+  "confirm.yes_no": [
+   "Yes or no?"
+  ],
   "confirm.create": [
    "I'm ready to save {what}. Say yes to go ahead, or no to cancel.",
    "Shall I save {what}? Yes or no."
