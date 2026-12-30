@@ -6,6 +6,7 @@ torch. A batch is a list of parts (see train-rs/src/input.rs); a row is one toke
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -58,7 +59,27 @@ def _run(*args) -> None:
 
 def fit(state: dict, batches, *, encoder_lr: float, head_lr: float, steps: int,
         warm: float = 0.1, clip: float = 0.0, divide: float = 1.0, weights: tuple = (1.0,)) -> dict:
-    """Train `state` for `steps` batches (an iterable of lists of parts) with one-cycle AdamW."""
+    """Train `state` for `steps` batches (an iterable of lists of parts) with one-cycle AdamW.
+
+    With REBAR_TRAIN_KEEP=DIR the run lives in DIR: started again after being cut off, it goes on
+    from its last save, on the same batches. Without it nothing outlives the process."""
+    keep = os.environ.get("REBAR_TRAIN_KEEP")
+    if keep:
+        folder, plan = Path(keep), {"weights": list(weights), "divide": divide, "clip": clip, "encoder_lr": encoder_lr,
+                                    "head_lr": head_lr, "steps": steps, "warm": warm}
+        if not (folder / "ready").exists():
+            folder.mkdir(parents=True, exist_ok=True)
+            save_file(state, folder / "in.safetensors")
+            (folder / "plan.json").write_text(json.dumps(plan))
+            with open(folder / "batches.jsonl", "w") as handle:
+                for parts in batches:
+                    handle.write(json.dumps(parts) + "\n")
+            (folder / "ready").touch()
+        elif json.loads((folder / "plan.json").read_text()) != plan:
+            raise RuntimeError("%s holds a run with another plan" % folder)
+        if not (folder / "out.safetensors").exists():
+            _run("input-train", folder / "in.safetensors", folder / "plan.json", folder / "batches.jsonl", folder / "out.safetensors")
+        return load_file(folder / "out.safetensors")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         save_file(state, tmp / "in.safetensors")

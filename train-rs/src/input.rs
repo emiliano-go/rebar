@@ -509,6 +509,9 @@ fn collect(store: &GradStore, p: &Params, grads: &mut HashMap<String, Tensor>) -
 #[allow(clippy::too_many_arguments)]
 pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: bool, seed: u64,
                 grads: &mut HashMap<String, Tensor>, device: &Device) -> Result<f64> {
+    if train && !matches!(device, Device::Cpu) {
+        device.set_seed(seed | 1 << 62)?;       // every draw follows from the step, so a run that was cut off goes on the same
+    }
     let b = batch(rows_of(part), device)?;
     if p.0.contains_key("step") {
         let mut total: Option<Tensor> = None;

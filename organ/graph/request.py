@@ -1,8 +1,9 @@
-"""What a request asks for, read once by one encoder with four outputs (training/request/train.py).
+"""What a request asks for, read once by one encoder with five outputs (training/request/train.py).
 
     answer(text)     what kind of answer it wants: "date", "money", "person", ...
     own(text)        is it about the asker's own affairs?
     asked_out(text)  did they ask for an outside search?
+    act(text)        "gives" information, "wants" it, or wants something "done"
     referent(text)   "closed" when it says who and what it is about, else "person" or "thing"
 
 `own` guards privacy, so it is judged by the cut that training measured, not by the likelier label.
@@ -18,8 +19,9 @@ from model.rust_encoder import MODELS, Encoder
 
 ANSWER = ("date", "duration", "money", "count", "person", "place", "phone", "email", "role", "org", "name",
           "color", "yesno", "preference", "choice", "other")
+ACT = ("gives", "wants", "done")       # tells something, asks to be told, asks for something to be done
 REFERENT = ("closed", "person", "thing")
-HEADS = {"answer": ANSWER, "own": (False, True), "asked_out": (False, True), "referent": REFERENT}
+HEADS = {"answer": ANSWER, "own": (False, True), "asked_out": (False, True), "referent": REFERENT, "act": ACT}
 FOLDER = MODELS / "request"
 MAX_TOKENS = 64
 
@@ -57,6 +59,10 @@ def own(text: str) -> bool:
 
 def asked_out(text: str) -> bool:
     return _best("asked_out", text)
+
+
+def act(text: str) -> str:
+    return _best("act", text)
 
 
 def referent(text: str) -> str:

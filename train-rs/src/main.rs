@@ -64,10 +64,16 @@ fn main() -> Result<()> {
         other => return Err(candle_core::Error::Msg(format!("unknown command {other}"))),
     };
     let lines = std::io::BufReader::new(std::fs::File::open(batches)?).lines();
-    let mut optim = optim::AdamW::new(&params)?;
+    // a run that was cut off goes on from its last save, beside OUT; the save goes when the run ends
+    let save = std::path::PathBuf::from(format!("{out}.part"));
+    let every: usize = std::env::var("REBAR_TRAIN_SAVE").ok().and_then(|x| x.parse().ok()).unwrap_or(250);
+    let (mut optim, before) = if train && save.exists() { resume(&save, &params, &device)? } else { (optim::AdamW::new(&params)?, 0) };
     let started = std::time::Instant::now();
-    let mut done = 0;
-    for line in lines {
+    let mut done = before;
+    if before > 0 {
+        println!("== goes on after step {before}");
+    }
+    for line in lines.skip(before) {
         let parts: Vec<Part> = serde_json::from_str(&line?).map_err(candle_core::Error::wrap)?;
         let mut grads: HashMap<String, Tensor> = HashMap::new();
         let mut total = 0f64;
@@ -85,11 +91,37 @@ fn main() -> Result<()> {
         if done % 250 == 0 || done == 20 {
             println!("== step {done} loss {total:.3} {}s", started.elapsed().as_secs());
         }
+        if done % every == 0 && done < plan.steps {
+            keep(&save, &params, &optim, done)?;
+        }
     }
     if done != plan.steps {
         return Err(candle_core::Error::Msg(format!("{done} batches for {} steps", plan.steps)));
     }
-    params.save(Path::new(out))
+    params.save(Path::new(out))?;
+    if save.exists() {
+        std::fs::remove_file(&save)?;
+    }
+    Ok(())
+}
+
+/// Weights, moments and the step, in one file that is swapped in whole.
+fn keep(to: &Path, params: &Params, optim: &optim::AdamW, done: usize) -> Result<()> {
+    let mut all = optim.held()?;
+    all.extend(params.0.iter().map(|(k, v)| (format!("w:{k}"), v.as_tensor().clone())));
+    all.insert("done".into(), Tensor::new(&[done as i64], &Device::Cpu)?);
+    let half = to.with_extension("half");
+    candle_core::safetensors::save(&all, &half)?;
+    Ok(std::fs::rename(half, to)?)
+}
+
+fn resume(from: &Path, params: &Params, device: &Device) -> Result<(optim::AdamW, usize)> {
+    let all = candle_core::safetensors::load(from, device)?;
+    for (name, var) in &params.0 {
+        var.set(all.get(&format!("w:{name}")).ok_or_else(|| candle_core::Error::Msg(format!("the save has no {name}")))?)?;
+    }
+    let done = all["done"].to_vec1::<i64>()?[0] as usize;
+    Ok((optim::AdamW::resume(&all)?, done))
 }
 
 #[derive(Deserialize)]

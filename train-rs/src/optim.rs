@@ -52,6 +52,27 @@ impl AdamW {
         Ok(Self { state: HashMap::new() })
     }
 
+    /// Everything needed to go on: moments and steps taken, under names of their own.
+    pub fn held(&self) -> Result<HashMap<String, Tensor>> {
+        let mut out = HashMap::new();
+        for (name, (m, v, _, t)) in &self.state {
+            out.insert(format!("m:{name}"), m.clone());
+            out.insert(format!("v:{name}"), v.clone());
+            out.insert(format!("t:{name}"), Tensor::new(&[*t as i64], &candle_core::Device::Cpu)?);
+        }
+        Ok(out)
+    }
+
+    pub fn resume(saved: &HashMap<String, Tensor>) -> Result<Self> {
+        let get = |k: String| saved.get(&k).cloned().ok_or_else(|| candle_core::Error::Msg(format!("the save has no {k}")));
+        let mut state = HashMap::new();
+        for name in saved.keys().filter_map(|k| k.strip_prefix("m:")) {
+            let t = get(format!("t:{name}"))?.to_vec1::<i64>()?[0] as i32;
+            state.insert(name.to_string(), (get(format!("m:{name}"))?, get(format!("v:{name}"))?, 1.0, t));
+        }
+        Ok(Self { state })
+    }
+
     /// A parameter without a gradient is left alone, weight decay included.
     pub fn step(&mut self, params: &Params, grads: &HashMap<String, Tensor>, plan: &Plan, step: usize) -> Result<()> {
         for (name, grad) in grads {

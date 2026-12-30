@@ -95,11 +95,15 @@ def train(out: Path, steps, plan: dict, loops: int, rank: int, seed: int, heads:
     """Write the start weights, the plan and one line of parts per step; then run train-rs."""
     work = out.with_suffix(".run")
     work.mkdir(parents=True, exist_ok=True)
-    start_weights(work / "start.safetensors", loops, rank, seed, heads)
-    (work / "plan.json").write_text(json.dumps(plan))
-    with (work / "batches.jsonl").open("w") as fh:
-        for parts in steps:
-            fh.write(json.dumps(parts) + "\n")
+    if not (work / "ready").exists():       # cut off earlier: the same batches, from the last save
+        start_weights(work / "start.safetensors", loops, rank, seed, heads)
+        (work / "plan.json").write_text(json.dumps(plan))
+        with (work / "batches.jsonl").open("w") as fh:
+            for parts in steps:
+                fh.write(json.dumps(parts) + "\n")
+        (work / "ready").touch()
+    elif json.loads((work / "plan.json").read_text()) != plan:
+        raise RuntimeError("%s holds a run with another plan" % work)
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=os.environ.get("REBAR_TRAIN_GPU", "0"))
     subprocess.run([str(BINARY), "input-train", str(work / "start.safetensors"), str(work / "plan.json"),
                     str(work / "batches.jsonl"), str(out)], check=True, env=env)

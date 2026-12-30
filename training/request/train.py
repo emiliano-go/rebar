@@ -1,6 +1,6 @@
-"""One encoder that reads a request once and answers four questions about it: what kind of answer it
+"""One encoder that reads a request once and answers five questions about it: what kind of answer it
 asks for, whether it is about the person's own things, whether they asked for an outside search, and
-whether it leaves unsaid who or what it means. These replace the phrase tables in
+whether it leaves unsaid who or what it means, and what it does: give information, want it, or want something done. These replace the phrase tables in
 organ/consumer/episodic_scoring.py, memory_evidence.py and organ/graph/scope.py, context.py.
 
   python -m training.request.train OUT --ask A.jsonl... --scope S.jsonl...
@@ -76,6 +76,37 @@ def tables(text: str) -> dict:
             "own": scope.own(text), "asked_out": scope.asked_out(text), "referent": referent}
 
 
+# real people's messages (MASSIVE, test part, never trained on) whose intent settles what they do
+HUMAN = {"gives": ("music_likeness", "music_dislikeness"),
+         "wants": ("calendar_query", "lists_query", "alarm_query", "datetime_query", "weather_query", "news_query", "qa_factoid", "qa_definition",
+                   "email_query", "email_querycontact", "transport_query"),
+         "done": ("calendar_set", "calendar_remove", "alarm_set", "alarm_remove", "lists_remove", "lists_createoradd", "email_sendemail",
+                  "email_addcontact", "play_music", "iot_hue_lightoff", "iot_coffee", "takeaway_order")}
+
+
+def act_exam(rows: list[dict], state: dict, tokens) -> dict:
+    """The act of each sentence, by group, beside what the installed message kind says of it. The kind
+    cannot tell "gives" from "done", so it is given either: the comparison favours it."""
+    from organ.graph import message_kind
+
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        groups.setdefault(r["group"], []).append(r)
+    out = {}
+    for name, some in sorted(groups.items()):
+        got = [HEADS["act"][i] for i in rust_fit.predict(state, [tokens.row(r["text"]) for r in some], "act").argmax(-1)]
+        gold = [r["act"] for r in some]
+        old = []
+        for r in some:
+            asks = message_kind.ranked(r["text"])[0][0] in ("ask", "compute", "lookup", "clock")
+            old.append("wants" if asks else r["act"] if r["act"] != "wants" else "done")
+        each = {x: "%d/%d" % (sum(a == b == x for a, b in zip(gold, got)), gold.count(x)) for x in HEADS["act"]}
+        out[name] = {"head": balanced(list(zip(gold, got))), "kind": balanced(list(zip(gold, old))), "each": each}
+        print("== act %-22s head %.3f / %.3f  kind %.3f / %.3f  %s" % (name, out[name]["head"]["right"], out[name]["head"]["balanced"],
+              out[name]["kind"]["right"], out[name]["kind"]["balanced"], each), flush=True)
+    return out
+
+
 def balanced(pairs: list[tuple]) -> dict:
     """Right answers of each label, averaged over the labels: a head that always says one thing gets no credit."""
     by = Counter(g for g, _ in pairs)
@@ -111,16 +142,22 @@ def main() -> None:
     args.add_argument("out", type=Path)
     args.add_argument("--ask", type=Path, nargs="+", required=True)
     args.add_argument("--scope", type=Path, nargs="+", required=True)
+    args.add_argument("--act", type=Path, required=True, help="what a sentence does (training/understand/mood_data.py)")
+    args.add_argument("--human", type=Path, required=True, help="MASSIVE en-US: its test part is the exam of real messages")
     args.add_argument("--epochs", type=float, default=3.0)
     a = args.parse_args()
     rng, seed = random.Random(5), np.random.default_rng(5)
     real = [{"text": r["text"], "answer": r["kind"]} for r in load([ROOT / "training/ask/real.jsonl"])]
     hard = [{"text": r["text"], "answer": r["kind"]} for r in load([ROOT / "training/ask/exam_en.jsonl"])]
     scope_real, scope_hand = (load([ROOT / "eval/scope" / f]) for f in ("real.jsonl", "hand_exam.jsonl"))
-    banned = {key(r["text"]) for r in real + hard + scope_real + scope_hand}
+    acts = [{"text": r["text"], "act": r["mood"], "held": bool(r["held"]), "group": "held " + r["held"]} for r in load([a.act])]
+    human = {x: act for act, all_ in HUMAN.items() for x in all_}
+    act_real = [{"text": r["utt"], "act": human[r["intent"]], "group": "real people"} for r in load([a.human])
+                if r["partition"] == "test" and r["intent"] in human]
+    banned = {key(r["text"]) for r in real + hard + scope_real + scope_hand + act_real}
     from training.ask_topics import HELD_FORM, HELD_TOPICS
     rows = [{"text": r["text"], "answer": r["kind"], "held": r["topic"] in HELD_TOPICS or r["form"] == HELD_FORM} for r in load(a.ask)]
-    rows += scope_rows(a.scope)
+    rows += scope_rows(a.scope) + acts
     rows = list({key(r["text"]) + str(sorted(k for k in r if k in HEADS)): r for r in rows if key(r["text"]) not in banned}.values())
     held, train = [r for r in rows if r["held"]], [r for r in rows if not r["held"]]
     pools = {h: {label: [r["text"] for r in train if r.get(h, None) == label and h in r] for label in labels} for h, labels in HEADS.items()}
@@ -138,13 +175,14 @@ def main() -> None:
                 "rows": [tokens.row(noisy(rng.choice(pools[head][HEADS[head][y]]), rng)) for y in gold]}
 
     started = time.time()
-    state = rust_fit.fit(state, ([part("answer", BATCH), part("own", 10), part("asked_out", 10), part("referent", 12)]
+    state = rust_fit.fit(state, ([part("answer", BATCH), part("own", 10), part("asked_out", 10), part("referent", 12), part("act", 24)]
                                  for _ in range(steps)), encoder_lr=4e-5, head_lr=1e-3, steps=steps, weights=(1.0,))
     a.out.mkdir(parents=True, exist_ok=True)
     save_file(state, a.out / "request.safetensors")
     print("== SAVED %d steps %.0fs" % (steps, time.time() - started), flush=True)
-    report = {n: compare(n, r, state, tokens) for n, r in (("held topics", rng.sample(held, min(1500, len(held)))), ("real asks", real),
+    report = {n: compare(n, r, state, tokens) for n, r in (("held topics", rng.sample([r for r in held if "act" not in r], min(1500, sum("act" not in r for r in held)))), ("real asks", real),
                                                            ("hard asks", hard), ("real scope", scope_real), ("hand scope", scope_hand))}
+    report["act"] = act_exam([r for r in held if "act" in r] + act_real, state, tokens)
     (a.out / "report.json").write_text(json.dumps(report, indent=1))
     print("== DONE", flush=True)
 
