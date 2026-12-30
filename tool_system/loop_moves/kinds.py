@@ -12,8 +12,8 @@ from organ.graph.big_loop import Move
 ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
           "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
-    "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "planner", "linked", "plan", "records", "learn", "memory", "schedule"),
-    "ask": ("vision", "business", "stock", "planner", "input", "records", "learn", "memory", "schedule", "figure", "documents"),
+    "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
+    "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "documents"),
     "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records"),
     "lookup": ("vision", "math", "explain_early", "documents", "summarize", "definition", "research", "followup", "evidence", "claim",
                "explain", "web"),
@@ -61,4 +61,4 @@ def marked(text: str, ranked: list[tuple[str, float]]) -> str:
 
 def _reads_only(move: Move) -> Move:
     """Asked to look, not to change: what it finds is judged like any other answer."""
-    return Move(move.name, move.run, lambda _part: False, move.snapshot)
+    return Move(move.name, move.run, lambda _part: False, move.snapshot, move.whole)

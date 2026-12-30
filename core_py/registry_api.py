@@ -114,13 +114,14 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             self.data, "settings.json")
 
     def _settings_load(self):
-        try:
-            with open(self._settings_path()) as fh:
-                d = json.load(fh)
-            return d if isinstance(d, dict) else {}
-        except Exception:
-            _fell_back()
+        path = self._settings_path()
+        if not os.path.exists(path):        # nothing set yet
             return {}
+        with open(path) as fh:
+            d = json.load(fh)
+        if not isinstance(d, dict):
+            raise ValueError("%s does not hold settings" % path)
+        return d
 
     def _settings_save(self, d):
         # settings are a file mutation like any other: a turn that writes

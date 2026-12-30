@@ -48,3 +48,19 @@ def test_half_a_message_is_kept_only_when_the_reply_asks_about_the_rest():
         except AttributeError as err:       # the real transaction's names, if they ever change
             raise AssertionError("stand-in out of date: %s" % err) from err
         assert txn.rows == kept, status
+
+
+def test_the_clients_tools_read_the_whole_request_whatever_kind_it_is():
+    seen, asked = [], []
+
+    def tools(part, state):
+        seen.append(part)
+        return B.Obs("ambiguous", "", data={"tool_calls": [1, 2]}) if "book" in part else None
+
+    def pick(part, moves):
+        asked.append(part)
+        return {"kind": "lookup", "sure": 1.0, "saves": False, "free": ()}, list(moves)
+    moves = [B.Move("planner", tools, lambda _part: True, whole=True), B.Move("docs", lambda part, state: B.Obs("done", "42"))]
+    both = B.run("book a table for two and book a taxi", moves, pick=pick)
+    assert both.data["tool_calls"] == [1, 2] and seen == ["book a table for two and book a taxi"] and not asked
+    assert B.run("How deep is it?", moves, pick=pick).text == "42" and asked     # none of them fits: the loop goes on

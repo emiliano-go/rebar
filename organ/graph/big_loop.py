@@ -49,6 +49,8 @@ class Move:
     writes: Callable[[str], bool] = lambda _part: False
     # taken before the move runs; calling what it returns puts the organ's own memory back
     snapshot: Callable[[], Callable[[], None]] = lambda: (lambda: None)
+    # reads the request whole, before it is split and whatever kind of message it is: the client's own tools
+    whole: bool = False
 
 
 @dataclass
@@ -433,7 +435,19 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         log.append({"part": 0, "move": "prepare", "outcome": "changed" if request != said else "same"})
     if check:
         moves = [_checked(m, check) for m in moves]
-    state = State(request, _split(request), log=log, pick=pick)
+    front, moves = [m for m in moves if m.whole], [m for m in moves if not m.whole]
+    graph, steps = {}, []
+    if front:
+        state = State(request, [request], log=log)
+        try:
+            result = _run(request, front, head, txn, state, value_of, None)
+        except BaseException as exc:
+            exc.graph, exc.loop = state.graph, state.log
+            raise
+        if result.status != "pass":
+            return result
+        graph, steps = {"graph": state.graph}, state.steps
+    state = State(request, _split(request), log=log, pick=pick, steps=steps, **graph)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
@@ -461,7 +475,7 @@ def _checked(move: Move, check: Callable[[Obs], Obs]) -> Move:
     def run(part, state):
         got = move.run(part, state)
         return None if got is None else check(got)
-    return Move(move.name, run, move.writes, move.snapshot)
+    return Move(move.name, run, move.writes, move.snapshot, move.whole)
 
 
 def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,
