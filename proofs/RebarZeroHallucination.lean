@@ -1,31 +1,27 @@
 /-!
 # REBAR Grounding & Abstention Proofs
 
-Machine-checked Lean 4 formalization (pure `Init`-only, no `sorry`, no axioms) of the
-grounding and abstention invariants of the five-head REBAR pipeline model:
-  - Head 1: Rerank & Bounded Evidence Set (`rerank_preserves_evidence_membership`)
-  - Head 2: Extractive Span Head (`span_extract_is_exact_substring`)
-  - Head 3: NLI & Deterministic Contradiction Gate
-            (`affirmative_query_negated_evidence_never_entails`,
-             `negative_query_affirmative_evidence_never_entails`,
-             `affirmative_year_mismatch_never_entails`,
-             `conflicting_mentions_abstain`, `NliSoundnessContract`)
-  - Head 4: Tool Routing & Abstention Gate (`low_margin_or_conditional_never_mutates`,
-            `routeTool_mutation_authorized`)
-  - Head 5: Pointer-Copy Generative Head + `AllowedNumTrie`
-            (`pointer_copy_prob_conservation`, `PointerCopyWitness.total_probability_one`,
-             `PointerCopyGenerationWitness.check_sound`, `AllowedNumTrie` membership)
-  - Numeric evidence provenance (`accepted_tokens_originate_from_archive_text`)
-  - Quantity-aware aggregation (`evalAgg_pairwise_compatible`,
-            `year_price_aggregation_rejected`, `empty_aggregation_not_grounded`)
-  - End-to-End Pipeline (`rebar_pipeline_grounded`)
+Machine-checked Lean 4 formalization (pure `Init`-only, no `sorry`, no axioms) of
+the four deployed gates that remain in running code:
 
-Scope: "zero hallucination" here means "accepted output satisfies `IsGroundedOutput`".
-This file does not prove that the predicate captures every possible hallucination,
-that the NLI classifier is semantically sound (see `NliSoundnessContract`), or that
-this abstract model refines the deployed implementation. Aggregation compatibility is
-identity of the modelled `Quantity` records, not a proof that they denote the same
-physical quantity in the world. See `proofs/README.md`.
+  - Head 1: Rerank & Bounded Evidence Set (`rerank_preserves_evidence_membership`),
+    tied to `organ.non_generative_pipeline.LexicalReranker.rerank`;
+  - Head 2: Extractive Span Head (`span_extract_is_exact_substring`), tied to
+    `organ.grounded.quote.reply` (the accepted source slice);
+  - Head 3: NLI polarity and year gate, tied to the decision layer exercised by
+    `organ.non_generative_pipeline.verify_nli_deterministic_override`;
+  - Head 4: Tool routing, tied to `core_py.handle_exec_parts.route._is_conditional_write`
+    and `core_py.shared.pure_confirm`.
+
+The old pointer-copy distribution/trie, numeric provenance, symbolic aggregation
+and end-to-end pipeline model were removed because no running function exposes
+those record shapes.  Their verifier (`CopyGroundingVerifier`) is proved in
+`RebarCqPerformance.lean`; numeric exact grounding is proved in
+`RebarVgdOracle.lean`.  See `proofs/README.md` for the removal ledger.
+
+This file proves properties of those definitions.  It does not prove the
+classifier's semantic correctness or that a stochastic model chooses true
+answers.
 -/
 
 namespace RebarZeroHallucination
@@ -150,7 +146,7 @@ theorem span_extract_is_exact_substring
 
 
 /-! ============================================================================
-    SECTION 3: HEAD 3 - NLI & DETERMINISTIC CONTRADICTION GATE
+    SECTION 3: HEAD 3 — NLI POLARITY AND YEAR GATE
     ============================================================================ -/
 
 /-- Polarity of a user query. -/
@@ -175,10 +171,7 @@ def EvidencePolarity.isNegated : EvidencePolarity → Bool
   | .affirmative => false
   | .negated => true
 
-/-- Symmetric polarity contradiction: exactly one side is negated. Matching
-    polarity, including a doubly negated query against negated evidence, is not a
-    deterministic contradiction. This is the same rule as the two polarity
-    branches of `RebarVgdOracle.decideVerify`. -/
+/-- Symmetric polarity contradiction: exactly one side is negated. -/
 def polarityContradicts (q : QueryPolarity) (e : EvidencePolarity) : Bool :=
   q.isNegated != e.isNegated
 
@@ -186,34 +179,7 @@ def polarityContradicts (q : QueryPolarity) (e : EvidencePolarity) : Bool :=
 inductive NliVerdict where
   | accepted
   | rejected_contradiction
-  | abstained_conflict
   deriving DecidableEq, Repr
-
-/-- Identity of a quantity: which quantity is meant (`contextId`) and in which
-    unit it is measured. Two numbers are only comparable when both agree: a year
-    and a price differ in context, and 100 centimetres differs from 100 inches in
-    unit. -/
-structure Quantity where
-  contextId : Nat
-  unit : Nat
-  deriving DecidableEq, Repr
-
-/-- A numeric mention together with the identity of the quantity it denotes.
-    Two different numbers only conflict when they claim the same quantity, so a
-    year and a price never conflict merely by differing. -/
-structure NumericMention where
-  quantity : Quantity
-  value : Nat
-  deriving DecidableEq, Repr
-
-/-- Contextual numeric conflict: some quantity is mentioned with two different
-    values. Unlike a bare `Nat` inequality check, mentions of different quantities
-    are never in conflict. -/
-def hasConflictingMentions : List NumericMention → Bool
-  | [] => false
-  | m :: ms =>
-      ms.any (fun n => decide (n.quantity = m.quantity ∧ n.value ≠ m.value)) ||
-      hasConflictingMentions ms
 
 /-- Deterministic contradiction check for year mismatch. -/
 def hasYearMismatch (qYear eYear : Option Nat) : Bool :=
@@ -221,38 +187,30 @@ def hasYearMismatch (qYear eYear : Option Nat) : Bool :=
   | some qy, some ey => decide (qy ≠ ey)
   | _, _ => false
 
-/-- Inputs to the Head 3 NLI & deterministic contradiction gate. -/
+/-- Inputs to the NLI polarity/year gate. -/
 structure NliGateInput where
   queryPolarity : QueryPolarity
   evidencePolarity : EvidencePolarity
   queryYear : Option Nat
   evidenceYear : Option Nat
-  candidateNumericMentions : List NumericMention
   nliEntails : Bool
   deriving DecidableEq, Repr
 
-/-- Head 3 NLI & Deterministic Contradiction Gate.
-
-    The deterministic layer mirrors `RebarVgdOracle.decideVerify`:
-    - polarity contradiction is symmetric (negated claim vs affirmative evidence,
-      and affirmative claim vs negated evidence);
-    - the year check applies to affirmative queries only, as in the VGD oracle;
-    - numeric conflicts require the same contextual identity. -/
+/-- Head 3 NLI polarity and year gate.  The polarity and year branches match
+    `RebarVgdOracle.decideVerify` and the affirmative-claim year check of
+    `verify_nli_deterministic_override`. -/
 def nliGate (inp : NliGateInput) : NliVerdict :=
   if polarityContradicts inp.queryPolarity inp.evidencePolarity then
     NliVerdict.rejected_contradiction
   else if inp.queryPolarity == QueryPolarity.affirmative &&
           hasYearMismatch inp.queryYear inp.evidenceYear then
     NliVerdict.rejected_contradiction
-  else if hasConflictingMentions inp.candidateNumericMentions then
-    NliVerdict.abstained_conflict
   else if inp.nliEntails then
     NliVerdict.accepted
   else
     NliVerdict.rejected_contradiction
 
-/-- Affirmative query against negated evidence is never accepted
-    (the VGD polarity direction present in the original model). -/
+/-- Affirmative query against negated evidence is never accepted. -/
 theorem affirmative_query_negated_evidence_never_entails
     (inp : NliGateInput) (hq : inp.queryPolarity = .affirmative)
     (he : inp.evidencePolarity = .negated) :
@@ -260,8 +218,7 @@ theorem affirmative_query_negated_evidence_never_entails
   unfold nliGate
   simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated, hq, he]
 
-/-- Negative query against affirmative evidence is never accepted
-    (the symmetric VGD polarity direction that the original model lacked). -/
+/-- Negative query against affirmative evidence is never accepted. -/
 theorem negative_query_affirmative_evidence_never_entails
     (inp : NliGateInput) (hq : inp.queryPolarity = .negative)
     (he : inp.evidencePolarity = .affirmative) :
@@ -280,106 +237,6 @@ theorem affirmative_year_mismatch_never_entails
     simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated,
           hq, hasYearMismatch, hqy, hey, hne]
 
-/-- Helper: a duplicated context with two different values makes
-    `hasConflictingMentions` true. -/
-theorem hasConflictingMentions_of_same_context {ms : List NumericMention}
-    {m1 m2 : NumericMention} (h1 : m1 ∈ ms) (h2 : m2 ∈ ms)
-    (hq : m1.quantity = m2.quantity) (hval : m1.value ≠ m2.value) :
-    hasConflictingMentions ms = true := by
-  induction ms with
-  | nil => cases h1
-  | cons x xs ih =>
-    simp only [hasConflictingMentions, Bool.or_eq_true]
-    rcases List.mem_cons.mp h1 with rfl | h1'
-    · rcases List.mem_cons.mp h2 with rfl | h2'
-      · exact absurd rfl hval
-      · left
-        rw [List.any_eq_true]
-        exact ⟨m2, h2', by simp [hq.symm, Ne.symm hval]⟩
-    · rcases List.mem_cons.mp h2 with rfl | h2'
-      · left
-        rw [List.any_eq_true]
-        exact ⟨m1, h1', by simp [hq, hval]⟩
-      · right
-        exact ih h1' h2'
-
-/-- Exact characterization: a conflict exists iff two mentions of the same
-    quantity disagree in value. This is contextual identity, not bare inequality. -/
-theorem hasConflictingMentions_iff (ms : List NumericMention) :
-    hasConflictingMentions ms = true ↔
-      ∃ m1 ∈ ms, ∃ m2 ∈ ms, m1.quantity = m2.quantity ∧ m1.value ≠ m2.value := by
-  constructor
-  · induction ms with
-    | nil => simp [hasConflictingMentions]
-    | cons x xs ih =>
-      intro h
-      simp only [hasConflictingMentions, Bool.or_eq_true] at h
-      rcases h with hany | hrest
-      · rw [List.any_eq_true] at hany
-        rcases hany with ⟨y, hy, hdec⟩
-        simp only [decide_eq_true_eq] at hdec
-        exact ⟨x, List.mem_cons_self .., y, List.mem_cons_of_mem _ hy,
-          hdec.1.symm, Ne.symm hdec.2⟩
-      · rcases ih hrest with ⟨m1, h1, m2, h2, hctx, hval⟩
-        exact ⟨m1, List.mem_cons_of_mem _ h1, m2, List.mem_cons_of_mem _ h2, hctx, hval⟩
-  · rintro ⟨m1, h1, m2, h2, hctx, hval⟩
-    exact hasConflictingMentions_of_same_context h1 h2 hctx hval
-
-/-- Two mentions of different quantities do not conflict, however different their
-    values are (for example a year and a price). -/
-theorem hasConflictingMentions_pair_different_context (a b : NumericMention)
-    (h : a.quantity ≠ b.quantity) :
-    hasConflictingMentions [a, b] = false := by
-  simp [hasConflictingMentions, Ne.symm h]
-
-/-- The review's motivating case: a document year and a price never conflict. -/
-theorem year_and_price_do_not_conflict :
-    hasConflictingMentions [{ quantity := { contextId := 0, unit := 0 }, value := 2024 },
-                            { quantity := { contextId := 1, unit := 0 }, value := 10 }] = false :=
-  hasConflictingMentions_pair_different_context _ _ (by decide)
-
-/-- The same context measured in different units is not a conflict either:
-    `100 cm` and `100 in` are different quantities, not contradictory values. -/
-theorem same_context_different_unit_do_not_conflict :
-    hasConflictingMentions [{ quantity := { contextId := 0, unit := 0 }, value := 100 },
-                            { quantity := { contextId := 0, unit := 1 }, value := 100 }] = false :=
-  hasConflictingMentions_pair_different_context _ _ (by decide)
-
-/-- Acceptance implies the polarity guard did not fire. -/
-theorem accepted_implies_polarity_guard (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    polarityContradicts inp.queryPolarity inp.evidencePolarity = false := by
-  unfold nliGate at h
-  split at h
-  · simp at h
-  · cases hb : polarityContradicts inp.queryPolarity inp.evidencePolarity <;> simp_all
-
-/-- Acceptance implies the affirmative-query year guard did not fire. -/
-theorem accepted_implies_year_guard (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    (inp.queryPolarity == QueryPolarity.affirmative &&
-      hasYearMismatch inp.queryYear inp.evidenceYear) = false := by
-  unfold nliGate at h
-  split at h
-  · simp at h
-  · split at h
-    · simp at h
-    · cases hb : (inp.queryPolarity == QueryPolarity.affirmative &&
-          hasYearMismatch inp.queryYear inp.evidenceYear) <;> simp_all
-
-/-- Acceptance implies no contextual numeric conflict was detected. -/
-theorem accepted_implies_no_conflict (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    hasConflictingMentions inp.candidateNumericMentions = false := by
-  unfold nliGate at h
-  split at h
-  · simp at h
-  · split at h
-    · simp at h
-    · split at h
-      · simp at h
-      · cases hb : hasConflictingMentions inp.candidateNumericMentions <;> simp_all
-
 /-- Acceptance implies the neural NLI boolean was positive. -/
 theorem accepted_implies_entails (inp : NliGateInput)
     (h : nliGate inp = NliVerdict.accepted) :
@@ -390,38 +247,8 @@ theorem accepted_implies_entails (inp : NliGateInput)
   · split at h
     · simp at h
     · split at h
+      · assumption
       · simp at h
-      · split at h
-        · assumption
-        · simp at h
-
-/-- Same-context numeric disagreement can never be accepted. -/
-theorem conflicting_mentions_abstain (inp : NliGateInput) {m1 m2 : NumericMention}
-    (h1 : m1 ∈ inp.candidateNumericMentions) (h2 : m2 ∈ inp.candidateNumericMentions)
-    (hq : m1.quantity = m2.quantity) (hval : m1.value ≠ m2.value) :
-    nliGate inp ≠ NliVerdict.accepted := by
-  intro hacc
-  have hguard := accepted_implies_no_conflict inp hacc
-  rw [hasConflictingMentions_of_same_context h1 h2 hq hval] at hguard
-  simp at hguard
-
-/-- Explicit NLI-soundness contract.
-
-    The gate consumes a Boolean from a neural NLI head. Nothing in this file proves
-    that Boolean agrees with semantic entailment: the gate is sound only relative
-    to this contract. A consumer that needs semantic soundness must supply it as
-    an assumption, and no theorem here can discharge it. -/
-structure NliSoundnessContract (inp : NliGateInput) (semanticEntails : Prop) : Prop where
-  classifier_entails : inp.nliEntails = true → semanticEntails
-
-/-- Conditional NLI-soundness theorem: acceptance plus the explicit classifier
-    contract yields the semantic conclusion. The contract is a hypothesis, not a
-    proved fact. -/
-theorem accepted_implies_contract_conclusion
-    (inp : NliGateInput) (semanticEntails : Prop)
-    (hContract : NliSoundnessContract inp semanticEntails)
-    (hAcc : nliGate inp = NliVerdict.accepted) : semanticEntails :=
-  hContract.classifier_entails (accepted_implies_entails inp hAcc)
 
 
 /-! ============================================================================
@@ -460,11 +287,9 @@ structure RoutingInput where
   isConfirmed : Bool
   deriving DecidableEq, Repr
 
-/-- Head 4 Tool Routing & Abstention Gate.
-
-    Mutation authorization mirrors `RebarVgdOracle.decideWrite`: conditional
-    phrasing blocks first, then missing write permission, then missing
-    confirmation. The confidence-margin check is additional routing evidence. -/
+/-- Head 4 Tool Routing & Abstention Gate.  Conditional phrasing, a low margin,
+    missing write permission and missing confirmation all abstain before a
+    mutation can execute. -/
 def routeTool (inp : RoutingInput) : RouteDecision :=
   if inp.isConditional then
     RouteDecision.abstain
@@ -496,8 +321,8 @@ theorem routeTool_abstains_of_low_margin (inp : RoutingInput)
   · simp [hc]
   · simp [hc, h]
 
-/-- **Head 4 Theorem:** Any turn below the confidence margin threshold or containing
-    conditional phrasing MUST abstain and can NEVER execute a state-mutating tool. -/
+/-- Below the confidence margin or containing conditional phrasing always
+    abstains and never executes a mutation. -/
 theorem low_margin_or_conditional_never_mutates (inp : RoutingInput)
     (h : inp.confidenceMargin < inp.marginThreshold ∨ inp.isConditional = true) :
     routeTool inp = RouteDecision.abstain ∧ (routeTool inp).executesMutation = false := by
@@ -507,10 +332,8 @@ theorem low_margin_or_conditional_never_mutates (inp : RoutingInput)
   · rw [routeTool_abstains_of_conditional inp hcond]
     simp [RouteDecision.executesMutation]
 
-/-- **Head 4 Authorization Theorem:** executing a mutating action requires exactly
-    the authorization conjunction that `RebarVgdOracle.decideWrite_allows_iff`
-    characterizes: not conditional, sufficient margin, write permission, and
-    explicit confirmation. -/
+/-- Executing a mutating action requires exactly the authorization conjunction:
+    not conditional, sufficient margin, write permission and confirmation. -/
 theorem routeTool_mutation_authorized (inp : RoutingInput)
     (h : routeTool inp = RouteDecision.execute inp.proposedAction)
     (hmut : inp.proposedAction.isMutating = true) :
@@ -546,946 +369,5 @@ theorem routeTool_execute_action_eq_proposed (inp : RoutingInput) {action : Tool
       · split at h
         · simp at h
         · cases perm <;> cases conf <;> simp_all
-
-
-/-! ============================================================================
-    SECTION 5: HEAD 5 — POINTER-COPY GENERATIVE HEAD + ALLOWEDNUMTRIE
-    ============================================================================ -/
-
-/-- Sum of an integer-valued list (used for exact scaled probability distributions). -/
-def intSum : List Int → Int
-  | [] => 0
-  | x :: xs => x + intSum xs
-
-/-- Elementwise convex combination of two distributions scaled by denominator `D`:
-    `mix_i = (D - p_copy) * P_vocab_i + p_copy * P_copy_i`.
-    Dividing by `D * D` yields the exact rational convex combination
-    `(1 - p_copy / D) * (P_vocab_i / D) + (p_copy / D) * (P_copy_i / D)`. -/
-def pointerCopyMix (D p_copy : Int) : List Int → List Int → List Int
-  | v :: vs, c :: cs => ((D - p_copy) * v + p_copy * c) :: pointerCopyMix D p_copy vs cs
-  | _, _ => []
-
-theorem pointerCopyMix_nonneg (D p_copy : Int)
-    (hp0 : 0 ≤ p_copy) (hpD : p_copy ≤ D) :
-    ∀ (pv pc : List Int),
-      (∀ x ∈ pv, 0 ≤ x) →
-      (∀ y ∈ pc, 0 ≤ y) →
-      ∀ z ∈ pointerCopyMix D p_copy pv pc, 0 ≤ z
-  | [], _, _, _, _, hz => by simp [pointerCopyMix] at hz
-  | _ :: _, [], _, _, _, hz => by simp [pointerCopyMix] at hz
-  | v :: vs, c :: cs, hv, hc, z, hz => by
-    simp only [pointerCopyMix, List.mem_cons] at hz
-    rcases hz with rfl | hz'
-    · have hv0 : 0 ≤ v := hv v (List.mem_cons_self ..)
-      have hc0 : 0 ≤ c := hc c (List.mem_cons_self ..)
-      have hDp : 0 ≤ D - p_copy := Int.sub_nonneg.mpr hpD
-      exact Int.add_nonneg (Int.mul_nonneg hDp hv0) (Int.mul_nonneg hp0 hc0)
-    · exact pointerCopyMix_nonneg D p_copy hp0 hpD vs cs
-        (fun x hx => hv x (List.mem_cons_of_mem v hx))
-        (fun y hy => hc y (List.mem_cons_of_mem c hy))
-        z hz'
-
-theorem intSum_pointerCopyMix (D p_copy : Int) :
-    ∀ (pv pc : List Int),
-      pv.length = pc.length →
-      intSum (pointerCopyMix D p_copy pv pc) =
-        (D - p_copy) * intSum pv + p_copy * intSum pc
-  | [], [], _ => by
-    simp [pointerCopyMix, intSum]
-  | v :: vs, c :: cs, hlen => by
-    simp only [List.length_cons, Nat.succ.injEq] at hlen
-    have ih := intSum_pointerCopyMix D p_copy vs cs hlen
-    simp only [pointerCopyMix, intSum]
-    rw [ih]
-    rw [Int.mul_add, Int.mul_add]
-    omega
-
-/-- The mixture keeps the length of the (equal-length) input distributions. -/
-theorem pointerCopyMix_length (D p_copy : Int) :
-    ∀ (pv pc : List Int), pv.length = pc.length →
-      (pointerCopyMix D p_copy pv pc).length = pv.length
-  | [], [], _ => rfl
-  | [], _ :: _, h => by simp at h
-  | _ :: _, [], h => by simp at h
-  | _ :: vs, _ :: cs, h => by
-      simp only [pointerCopyMix, List.length_cons, Nat.succ.injEq] at h ⊢
-      exact pointerCopyMix_length D p_copy vs cs h
-
-/-- **Head 5 Theorem (Part A — Pointer-Copy Probability Conservation):**
-    For any `p_copy ∈ [0, D]` (representing `p_copy / D ∈ [0, 1]`) and any valid
-    non-negative probability distributions `P_vocab` and `P_copy` summing to `D`,
-    their pointer-copy convex combination `(D - p_copy) * P_vocab + p_copy * P_copy`
-    is everywhere non-negative and sums to `D * D` (i.e., exact total probability `1`). -/
-theorem pointer_copy_prob_conservation
-    (D p_copy : Int) (pv pc : List Int)
-    (hp0 : 0 ≤ p_copy) (hpD : p_copy ≤ D)
-    (hlen : pv.length = pc.length)
-    (hv_nonneg : ∀ x ∈ pv, 0 ≤ x)
-    (hc_nonneg : ∀ y ∈ pc, 0 ≤ y)
-    (hv_sum : intSum pv = D)
-    (hc_sum : intSum pc = D) :
-    (∀ z ∈ pointerCopyMix D p_copy pv pc, 0 ≤ z) ∧
-    intSum (pointerCopyMix D p_copy pv pc) = D * D := by
-  refine ⟨pointerCopyMix_nonneg D p_copy hp0 hpD pv pc hv_nonneg hc_nonneg, ?_⟩
-  rw [intSum_pointerCopyMix D p_copy pv pc hlen, hv_sum, hc_sum]
-  rw [Int.sub_mul, Int.sub_add_cancel]
-
-/-- A validated pointer-copy probability configuration: non-negative
-    distributions of equal length that each sum to `D`, mixed with
-    `pCopy / D ∈ [0, 1]`. `labels` gives the token identity of every vocabulary
-    entry so that emitted tokens can be connected to distribution entries, and
-    `hD` makes `D * D` a usable normalizing denominator. Carrying the hypotheses
-    in the structure means an accepted output can carry the conservation proof
-    with it. -/
-structure PointerCopyWitness where
-  D : Int
-  pCopy : Int
-  pv : List Int
-  pc : List Int
-  /-- Token identity of each vocabulary entry of the distribution. -/
-  labels : List Nat
-  /-- `D` is the shared denominator of both distributions and must be positive
-      so that dividing the total mass by `D * D` is well defined. -/
-  hD : 0 < D
-  hNonneg : 0 ≤ pCopy
-  hLe : pCopy ≤ D
-  hLen : pv.length = pc.length
-  hLabelsLen : labels.length = pv.length
-  hVNonneg : ∀ x ∈ pv, 0 ≤ x
-  hCNonneg : ∀ y ∈ pc, 0 ≤ y
-  hVSum : intSum pv = D
-  hCSum : intSum pc = D
-
-/-- The mixed pointer-copy distribution of a witness. -/
-def PointerCopyWitness.mixed (w : PointerCopyWitness) : List Int :=
-  pointerCopyMix w.D w.pCopy w.pv w.pc
-
-/-- Token identity carried by distribution entry `i`, if the entry exists. -/
-def PointerCopyWitness.labelAt (w : PointerCopyWitness) (i : Nat) : Option Nat :=
-  w.labels[i]?
-
-/-- A token identity is emitted by the distribution when some entry carries that
-    identity and has positive mixed probability. -/
-def PointerCopyWitness.emits (w : PointerCopyWitness) (t : Nat) : Prop :=
-  ∃ i, w.labelAt i = some t ∧ 0 < w.mixed.getD i 0
-
-/-- A validated mixture is a non-negative distribution whose total mass is
-    `D * D`; `total_probability_one` divides by `D * D` to get probability `1`. -/
-theorem PointerCopyWitness.conserves (w : PointerCopyWitness) :
-    (∀ z ∈ w.mixed, 0 ≤ z) ∧ intSum w.mixed = w.D * w.D :=
-  pointer_copy_prob_conservation w.D w.pCopy w.pv w.pc w.hNonneg w.hLe w.hLen
-    w.hVNonneg w.hCNonneg w.hVSum w.hCSum
-
-/-- `D * D` is strictly positive, hence a valid denominator. -/
-theorem PointerCopyWitness.denominator_pos (w : PointerCopyWitness) :
-    0 < w.D * w.D :=
-  Int.mul_pos w.hD w.hD
-
-/-- `D * D` is nonzero. -/
-theorem PointerCopyWitness.denominator_ne_zero (w : PointerCopyWitness) :
-    w.D * w.D ≠ 0 :=
-  Int.ne_of_gt w.denominator_pos
-
-/-- The mixture has one entry per labelled vocabulary entry. -/
-theorem PointerCopyWitness.mixed_length (w : PointerCopyWitness) :
-    w.mixed.length = w.labels.length := by
-  unfold PointerCopyWitness.mixed
-  rw [pointerCopyMix_length w.D w.pCopy w.pv w.pc w.hLen, w.hLabelsLen]
-
-/-- A token identity read from a distribution entry is one of the labels. -/
-theorem PointerCopyWitness.labelAt_mem (w : PointerCopyWitness) {i t : Nat}
-    (h : w.labelAt i = some t) : t ∈ w.labels := by
-  unfold PointerCopyWitness.labelAt at h
-  exact List.mem_iff_getElem?.mpr ⟨i, h⟩
-
-/-- Normalization: the conserved total mass divided by `D * D` is exactly `1`.
-    This is the step that requires `0 < D`. -/
-theorem PointerCopyWitness.total_probability_one (w : PointerCopyWitness) :
-    intSum w.mixed / (w.D * w.D) = 1 := by
-  rw [w.conserves.2]
-  exact Int.ediv_self w.denominator_ne_zero
-
-/-- A generation witness for the pointer-copy head: the numeric token sequences
-    actually emitted, plus a mapping from each emitted token identity to the
-    vocabulary entry that produced it. -/
-structure PointerCopyGenerationWitness (w : PointerCopyWitness) where
-  emitted : List (List Nat)
-  entryOf : Nat → Nat
-
-/-- Executable validation of a generation witness: every token of every emitted
-    sequence maps to an entry that carries that exact token identity and has
-    positive mixed probability. -/
-def PointerCopyGenerationWitness.check {w : PointerCopyWitness}
-    (g : PointerCopyGenerationWitness w) : Bool :=
-  g.emitted.all fun seq =>
-    seq.all fun t =>
-      decide (w.labelAt (g.entryOf t) = some t) &&
-      decide (0 < w.mixed.getD (g.entryOf t) 0)
-
-/-- **Generation-witness soundness:** a checked witness connects every emitted
-    token identity to an allowed entry of the mixed distribution. -/
-theorem PointerCopyGenerationWitness.check_sound {w : PointerCopyWitness}
-    (g : PointerCopyGenerationWitness w) (h : g.check = true) :
-    ∀ seq ∈ g.emitted, ∀ t ∈ seq, w.emits t := by
-  intro seq hseq t ht
-  unfold PointerCopyGenerationWitness.check at h
-  have hseq' : (seq.all fun t =>
-      decide (w.labelAt (g.entryOf t) = some t) &&
-      decide (0 < w.mixed.getD (g.entryOf t) 0)) = true :=
-    List.all_eq_true.mp h seq hseq
-  have ht' := List.all_eq_true.mp hseq' t ht
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at ht'
-  exact ⟨g.entryOf t, ht'.1, ht'.2⟩
-
-/-- A checked generation witness for exactly the emitted numeric sequences
-    connects every token identity in `numericTokens` to an allowed entry of the
-    mixed pointer-copy distribution. -/
-theorem pointer_copy_generation_sound
-    (w : PointerCopyWitness) (g : PointerCopyGenerationWitness w)
-    (hcheck : g.check = true) (numericTokens : List (List Nat))
-    (heq : g.emitted = numericTokens) :
-    ∀ tok ∈ numericTokens, ∀ t ∈ tok, w.emits t := by
-  intro tok htok t ht
-  rw [← heq] at htok
-  exact PointerCopyGenerationWitness.check_sound g hcheck tok htok t ht
-
-/-- Exact prefix-trie of attested numeric token sequences (`AllowedNumTrie`). -/
-inductive AllowedNumTrie where
-  | node (isTerminal : Bool) (children : List (Nat × AllowedNumTrie))
-  deriving Repr
-
-/-- Empty `AllowedNumTrie` accepting no numeric sequences. -/
-def AllowedNumTrie.empty : AllowedNumTrie :=
-  AllowedNumTrie.node false []
-
-/-- Lookup a child trie by token key. -/
-def lookupChild (k : Nat) : List (Nat × AllowedNumTrie) → Option AllowedNumTrie
-  | [] => none
-  | (k', t) :: rest => if k' == k then some t else lookupChild k rest
-
-/-- Insert a numeric token sequence into an `AllowedNumTrie`. -/
-def AllowedNumTrie.insert : AllowedNumTrie → List Nat → AllowedNumTrie
-  | AllowedNumTrie.node _ children, [] =>
-    AllowedNumTrie.node true children
-  | AllowedNumTrie.node isTerm children, d :: ds =>
-    AllowedNumTrie.node isTerm (insertChild d ds children)
-where
-  insertChild (d : Nat) (ds : List Nat) :
-      List (Nat × AllowedNumTrie) → List (Nat × AllowedNumTrie)
-    | [] => [(d, AllowedNumTrie.insert AllowedNumTrie.empty ds)]
-    | (k, t) :: rest =>
-      if k == d then (k, AllowedNumTrie.insert t ds) :: rest
-      else (k, t) :: insertChild d ds rest
-
-/-- Check whether a numeric token sequence is accepted by an `AllowedNumTrie`. -/
-def AllowedNumTrie.accepts : AllowedNumTrie → List Nat → Bool
-  | AllowedNumTrie.node isTerm _, [] => isTerm
-  | AllowedNumTrie.node _ children, d :: ds =>
-    match lookupChild d children with
-    | some child => AllowedNumTrie.accepts child ds
-    | none => false
-
-/-- Build an `AllowedNumTrie` from the list of attested numeric sequences in the evidence. -/
-def AllowedNumTrie.build : List (List Nat) → AllowedNumTrie
-  | [] => AllowedNumTrie.empty
-  | seq :: rest => AllowedNumTrie.insert (AllowedNumTrie.build rest) seq
-
-theorem accepts_empty (q : List Nat) :
-    AllowedNumTrie.accepts AllowedNumTrie.empty q = false := by
-  cases q with
-  | nil => rfl
-  | cons d ds => rfl
-
-theorem lookupChild_insertChild_eq (d : Nat) (ds : List Nat)
-    (children : List (Nat × AllowedNumTrie)) :
-    lookupChild d (AllowedNumTrie.insert.insertChild d ds children) =
-      match lookupChild d children with
-      | some t => some (AllowedNumTrie.insert t ds)
-      | none => some (AllowedNumTrie.insert AllowedNumTrie.empty ds) := by
-  induction children with
-  | nil =>
-    simp [AllowedNumTrie.insert.insertChild, lookupChild]
-  | cons hd rest ih =>
-    rcases hd with ⟨k, t⟩
-    simp only [AllowedNumTrie.insert.insertChild, lookupChild]
-    by_cases hkd : (k == d) = true
-    · simp [hkd, lookupChild]
-    · simp [hkd, lookupChild, ih]
-
-theorem lookupChild_insertChild_ne (d k0 : Nat) (ds : List Nat)
-    (children : List (Nat × AllowedNumTrie)) (hne : d ≠ k0) :
-    lookupChild k0 (AllowedNumTrie.insert.insertChild d ds children) =
-      lookupChild k0 children := by
-  induction children with
-  | nil =>
-    have hneq : (d == k0) = false := by simp [hne]
-    simp [AllowedNumTrie.insert.insertChild, lookupChild, hneq]
-  | cons hd rest ih =>
-    rcases hd with ⟨k, t⟩
-    simp only [AllowedNumTrie.insert.insertChild]
-    by_cases hkd : (k == d) = true
-    · have hkeq : k = d := beq_iff_eq.mp hkd
-      have hkk0 : (k == k0) = false := by simp [hkeq, hne]
-      simp [hkd, lookupChild, hkk0]
-    · rw [ite_eq_right hkd]
-      simp only [lookupChild]
-      by_cases hkk0 : (k == k0) = true
-      · simp [hkk0]
-      · simp [hkk0, ih]
-
-theorem accepts_insert_iff (t : AllowedNumTrie) (seq q : List Nat) :
-    AllowedNumTrie.accepts (AllowedNumTrie.insert t seq) q = true ↔
-      q = seq ∨ AllowedNumTrie.accepts t q = true := by
-  induction seq generalizing t q with
-  | nil =>
-    cases t with
-    | node isTerm children =>
-      cases q with
-      | nil => simp [AllowedNumTrie.insert, AllowedNumTrie.accepts]
-      | cons d ds => simp [AllowedNumTrie.insert, AllowedNumTrie.accepts]
-  | cons d ds ih =>
-    cases t with
-    | node isTerm children =>
-      cases q with
-      | nil =>
-        simp [AllowedNumTrie.insert, AllowedNumTrie.accepts]
-      | cons d' ds' =>
-        simp only [AllowedNumTrie.insert, AllowedNumTrie.accepts]
-        by_cases hdd : d' = d
-        · subst hdd
-          rw [lookupChild_insertChild_eq]
-          cases hlook : lookupChild d' children with
-          | none =>
-            simp only [ih, accepts_empty, Bool.false_eq_true, or_false, List.cons.injEq, true_and]
-          | some child =>
-            simp only [ih, List.cons.injEq, true_and]
-        · rw [lookupChild_insertChild_ne d d' ds children (Ne.symm hdd)]
-          simp [hdd]
-
-/-- **Head 5 Theorem (Part B — Zero Numeric Hallucination by Construction):**
-    Every numeric sequence accepted by `AllowedNumTrie.build attested` is an exact
-    member of the attested evidence number list `attested`. -/
-theorem allowed_num_trie_zero_numeric_hallucination
-    (attested : List (List Nat)) (q : List Nat)
-    (h : AllowedNumTrie.accepts (AllowedNumTrie.build attested) q = true) :
-    q ∈ attested := by
-  induction attested with
-  | nil =>
-    simp [AllowedNumTrie.build, accepts_empty] at h
-  | cons seq rest ih =>
-    simp only [AllowedNumTrie.build] at h
-    rw [accepts_insert_iff] at h
-    rcases h with rfl | hrest
-    · exact List.mem_cons_self ..
-    · exact List.mem_cons_of_mem seq (ih hrest)
-
-/-- Decimal digit test over the character code. -/
-def isDigit (c : Char) : Bool :=
-  (48 ≤ c.toNat) && (c.toNat ≤ 57)
-
-/-- Value of a decimal digit character. -/
-def digitVal (c : Char) : Nat :=
-  c.toNat - 48
-
-/-- Scan a character sequence for maximal decimal digit runs, accumulating the
-    current number in `acc`. This is the specification of the numeric extraction
-    that evidence spans attest to. -/
-def scanNumbers (acc : Option Nat) : List Char → List Nat
-  | [] =>
-    match acc with
-    | some n => [n]
-    | none => []
-  | c :: cs =>
-    if isDigit c then
-      scanNumbers (some (match acc with
-        | some n => n * 10 + digitVal c
-        | none => digitVal c)) cs
-    else
-      match acc with
-      | some n => n :: scanNumbers none cs
-      | none => scanNumbers none cs
-
-/-- A numeric token sequence archived at a concrete document span, together with
-    the identity (context and unit) of the quantity the span reports. -/
-structure NumericEvidenceSpan where
-  docId : Nat
-  start : Nat
-  stop : Nat
-  quantity : Quantity
-  tokens : List Nat
-  deriving DecidableEq, Repr
-
-/-- A span is well formed in the archive when its document exists there, its
-    offsets lie inside that document, and its tokens are exactly the numbers found
-    in the spanned text. -/
-def NumericEvidenceSpan.WellFormedIn
-    (archive : List EvidenceItem) (s : NumericEvidenceSpan) : Prop :=
-  ∃ doc ∈ archive,
-    doc.docId = s.docId ∧ s.start ≤ s.stop ∧ s.stop ≤ doc.text.length ∧
-    s.tokens = scanNumbers none (extractSpan doc.text s.start s.stop)
-
-/-- Numeric attestations together with their archive provenance. There is no
-    independent attested-number list: the allowed sequences are exactly the span
-    tokens, and every span is tied to a document identity and offsets. -/
-structure NumericProvenance (archive : List EvidenceItem) where
-  spans : List NumericEvidenceSpan
-  wellFormed : ∀ s ∈ spans, s.WellFormedIn archive
-
-/-- The numeric sequences the trie is allowed to emit, derived from provenance. -/
-def NumericProvenance.attested {archive : List EvidenceItem}
-    (p : NumericProvenance archive) : List (List Nat) :=
-  p.spans.map (·.tokens)
-
-/-- An accepted numeric sequence traces back to one archived document span:
-    document identity, offsets inside the document, and the exact token sequence. -/
-def OriginatesFrom (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (q : List Nat) : Prop :=
-  ∃ s ∈ prov.spans, ∃ doc ∈ archive,
-    doc.docId = s.docId ∧ s.start ≤ s.stop ∧ s.stop ≤ doc.text.length ∧ s.tokens = q
-
-/-- **Numeric Provenance Theorem:** every trie-accepted sequence originates from
-    an archived evidence span, rather than from an independently supplied list. -/
-theorem accepted_tokens_originate_from_archive
-    (archive : List EvidenceItem) (prov : NumericProvenance archive) (q : List Nat)
-    (h : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) q = true) :
-    OriginatesFrom archive prov q := by
-  have hmem : q ∈ prov.attested :=
-    allowed_num_trie_zero_numeric_hallucination prov.attested q h
-  simp only [NumericProvenance.attested, List.mem_map] at hmem
-  rcases hmem with ⟨s, hs, hq⟩
-  rcases prov.wellFormed s hs with ⟨doc, hdoc, hdocId, hord, hbnd, _htok⟩
-  exact ⟨s, hs, doc, hdoc, hdocId, hord, hbnd, hq⟩
-
-/-- Strengthened provenance: the accepted sequence is exactly the number sequence
-    scanned from the archived text at the span's offsets. -/
-theorem accepted_tokens_originate_from_archive_text
-    (archive : List EvidenceItem) (prov : NumericProvenance archive) (q : List Nat)
-    (h : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) q = true) :
-    ∃ s ∈ prov.spans, ∃ doc ∈ archive,
-      doc.docId = s.docId ∧ s.start ≤ s.stop ∧ s.stop ≤ doc.text.length ∧
-      s.tokens = q ∧ q = scanNumbers none (extractSpan doc.text s.start s.stop) := by
-  have hmem : q ∈ prov.attested :=
-    allowed_num_trie_zero_numeric_hallucination prov.attested q h
-  simp only [NumericProvenance.attested, List.mem_map] at hmem
-  rcases hmem with ⟨s, hs, hq⟩
-  rcases prov.wellFormed s hs with ⟨doc, hdoc, hdocId, hord, hbnd, htok⟩
-  exact ⟨s, hs, doc, hdoc, hdocId, hord, hbnd, hq, hq.symm.trans htok⟩
-
-/-- A numeric operand of a symbolic aggregation: the value, the quantity it
-    denotes (context and unit), and the archived document span that attests it. -/
-structure NumericOperand where
-  value : Nat
-  quantity : Quantity
-  docId : Nat
-  start : Nat
-  stop : Nat
-  deriving DecidableEq, Repr
-
-/-- An operand is attested by a provenance span when the span has the operand's
-    document identity, offsets and quantity, and its token sequence is exactly the
-    operand value. -/
-def OperandAttestedBy (s : NumericEvidenceSpan) (o : NumericOperand) : Prop :=
-  s.docId = o.docId ∧ s.start = o.start ∧ s.stop = o.stop ∧
-  s.quantity = o.quantity ∧ s.tokens = [o.value]
-
-/-- Full operand provenance: an attesting span exists in the provenance list, it
-    agrees with the operand's document identity, offsets and quantity, and it is
-    well formed in the archive. -/
-def OperandOriginatesFrom (archive : List EvidenceItem)
-    (prov : NumericProvenance archive) (o : NumericOperand) : Prop :=
-  ∃ s ∈ prov.spans, OperandAttestedBy s o ∧
-    ∃ doc ∈ archive,
-      doc.docId = s.docId ∧ s.start ≤ s.stop ∧ s.stop ≤ doc.text.length
-
-/-- Executable operand attestation, mirroring `OperandAttestedBy`. -/
-def NumericProvenance.attestsOperand {archive : List EvidenceItem}
-    (p : NumericProvenance archive) (o : NumericOperand) : Bool :=
-  p.spans.any fun s =>
-    (s.docId == o.docId) && (s.start == o.start) && (s.stop == o.stop) &&
-    decide (s.quantity = o.quantity) && decide (s.tokens = [o.value])
-
-theorem attestsOperand_iff {archive : List EvidenceItem}
-    (p : NumericProvenance archive) (o : NumericOperand) :
-    p.attestsOperand o = true ↔ ∃ s ∈ p.spans, OperandAttestedBy s o := by
-  unfold NumericProvenance.attestsOperand OperandAttestedBy
-  rw [List.any_eq_true]
-  constructor
-  · rintro ⟨s, hs, h⟩
-    simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    exact ⟨s, hs, h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
-  · rintro ⟨s, hs, hdoc, hstart, hstop, hq, htok⟩
-    exact ⟨s, hs, by simp [hdoc, hstart, hstop, hq, htok]⟩
-
-/-- Executable attestation implies full operand provenance. -/
-theorem attestsOperand_originates {archive : List EvidenceItem}
-    {p : NumericProvenance archive} {o : NumericOperand}
-    (h : p.attestsOperand o = true) : OperandOriginatesFrom archive p o := by
-  rcases (attestsOperand_iff p o).mp h with ⟨s, hs, hatt⟩
-  rcases p.wellFormed s hs with ⟨doc, hdoc, hdocId, hord, hbnd, _⟩
-  exact ⟨s, hs, hatt, doc, hdoc, hdocId, hord, hbnd⟩
-
-/-- A sequence present in the attested list is accepted by the trie built from it. -/
-theorem accepts_build_of_mem (attested : List (List Nat)) {q : List Nat}
-    (h : q ∈ attested) :
-    AllowedNumTrie.accepts (AllowedNumTrie.build attested) q = true := by
-  induction attested with
-  | nil => cases h
-  | cons seq rest ih =>
-    rw [List.mem_cons] at h
-    simp only [AllowedNumTrie.build]
-    rw [accepts_insert_iff]
-    rcases h with rfl | hrest
-    · exact Or.inl rfl
-    · exact Or.inr (ih hrest)
-
-/-- Operand attestation feeds the same numeric trie as every other attested
-    sequence: the operand value is accepted as a one-token sequence. -/
-theorem attestsOperand_accepts {archive : List EvidenceItem}
-    {p : NumericProvenance archive} {o : NumericOperand}
-    (h : p.attestsOperand o = true) :
-    AllowedNumTrie.accepts (AllowedNumTrie.build p.attested) [o.value] = true := by
-  rcases (attestsOperand_iff p o).mp h with ⟨s, hs, _hdoc, _hstart, _hstop, _hq, htok⟩
-  apply accepts_build_of_mem
-  simp only [NumericProvenance.attested, List.mem_map]
-  exact ⟨s, hs, htok⟩
-
-/-- Conversely, any sequence with archive provenance is accepted by the trie
-    built from that provenance: the two directions of the provenance model agree. -/
-theorem originatesFrom_accepts {archive : List EvidenceItem}
-    {prov : NumericProvenance archive} {q : List Nat} (h : OriginatesFrom archive prov q) :
-    AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) q = true := by
-  rcases h with ⟨s, hs, _doc, _hdoc, _hdocId, _hord, _hbnd, hq⟩
-  apply accepts_build_of_mem
-  simp only [NumericProvenance.attested, List.mem_map]
-  exact ⟨s, hs, hq⟩
-
-
-/-! ============================================================================
-    SECTION 6: END-TO-END PIPELINE COMPOSITION
-    ============================================================================ -/
-
-/-- Verified symbolic aggregation operators over attested numeric spans. -/
-inductive SymbolicAggOp where
-  | sum
-  | count
-  | max
-  deriving DecidableEq, Repr
-
-/-- An operand list is aggregation-compatible when every operand denotes the same
-    quantity (same context and unit). The empty list is vacuously compatible; the
-    evaluator separately rejects it. -/
-def AggregationCompatible : List NumericOperand → Bool
-  | [] => true
-  | o :: os => os.all (fun p => decide (p.quantity = o.quantity))
-
-/-- Formal evaluator for symbolic aggregation over quantity-carrying operands.
-    `none` is returned for an empty operand list and for operands that denote
-    different quantities, so no result can be emitted for an undefined or
-    semantically mixed aggregation. -/
-def evalAgg : SymbolicAggOp → List NumericOperand → Option Nat
-  | _, [] => none
-  | .sum, ops =>
-      if AggregationCompatible ops then some ((ops.map (·.value)).sum) else none
-  | .count, ops =>
-      if AggregationCompatible ops then some ops.length else none
-  | .max, o :: os =>
-      if AggregationCompatible (o :: os) then
-        some (os.foldl (fun acc x => max acc x.value) o.value)
-      else none
-
-/-- No operator is defined on an empty operand list. -/
-theorem evalAgg_empty (op : SymbolicAggOp) : evalAgg op [] = none := by
-  cases op <;> rfl
-
-/-- `evalAgg` is a function of operator and operands: two results computed for the
-    same operands are equal. This is the aggregation determinism property the
-    pipeline relies on. -/
-theorem evalAgg_determines (op : SymbolicAggOp) (operands : List NumericOperand)
-    {r1 r2 : Nat} (h1 : evalAgg op operands = some r1)
-    (h2 : evalAgg op operands = some r2) : r1 = r2 := by
-  rw [h1] at h2
-  exact Option.some.inj h2
-
-/-- A defined aggregation has at least one operand. -/
-theorem evalAgg_some_nonempty {op : SymbolicAggOp} {operands : List NumericOperand}
-    {r : Nat} (h : evalAgg op operands = some r) : operands ≠ [] := by
-  intro hnil
-  subst hnil
-  simp [evalAgg_empty] at h
-
-/-- A defined aggregation has compatible operands. -/
-theorem evalAgg_some_compatible {op : SymbolicAggOp} {operands : List NumericOperand}
-    {r : Nat} (h : evalAgg op operands = some r) :
-    AggregationCompatible operands = true := by
-  cases operands with
-  | nil => simp [evalAgg_empty] at h
-  | cons o os =>
-    cases op <;> simp only [evalAgg] at h <;>
-      split at h <;> simp_all
-
-/-- Any two operands of a defined aggregation denote the same quantity. This is
-    the semantic-relationship condition the reviewer required: individual
-    provenance of each operand is not enough. -/
-theorem evalAgg_pairwise_compatible {op : SymbolicAggOp} {operands : List NumericOperand}
-    {r : Nat} (h : evalAgg op operands = some r) :
-    ∀ a ∈ operands, ∀ b ∈ operands, a.quantity = b.quantity := by
-  have hc := evalAgg_some_compatible h
-  intro a ha b hb
-  cases operands with
-  | nil => simp at ha
-  | cons o os =>
-    simp only [AggregationCompatible] at hc
-    have hoa : a.quantity = o.quantity := by
-      rcases List.mem_cons.mp ha with rfl | ha'
-      · rfl
-      · exact decide_eq_true_eq.mp (List.all_eq_true.mp hc a ha')
-    have hob : b.quantity = o.quantity := by
-      rcases List.mem_cons.mp hb with rfl | hb'
-      · rfl
-      · exact decide_eq_true_eq.mp (List.all_eq_true.mp hc b hb')
-    rw [hoa, hob]
-
-/-- Incompatible operands make the aggregation undefined. -/
-theorem evalAgg_none_of_incompatible {op : SymbolicAggOp} {operands : List NumericOperand}
-    (h : AggregationCompatible operands = false) : evalAgg op operands = none := by
-  cases operands with
-  | nil => exact evalAgg_empty op
-  | cons o os => cases op <;> simp [evalAgg, h]
-
-/-- The sum operator's result is the arithmetic list sum of compatible, nonempty
-    operands. -/
-theorem evalAgg_sum (o : NumericOperand) (os : List NumericOperand)
-    (h : AggregationCompatible (o :: os) = true) :
-    evalAgg .sum (o :: os) = some (((o :: os).map (·.value)).sum) := by
-  simp [evalAgg, h]
-
-/-- The count operator's result is the operand count of compatible, nonempty
-    operands. -/
-theorem evalAgg_count (o : NumericOperand) (os : List NumericOperand)
-    (h : AggregationCompatible (o :: os) = true) :
-    evalAgg .count (o :: os) = some (o :: os).length := by
-  simp [evalAgg, h]
-
-/-- The review's motivating case: a document year and a price are individually
-    attested numbers but do not denote the same quantity, so no aggregation over
-    both is defined. -/
-theorem year_price_aggregation_rejected :
-    evalAgg .sum [{ value := 2024, quantity := { contextId := 0, unit := 0 },
-                    docId := 0, start := 0, stop := 4 },
-                  { value := 100, quantity := { contextId := 1, unit := 0 },
-                    docId := 1, start := 0, stop := 3 }] = none :=
-  evalAgg_none_of_incompatible (by decide)
-
-/-- Output modes that can be produced by the REBAR pipeline. -/
-inductive RebarOutput where
-  | extractiveSpan (ev : EvidenceItem) (start stop : Nat) (answer : List Char)
-  | symbolicAggregation (op : SymbolicAggOp) (operands : List NumericOperand) (result : Nat)
-  | pointerCopyGen (numericTokens : List (List Nat))
-  | toolExecution (action : ToolAction)
-  | abstained
-  deriving DecidableEq, Repr
-
-/-- Pipeline-level acceptance status. -/
-inductive PipelineStatus where
-  | accepted (out : RebarOutput)
-  | abstained
-  deriving DecidableEq, Repr
-
-/-- Grounding predicate for one pipeline output in the abstract model.
-
-    This predicate is the entire claim of the end-to-end theorem: it constrains
-    outputs relative to the archive, numeric provenance, NLI gate, routing gate and
-    pointer-copy witness. It is deliberately not a claim that the predicate captures
-    every possible hallucination. -/
-def IsGroundedOutput
-    (archive : List EvidenceItem)
-    (prov : NumericProvenance archive)
-    (nliInput : NliGateInput)
-    (routing : RoutingInput)
-    (pointer : PointerCopyWitness) : RebarOutput → Prop
-  | RebarOutput.extractiveSpan ev start stop answer =>
-      ev ∈ archive ∧
-      IsExactSubstringAt ev.text answer start ∧
-      answer.length = stop - start ∧
-      (∀ c ∈ answer, c ∈ ev.text) ∧
-      nliGate nliInput = NliVerdict.accepted
-  | RebarOutput.symbolicAggregation op operands result =>
-      evalAgg op operands = some result ∧
-      (∀ o ∈ operands, OperandOriginatesFrom archive prov o) ∧
-      nliGate nliInput = NliVerdict.accepted
-  | RebarOutput.pointerCopyGen numericTokens =>
-      (∀ tok ∈ numericTokens, OriginatesFrom archive prov tok) ∧
-      (∀ tok ∈ numericTokens, ∀ t ∈ tok, pointer.emits t) ∧
-      (∀ z ∈ pointer.mixed, 0 ≤ z) ∧
-      intSum pointer.mixed = pointer.D * pointer.D ∧
-      nliGate nliInput = NliVerdict.accepted
-  | RebarOutput.toolExecution action =>
-      routeTool routing = RouteDecision.execute action ∧
-      (action.isMutating = true →
-        routing.isConditional = false ∧
-        routing.marginThreshold ≤ routing.confidenceMargin ∧
-        routing.hasWritePermission = true ∧ routing.isConfirmed = true)
-  | RebarOutput.abstained => True
-
-/-- Two grounded aggregation outputs for the same operator and operands must report
-    the same result: the reported aggregation result is determined by the operands. -/
-theorem aggregation_result_unique
-    (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (nliInput : NliGateInput) (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (op : SymbolicAggOp) (operands : List NumericOperand) {r1 r2 : Nat}
-    (h1 : IsGroundedOutput archive prov nliInput routing pointer
-            (RebarOutput.symbolicAggregation op operands r1))
-    (h2 : IsGroundedOutput archive prov nliInput routing pointer
-            (RebarOutput.symbolicAggregation op operands r2)) :
-    r1 = r2 :=
-  evalAgg_determines op operands h1.1 h2.1
-
-/-- A grounded aggregation only accepts operands that all denote the same
-    quantity: individual provenance is not enough, the operands must be
-    semantically related. -/
-theorem grounded_aggregation_operands_compatible
-    (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (nliInput : NliGateInput) (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (op : SymbolicAggOp) (operands : List NumericOperand) (result : Nat)
-    (h : IsGroundedOutput archive prov nliInput routing pointer
-          (RebarOutput.symbolicAggregation op operands result)) :
-    ∀ a ∈ operands, ∀ b ∈ operands, a.quantity = b.quantity :=
-  evalAgg_pairwise_compatible h.1
-
-/-- A grounded aggregation operand is also accepted by the numeric trie: operand
-    provenance and trie membership are the same evidence model, not two lists. -/
-theorem grounded_aggregation_operand_trie_accepted
-    (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (nliInput : NliGateInput) (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (op : SymbolicAggOp) (operands : List NumericOperand) (result : Nat)
-    (h : IsGroundedOutput archive prov nliInput routing pointer
-          (RebarOutput.symbolicAggregation op operands result))
-    {o : NumericOperand} (ho : o ∈ operands) :
-    AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) [o.value] = true := by
-  rcases h.2.1 o ho with ⟨s, hs, hatt, _⟩
-  apply accepts_build_of_mem
-  simp only [NumericProvenance.attested, List.mem_map]
-  exact ⟨s, hs, hatt.2.2.2.2⟩
-
-/-- Safe REBAR pipeline execution combining all five heads.
-
-    Mode 0 is extractive (Head 2 over the Head 1 reranked set), mode 1 is symbolic
-    aggregation through the formal evaluator, mode 2 is pointer-copy generation
-    with numeric provenance and the probability witness, and mode 3 is tool
-    routing (Head 4). Any other mode abstains. The NLI gate guards every mode. -/
-def runRebarPipeline
-    (archive : List EvidenceItem)
-    (score : EvidenceItem → Nat)
-    (topK : Nat)
-    (nliInput : NliGateInput)
-    (prov : NumericProvenance archive)
-    (routing : RoutingInput)
-    (pointer : PointerCopyWitness)
-    (gen : PointerCopyGenerationWitness pointer)
-    (mode : Nat)
-    (chosenEv : EvidenceItem)
-    (start stop : Nat)
-    (aggOp : SymbolicAggOp)
-    (aggOperands : List NumericOperand)
-    (aggResult : Nat)
-    (genNumericTokens : List (List Nat)) : PipelineStatus :=
-  if nliGate nliInput != NliVerdict.accepted then
-    PipelineStatus.abstained
-  else
-    let bounded := rerank archive score topK
-    let trie := AllowedNumTrie.build prov.attested
-    if mode == 0 then
-      if (chosenEv ∈ bounded) && decide (start ≤ stop) && decide (stop ≤ chosenEv.text.length) then
-        PipelineStatus.accepted
-          (RebarOutput.extractiveSpan chosenEv start stop (extractSpan chosenEv.text start stop))
-      else
-        PipelineStatus.abstained
-    else if mode == 1 then
-      if aggOperands.all (fun o => prov.attestsOperand o) &&
-         decide (evalAgg aggOp aggOperands = some aggResult) then
-        PipelineStatus.accepted
-          (RebarOutput.symbolicAggregation aggOp aggOperands aggResult)
-      else
-        PipelineStatus.abstained
-    else if mode == 2 then
-      if genNumericTokens.all (fun tok => AllowedNumTrie.accepts trie tok) &&
-         gen.check && decide (gen.emitted = genNumericTokens) &&
-         decide (intSum pointer.mixed = pointer.D * pointer.D) then
-        PipelineStatus.accepted
-          (RebarOutput.pointerCopyGen genNumericTokens)
-      else
-        PipelineStatus.abstained
-    else if mode == 3 then
-      match routeTool routing with
-      | RouteDecision.execute action =>
-          PipelineStatus.accepted (RebarOutput.toolExecution action)
-      | RouteDecision.abstain => PipelineStatus.abstained
-    else
-      PipelineStatus.abstained
-
-/-- **End-to-End Pipeline Theorem (`rebar_pipeline_grounded`):** every accepted
-    output of `runRebarPipeline` satisfies `IsGroundedOutput`. The modes compose
-    Head 1 (rerank membership), Head 2 (extractive slice), Head 3 (NLI gate),
-    Head 4 (tool routing with authorization), and Head 5 (numeric provenance,
-    pointer-copy probability conservation).
-
-    Scope: this is a theorem about the abstract Lean model. It does not prove that
-    `IsGroundedOutput` captures every hallucination, that the NLI classifier is
-    semantically sound (see `NliSoundnessContract`), or that the model refines the
-    deployed Python/C++ implementation. See `proofs/README.md`. -/
-theorem rebar_pipeline_grounded
-    (archive : List EvidenceItem)
-    (score : EvidenceItem → Nat)
-    (topK : Nat)
-    (nliInput : NliGateInput)
-    (prov : NumericProvenance archive)
-    (routing : RoutingInput)
-    (pointer : PointerCopyWitness)
-    (gen : PointerCopyGenerationWitness pointer)
-    (mode : Nat)
-    (chosenEv : EvidenceItem)
-    (start stop : Nat)
-    (aggOp : SymbolicAggOp)
-    (aggOperands : List NumericOperand)
-    (aggResult : Nat)
-    (genNumericTokens : List (List Nat))
-    (out : RebarOutput)
-    (h_acc : runRebarPipeline archive score topK nliInput prov routing pointer gen mode
-               chosenEv start stop aggOp aggOperands aggResult genNumericTokens =
-             PipelineStatus.accepted out) :
-    IsGroundedOutput archive prov nliInput routing pointer out := by
-  unfold runRebarPipeline at h_acc
-  by_cases hnli : (nliGate nliInput != NliVerdict.accepted) = true
-  · simp [hnli] at h_acc
-  · have hnli_acc : nliGate nliInput = NliVerdict.accepted := by
-      simpa [bne_iff_ne] using hnli
-    rw [ite_eq_right hnli] at h_acc
-    dsimp only at h_acc
-    by_cases hm0 : (mode == 0) = true
-    · rw [ite_eq_left hm0] at h_acc
-      split at h_acc
-      · rename_i hcond
-        injection h_acc with hout
-        subst hout
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-        rcases hcond with ⟨⟨hev_mem, h_ord⟩, h_bnd⟩
-        have h_arch : chosenEv ∈ archive :=
-          rerank_preserves_evidence_membership archive score topK chosenEv hev_mem
-        have h_sub := span_extract_is_exact_substring chosenEv.text start stop h_ord h_bnd
-        exact ⟨h_arch, h_sub.1, h_sub.2.1, h_sub.2.2, hnli_acc⟩
-      · simp at h_acc
-    · rw [ite_eq_right hm0] at h_acc
-      by_cases hm1 : (mode == 1) = true
-      · rw [ite_eq_left hm1] at h_acc
-        split at h_acc
-        · rename_i hcond
-          injection h_acc with hout
-          subst hout
-          simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-          rcases hcond with ⟨hall, hres⟩
-          refine ⟨hres, ?_, hnli_acc⟩
-          intro o ho
-          exact attestsOperand_originates (List.all_eq_true.mp hall o ho)
-        · simp at h_acc
-      · rw [ite_eq_right hm1] at h_acc
-        by_cases hm2 : (mode == 2) = true
-        · rw [ite_eq_left hm2] at h_acc
-          split at h_acc
-          · rename_i hcond
-            injection h_acc with hout
-            subst hout
-            simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-            rcases hcond with ⟨⟨⟨hall, hcheck⟩, heq⟩, _hsum⟩
-            have hcons := pointer.conserves
-            refine ⟨?_, ?_, hcons.1, hcons.2, hnli_acc⟩
-            · intro tok htok
-              have hacc_t : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) tok = true :=
-                List.all_eq_true.mp hall tok htok
-              exact accepted_tokens_originate_from_archive archive prov tok hacc_t
-            · intro tok htok t ht
-              have htok' : tok ∈ gen.emitted := by
-                rw [heq]
-                exact htok
-              exact PointerCopyGenerationWitness.check_sound gen hcheck tok htok' t ht
-          · simp at h_acc
-        · rw [ite_eq_right hm2] at h_acc
-          by_cases hm3 : (mode == 3) = true
-          · rw [ite_eq_left hm3] at h_acc
-            cases hrt : routeTool routing with
-            | abstain =>
-              rw [hrt] at h_acc
-              simp at h_acc
-            | execute action =>
-              rw [hrt] at h_acc
-              injection h_acc with hout
-              subst hout
-              have hact : action = routing.proposedAction :=
-                routeTool_execute_action_eq_proposed routing hrt
-              subst hact
-              exact ⟨hrt, fun hmut => routeTool_mutation_authorized routing hrt hmut⟩
-          · rw [ite_eq_right hm3] at h_acc
-            simp at h_acc
-
-/-- The pipeline never accepts an aggregation with no operands: even when the NLI
-    gate accepts and the (vacuous) operand checks pass, `evalAgg` is undefined on
-    `[]`. -/
-theorem runRebarPipeline_abstains_on_empty_aggregation
-    (archive : List EvidenceItem) (score : EvidenceItem → Nat) (topK : Nat)
-    (nliInput : NliGateInput) (prov : NumericProvenance archive)
-    (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (gen : PointerCopyGenerationWitness pointer) (chosenEv : EvidenceItem)
-    (start stop : Nat) (aggOp : SymbolicAggOp) (aggResult : Nat)
-    (genNumericTokens : List (List Nat)) :
-    runRebarPipeline archive score topK nliInput prov routing pointer gen 1
-      chosenEv start stop aggOp [] aggResult genNumericTokens =
-    PipelineStatus.abstained := by
-  unfold runRebarPipeline
-  by_cases hnli : (nliGate nliInput != NliVerdict.accepted) = true
-  · simp [hnli]
-  · rw [ite_eq_right hnli]
-    dsimp only
-    simp [evalAgg_empty]
-
-/-- Regression for the review's aggregation loophole: an attested operand `2`
-    cannot be reported as aggregation result `999`. -/
-theorem bogus_aggregation_not_grounded
-    (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (nliInput : NliGateInput) (routing : RoutingInput) (pointer : PointerCopyWitness) :
-    ¬ IsGroundedOutput archive prov nliInput routing pointer
-        (RebarOutput.symbolicAggregation .sum
-          [{ value := 2, quantity := { contextId := 0, unit := 0 },
-             docId := 0, start := 0, stop := 1 }] 999) := by
-  intro h
-  have hres := h.1
-  simp [evalAgg, AggregationCompatible] at hres
-
-/-- Empty aggregation is not grounded: `evalAgg` is undefined on `[]`, so the
-    pipeline cannot accept `sum 0` or `count 0` from an empty operand list. -/
-theorem empty_aggregation_not_grounded
-    (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (nliInput : NliGateInput) (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (op : SymbolicAggOp) (r : Nat) :
-    ¬ IsGroundedOutput archive prov nliInput routing pointer
-        (RebarOutput.symbolicAggregation op [] r) := by
-  intro h
-  have hres := h.1
-  simp [evalAgg_empty] at hres
-
-/-- The review's exact mixed-quantity case cannot be accepted: a document year and
-    a price have no compatible aggregation, however well attested each one is. -/
-theorem year_price_aggregation_not_grounded
-    (archive : List EvidenceItem) (prov : NumericProvenance archive)
-    (nliInput : NliGateInput) (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (r : Nat) :
-    ¬ IsGroundedOutput archive prov nliInput routing pointer
-        (RebarOutput.symbolicAggregation .sum
-          [{ value := 2024, quantity := { contextId := 0, unit := 0 },
-             docId := 0, start := 0, stop := 4 },
-           { value := 100, quantity := { contextId := 1, unit := 0 },
-             docId := 1, start := 0, stop := 3 }] r) := by
-  intro h
-  have hres := h.1
-  rw [year_price_aggregation_rejected] at hres
-  simp at hres
 
 end RebarZeroHallucination
