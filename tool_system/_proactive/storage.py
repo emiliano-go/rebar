@@ -324,10 +324,7 @@ def _load_store(ctl):
         # store on the next save: the tasks in it may still be recoverable.
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime(
             "%Y%m%dT%H%M%SZ")
-        try:
-            os.replace(path, "%s.corrupt-%s" % (path, stamp))
-        except OSError:
-            pass
+        os.replace(path, "%s.corrupt-%s" % (path, stamp))
         sys.stderr.write("rebar: proactive store unreadable (%s); starting "
                          "empty and keeping the old file\n"
                          % type(exc).__name__)

@@ -50,13 +50,9 @@ def _tick_locked(ctl, specs, now, mode):
         except Exception:
             # A schedule whose pipeline file is gone can never run again.
             # Keeping it retried forever and hid the breakage.
-            _fell_back()
             if engine is not None:
-                try:
-                    engine.cancel(subject="pipeline:%s" % st["pipeline"],
-                                  reason="pipeline not found", now=now)
-                except pj.JobStoreError:
-                    pass
+                engine.cancel(subject="pipeline:%s" % st["pipeline"],
+                              reason="pipeline not found", now=now)
             def drop(entry):
                 entry["state"] = "stale"
                 entry["paused_reason"] = "pipeline not found"
@@ -147,7 +143,6 @@ def _tick_locked(ctl, specs, now, mode):
             result = pl.run_pipeline(ctl, pipe, specs=specs, results=prior,
                                      gate=gate, key=key)
         except Exception as e:
-            _fell_back()
             result = {"status": "failed", "reason": str(e)}
         finally:
             # An unfinished run (failed or paused for the harness) keeps its
@@ -158,24 +153,21 @@ def _tick_locked(ctl, specs, now, mode):
                  "status": status}
         actions.append(entry)
         if engine is not None and job is not None:
-            try:
-                if status in ("done", "skipped", "awaiting_harness"):
-                    outcome = engine.complete(
-                        job["id"], job["lease_token"], job["fence"],
-                        {"status": status, "run_at": now.isoformat(
-                            timespec="seconds"), "result": result}, now=now)
-                else:
-                    outcome = engine.fail(
-                        job["id"], job["lease_token"], job["fence"],
-                        result.get("reason") or status, retryable=True,
-                        now=now)
-                if not outcome.get("ok") and outcome.get("reason") in (
-                        "stale_lease", "cancelled"):
-                    entry["status"] = "superseded"
-                    continue
-                engine.mark_applied(job["id"], now=now)
-            except pj.JobStoreError:
-                pass
+            if status in ("done", "skipped", "awaiting_harness"):
+                outcome = engine.complete(
+                    job["id"], job["lease_token"], job["fence"],
+                    {"status": status, "run_at": now.isoformat(
+                        timespec="seconds"), "result": result}, now=now)
+            else:
+                outcome = engine.fail(
+                    job["id"], job["lease_token"], job["fence"],
+                    result.get("reason") or status, retryable=True,
+                    now=now)
+            if not outcome.get("ok") and outcome.get("reason") in (
+                    "stale_lease", "cancelled"):
+                entry["status"] = "superseded"
+                continue
+            engine.mark_applied(job["id"], now=now)
         _apply_pipeline_outcome(
             ctl, pid, st["pipeline"], pipe.get("version"),
             st.get("last_run"), result, now)

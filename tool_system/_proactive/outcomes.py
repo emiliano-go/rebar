@@ -89,10 +89,7 @@ def _apply_pending_jobs(ctl, engine, now):
     if engine is None:
         return 0
     applied = 0
-    try:
-        rows = engine.pending_apply(limit=20)
-    except pj.JobStoreError:
-        return 0
+    rows = engine.pending_apply(limit=20)
     for job in rows:
         payload = job.get("payload") or {}
         result = job.get("result") or {}

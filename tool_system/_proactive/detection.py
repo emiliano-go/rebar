@@ -21,11 +21,8 @@ def _deliver_outbox(ctl, engine, now=None, limit=50):
     if engine is None:
         return 0
     owner = _worker_id()
-    try:
-        engine.recover_outbox(now=now)
-        rows = engine.claim_outbox(owner, limit, now=now)
-    except pj.JobStoreError:
-        return 0
+    engine.recover_outbox(now=now)
+    rows = engine.claim_outbox(owner, limit, now=now)
     delivered = 0
     for row in rows:
         payload = row.get("payload") or {}
@@ -47,12 +44,10 @@ def _deliver_outbox(ctl, engine, now=None, limit=50):
             engine.outbox_done(row["id"], row["lease_token"], now=now)
             delivered += 1
         except Exception as exc:  # noqa: BLE001 - delivery retries
-            _fell_back()
-            try:
-                engine.outbox_fail(row["id"], row["lease_token"], str(exc),
-                                   now=now)
-            except pj.JobStoreError:
-                pass
+            # the row keeps the error text and is retried; a failed record of
+            # that error raises from the store
+            engine.outbox_fail(row["id"], row["lease_token"], str(exc),
+                               now=now)
     return delivered
 
 def _pattern_id(steps):
