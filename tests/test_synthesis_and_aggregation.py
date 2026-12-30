@@ -7,13 +7,37 @@ import unittest
 from typing import Sequence
 
 from organ.non_generative_pipeline import (
+    CopyGroundingVerifier,
     EvidenceSpan,
+    ExtractiveSentenceSpanExtractor,
+    LexicalReranker,
     NonGenerativePipeline,
     aggregate_over_spans,
     realize_conversational_answer,
     synthesize_count_or_list,
 )
 from tool_system.api_cq import run_cq_ask
+
+
+class _CodeBackend:
+    """The model's ask methods, served by the code-only pipeline components."""
+
+    def __init__(self):
+        self._rank = LexicalReranker()
+        self._extract = ExtractiveSentenceSpanExtractor()
+        self._verify = CopyGroundingVerifier()
+
+    def rerank(self, query, spans, top_k=5):
+        return self._rank.rerank(query, spans, top_k=top_k)
+
+    def extract_candidates(self, query, ranked):
+        return self._extract.extract_candidates(query, ranked)
+
+    def extract(self, query, ranked):
+        return self._extract.extract(query, ranked)
+
+    def verify(self, query, candidate, ranked):
+        return self._verify.verify(query, candidate, ranked)
 
 
 class _ListRetriever:
@@ -80,7 +104,7 @@ class TestSynthesisAndAggregation(unittest.TestCase):
                     for s in spans
                 ],
             },
-            backend=None,
+            backend=_CodeBackend(),
         )
         self.assertEqual(status, 200)
         self.assertTrue(payload["answered"])
@@ -162,7 +186,7 @@ class TestSynthesisAndAggregation(unittest.TestCase):
                     for s in spans
                 ],
             },
-            backend=None,
+            backend=_CodeBackend(),
         )
         self.assertEqual(status, 200)
         self.assertTrue(payload["answered"])
@@ -203,7 +227,7 @@ class TestSynthesisAndAggregation(unittest.TestCase):
                 "query": query,
                 "spans": [{"span_id": "inv_402", "source": "invoices.csv", "text": spans[0].text}],
             },
-            backend=None,
+            backend=_CodeBackend(),
         )
         self.assertEqual(status, 200)
         self.assertEqual(payload["abstain_reason"], "negated_evidence")

@@ -4,6 +4,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import sys
 import threading
 import unittest
@@ -24,7 +25,13 @@ from organ.cq_core_backend import (  # noqa: E402
     HfTokenizerAdapter,
     load_default_cq_backend,
 )
-from organ.non_generative_pipeline import EvidenceSpan, NonGenerativePipeline  # noqa: E402
+from organ.non_generative_pipeline import (  # noqa: E402
+    CopyGroundingVerifier,
+    EvidenceSpan,
+    ExtractiveSentenceSpanExtractor,
+    LexicalReranker,
+    NonGenerativePipeline,
+)
 import api_cq  # noqa: E402
 import rebar_api  # noqa: E402
 
@@ -192,18 +199,90 @@ class TestHfPairBudget(unittest.TestCase):
         self.assertEqual(split(3, 4, 2), (1, 1))
 
 
+class FakeCqBackend:
+    """A stand-in for the loaded CQ model, with the methods the routes call.
+
+    Ranking, extraction and grounding are the code-only components of the
+    pipeline; the NLI and tool scores are simple rules that the tests can read.
+    """
+
+    architecture = "fake_cq"
+    rbcq_path = "fake.rbcq"
+    size_mb = 0.0
+    threads = 1
+
+    def __init__(self):
+        self._rank = LexicalReranker()
+        self._extract = ExtractiveSentenceSpanExtractor()
+        self._verify = CopyGroundingVerifier()
+
+    def info(self):
+        return {"path": self.rbcq_path, "size_mb": 0.0, "architecture": self.architecture,
+                "threads": 1, "zero_pytorch": True}
+
+    def rerank(self, query, spans, top_k=5):
+        return self._rank.rerank(query, spans, top_k=top_k)
+
+    def extract_candidates(self, query, ranked):
+        return self._extract.extract_candidates(query, ranked)
+
+    def extract(self, query, ranked):
+        return self._extract.extract(query, ranked)
+
+    def verify(self, query, candidate, ranked):
+        return self._verify.verify(query, candidate, ranked)
+
+    def verify_nli(self, evidence, claim):
+        claim_nums = set(re.findall(r"\d+", claim))
+        if claim_nums and not claim_nums <= set(re.findall(r"\d+", evidence)):
+            return 0.08, 0.80, 0.12
+        if claim.strip().lower() in evidence.strip().lower():
+            return 0.90, 0.03, 0.07
+        return 0.40, 0.10, 0.50
+
+    def route_tool(self, query, descriptions):
+        q = set(re.findall(r"[a-z0-9]+", query.lower()))
+        scores = []
+        for text in descriptions:
+            d = set(re.findall(r"[a-z0-9]+", text.lower()))
+            scores.append(len(q & d) / max(1.0, (len(q) * len(d)) ** 0.5))
+        return max(range(len(scores)), key=lambda i: scores[i]), scores
+
+
+MODEL_UNAVAILABLE = {"error": {"message": api_cq.MODEL_MISSING, "type": "model_unavailable"}}
+
+
 class TestApiCqUnit(unittest.TestCase):
-    def test_capabilities_fallback_shape(self):
+    def test_capabilities_without_model_names_nothing_invented(self):
         cap = api_cq.build_capabilities_payload(None)
         self.assertFalse(cap["loaded"])
         self.assertTrue(cap["zero_pytorch"])
-        self.assertEqual(cap["engine"], "lexical_fallback")
-        self.assertEqual(
-            cap["supported_flows"],
-            ["semantic_rerank", "verbatim_span", "nli_verify", "tool_route", "copy_grounded_ask"],
-        )
+        self.assertIsNone(cap["engine"])
+        self.assertIsNone(cap["architecture"])
+        self.assertEqual(cap["supported_flows"], [])
 
-    def test_ask_lexical_answered_and_abstained(self):
+    def test_answer_routes_say_503_without_model(self):
+        spans = [{"span_id": "s1", "source": "a.md", "text": "The port is 8791."}]
+        cases = [
+            (api_cq.run_cq_ask, {"query": "What port?", "spans": spans}),
+            (api_cq.run_cq_rerank, {"query": "port", "spans": spans}),
+            (api_cq.run_cq_verify, {"evidence": "port 8791", "claim": "port 8791"}),
+            (api_cq.run_cq_route_tool, {"query": "read", "tools": [{"name": "read_file"}]}),
+        ]
+        for run, body in cases:
+            status, payload = run(body, None)
+            self.assertEqual(status, 503, run.__name__)
+            self.assertEqual(payload, MODEL_UNAVAILABLE, run.__name__)
+
+    def test_validation_still_400_without_model(self):
+        status, payload = api_cq.run_cq_ask({"query": ""}, None)
+        self.assertEqual(status, 400)
+        status, payload = api_cq.run_cq_verify({"evidence": 1, "claim": "x"}, None)
+        self.assertEqual(status, 400)
+        status, payload = api_cq.run_cq_route_tool({"query": "x", "tools": []}, None)
+        self.assertEqual(status, 400)
+
+    def test_ask_answered_and_abstained(self):
         status, card = api_cq.run_cq_ask(
             {
                 "query": "What port does the server listen on?",
@@ -225,13 +304,13 @@ class TestApiCqUnit(unittest.TestCase):
                 ],
                 "top_k": 2,
             },
-            backend=None,
+            backend=FakeCqBackend(),
         )
         self.assertEqual(status, 200)
         self.assertTrue(card["answered"])
         self.assertIn("8791", card["answer"])
         self.assertEqual(card["quote"], card["answer"])
-        self.assertEqual(card["engine"], "lexical_fallback")
+        self.assertEqual(card["engine"], "cq_core")
         self.assertEqual(card["verdict"]["accepted"], True)
         self.assertEqual(card["verdict"]["label"], "entails")
         self.assertEqual(card["abstain_reason"], None)
@@ -242,7 +321,7 @@ class TestApiCqUnit(unittest.TestCase):
         self.assertIn("rerank", card["stage_ms"])
 
         # Empty spans -> abstain with helpful next_actions
-        status2, card2 = api_cq.run_cq_ask({"query": "Who won the 2099 cup?"}, backend=None)
+        status2, card2 = api_cq.run_cq_ask({"query": "Who won the 2099 cup?"}, backend=FakeCqBackend())
         self.assertEqual(status2, 200)
         self.assertFalse(card2["answered"])
         self.assertIsNone(card2["answer"])
@@ -251,10 +330,10 @@ class TestApiCqUnit(unittest.TestCase):
         actions = {a["action"] for a in card2["next_actions"]}
         self.assertTrue({"web_search", "inspect_workspace", "handoff_llm"}.issubset(actions))
 
-    def test_verify_lexical_cases(self):
+    def test_verify_cases(self):
         s1, r1 = api_cq.run_cq_verify(
             {"evidence": "Rebar listens on port 8791.", "claim": "port 8791"},
-            backend=None,
+            backend=FakeCqBackend(),
         )
         self.assertEqual(s1, 200)
         self.assertEqual(r1["label"], "entails")
@@ -262,12 +341,12 @@ class TestApiCqUnit(unittest.TestCase):
 
         s2, r2 = api_cq.run_cq_verify(
             {"evidence": "Rebar listens on port 8791.", "claim": "Rebar listens on port 9999."},
-            backend=None,
+            backend=FakeCqBackend(),
         )
         self.assertEqual(s2, 200)
         self.assertEqual(r2["label"], "contradicts")
 
-    def test_route_tool_lexical(self):
+    def test_route_tool_picks_best_description(self):
         status, res = api_cq.run_cq_route_tool(
             {
                 "query": "read file contents from disk",
@@ -276,7 +355,7 @@ class TestApiCqUnit(unittest.TestCase):
                     {"name": "read_file", "description": "read file contents from local disk"},
                 ],
             },
-            backend=None,
+            backend=FakeCqBackend(),
         )
         self.assertEqual(status, 200)
         self.assertEqual(res["selected_tool"], "read_file")
@@ -310,9 +389,30 @@ class TestApiCqHttpIntegration(unittest.TestCase):
         api_cq.reset_cq_backend()
 
     def setUp(self):
-        # Default to fast lexical fallback for deterministic HTTP contract tests;
-        # dedicated test exercises the real Rust CQ backend over HTTP.
+        # The contract tests answer through a fake model; the real Rust CQ backend
+        # is exercised by test_http_real_cq_backend_end_to_end, and the no-model
+        # 503 answers by test_http_routes_503_without_model.
+        api_cq.set_cq_backend(FakeCqBackend())
+
+    def test_http_routes_503_without_model(self):
         api_cq.set_cq_backend(None)
+        spans = [{"span_id": "s1", "source": "a.md", "text": "The port is 8791."}]
+        routes = [
+            ("/v1/rebar/ask", {"query": "What port?", "spans": spans}),
+            ("/v1/rebar/rerank", {"query": "port", "spans": spans}),
+            ("/v1/rebar/verify", {"evidence": "port 8791", "claim": "port 8791"}),
+            ("/v1/rebar/route-tool", {"query": "read", "tools": [{"name": "read_file"}]}),
+        ]
+        for path, body in routes:
+            code, data = self._request("POST", path, body)
+            self.assertEqual(code, 503, path)
+            self.assertEqual(data["error"]["type"], "model_unavailable", path)
+            self.assertEqual(data["error"]["message"], api_cq.MODEL_MISSING, path)
+        code, data = self._request("GET", "/v1/rebar/capabilities")
+        self.assertEqual(code, 200)
+        self.assertFalse(data["loaded"])
+        self.assertIsNone(data["engine"])
+        self.assertIsNone(data["architecture"])
 
     def _request(
         self,
@@ -634,10 +734,7 @@ class TestCqGroundedVerificationAndLatency(unittest.TestCase):
         self.assertEqual(res3["verdict"]["label"], "entails")
 
     def test_ce3_date_year_contradiction_in_verify(self):
-        # Test both lexical fallback and real CQ3 backend
-        for backend in (None, self.backend):
-            if backend is None and self.backend is not None:
-                pass
+        for backend in (self.backend,):
             code, res = api_cq.run_cq_verify(
                 {
                     "evidence": "The contract was signed on March 14, 2025.",
@@ -650,7 +747,7 @@ class TestCqGroundedVerificationAndLatency(unittest.TestCase):
 
     def test_ce4_short_negated_claim_polarity_in_verify(self):
         ev = "Invoice #402 for $185.00 was cancelled and NOT paid."
-        for backend in (None, self.backend):
+        for backend in (self.backend,):
             # Affirmative claim against negated evidence -> contradicts
             code1, res1 = api_cq.run_cq_verify(
                 {"evidence": ev, "claim": "Invoice #402 was paid."},

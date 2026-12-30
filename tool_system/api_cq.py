@@ -9,8 +9,9 @@ clients:
                                  legacy receipt verification)
   - POST /v1/rebar/route-tool    Description-conditioned tool routing
 
-Falls back gracefully to deterministic lexical/copy implementations when no
-`.rbcq` model is loaded (zero PyTorch required in all modes).
+Without a loaded `.rbcq` model, every answer route says 503 with
+`type: model_unavailable` and the missing part named; nothing is approximated.
+Capabilities still answers 200 with `loaded: false`.
 """
 from __future__ import annotations
 from core_py.loud import fell_back as _fell_back
@@ -30,10 +31,7 @@ get_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ
 load_default_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'load_default_cq_backend')
 reset_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'reset_cq_backend')
 set_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'set_cq_backend')
-CopyGroundingVerifier = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'CopyGroundingVerifier')
 EvidenceSpan = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'EvidenceSpan')
-ExtractiveSentenceSpanExtractor = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'ExtractiveSentenceSpanExtractor')
-LexicalReranker = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'LexicalReranker')
 NonGenerativePipeline = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'NonGenerativePipeline')
 RankedSpan = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'RankedSpan')
 verify_nli_deterministic_override = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'verify_nli_deterministic_override')
@@ -46,12 +44,8 @@ SUPPORTED_FLOWS: Tuple[str, ...] = (
     "copy_grounded_ask",
 )
 
-_WORD_RE = re.compile(r"[a-z0-9]+", re.I)
-_NUM_RE = re.compile(r"\b\d+(?:[.,]\d+)?\b")
-
-
-def _tokens(text: str) -> set[str]:
-    return {m.group(0).lower() for m in _WORD_RE.finditer(text) if len(m.group(0)) > 1}
+MODEL_MISSING = ("the CQ model is not loaded: no .rbcq backend is available, "
+                 "so this answer cannot be produced")
 
 
 def _parse_spans(raw_spans: Any) -> Tuple[Optional[List[EvidenceSpan]], Optional[str]]:
@@ -152,54 +146,8 @@ def _fallback_next_actions(query: str) -> List[Dict[str, str]]:
     ]
 
 
-def _lexical_nli(evidence: str, claim: str) -> Tuple[str, Dict[str, float]]:
-    ev_norm = evidence.strip().lower()
-    cl_norm = claim.strip().lower()
-    if not cl_norm:
-        return "insufficient", {"entails": 0.05, "contradicts": 0.05, "insufficient": 0.90}
-    if cl_norm in ev_norm:
-        p_ent, p_con, p_ins = 0.90, 0.03, 0.07
-    else:
-        ev_nums = set(_NUM_RE.findall(evidence))
-        cl_nums = set(_NUM_RE.findall(claim))
-        if cl_nums and not cl_nums.issubset(ev_nums):
-            p_ent, p_con, p_ins = 0.08, 0.80, 0.12
-        else:
-            ev_toks = _tokens(evidence)
-            cl_toks = _tokens(claim)
-            overlap = len(ev_toks & cl_toks) / max(1, len(cl_toks))
-            if overlap >= 0.55:
-                p_ent = min(0.85, round(0.45 + 0.4 * overlap, 4))
-                p_con = 0.05
-                p_ins = round(max(0.0, 1.0 - p_ent - p_con), 4)
-            else:
-                p_ins = round(max(0.55, 1.0 - 0.4 * overlap), 4)
-                p_ent = round(0.35 * overlap, 4)
-                p_con = round(max(0.0, 1.0 - p_ins - p_ent), 4)
-
-    p_ent, p_con, p_ins, _ = verify_nli_deterministic_override(evidence, claim, p_ent, p_con, p_ins)
-    probs = {
-        "entails": round(float(p_ent), 4),
-        "contradicts": round(float(p_con), 4),
-        "insufficient": round(float(p_ins), 4),
-    }
-    label = max(probs.items(), key=lambda kv: kv[1])[0]
-    return label, probs
-
-
-def _lexical_route_tool(query: str, tools: Sequence[Dict[str, str]]) -> Tuple[int, List[float]]:
-    q_toks = _tokens(query)
-    scores: List[float] = []
-    for t in tools:
-        desc_toks = _tokens(f"{t['name']} {t['description']}")
-        if not q_toks or not desc_toks:
-            scores.append(0.0)
-        else:
-            inter = len(q_toks & desc_toks)
-            denom = (len(q_toks) * len(desc_toks)) ** 0.5
-            scores.append(round(inter / denom, 6))
-    best_idx = max(range(len(scores)), key=lambda i: scores[i])
-    return best_idx, scores
+def _model_unavailable() -> Tuple[int, Dict[str, Any]]:
+    return 503, {"error": {"message": MODEL_MISSING, "type": "model_unavailable"}}
 
 
 def build_capabilities_payload(backend: Any) -> Dict[str, Any]:
@@ -237,23 +185,17 @@ def build_capabilities_payload(backend: Any) -> Dict[str, Any]:
             "visual_organ": vis_status,
             "pointer_copy_gen_head": pc_status,
         }
-    fallback_info = {
-        "path": None,
-        "size_mb": 0.0,
-        "architecture": "lexical_copy_fallback",
-        "threads": threads,
-        "zero_pytorch": True,
-    }
     return {
         "path": None,
-        "size_mb": 0.0,
-        "architecture": "lexical_copy_fallback",
+        "size_mb": None,
+        "architecture": None,
         "threads": threads,
         "zero_pytorch": True,
         "loaded": False,
-        "engine": "lexical_fallback",
-        "model": fallback_info,
-        "supported_flows": list(SUPPORTED_FLOWS),
+        "engine": None,
+        "model": None,
+        "reason": MODEL_MISSING,
+        "supported_flows": [],
         "visual_organ": vis_status,
         "pointer_copy_gen_head": pc_status,
     }
@@ -275,17 +217,15 @@ def run_cq_ask(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str, Any]]
         return 400, {"error": {"message": err}}
     assert top_k is not None
 
-    engine = "cq_core" if backend is not None else "lexical_fallback"
-    raw_reranker = backend if backend is not None else LexicalReranker()
-    reranker = _ScoreCapturingReranker(raw_reranker)
-    extractor = backend if backend is not None else ExtractiveSentenceSpanExtractor()
-    verifier = backend if backend is not None else CopyGroundingVerifier()
+    if backend is None:
+        return _model_unavailable()
+    reranker = _ScoreCapturingReranker(backend)
 
     pipeline = NonGenerativePipeline(
         retriever=_InlineRetriever(spans),
         reranker=reranker,
-        extractor=extractor,
-        verifier=verifier,
+        extractor=backend,
+        verifier=backend,
         retrieve_limit=max(20, len(spans)),
         rerank_top_k=top_k,
     )
@@ -323,7 +263,7 @@ def run_cq_ask(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str, Any]]
         "abstain_reason": res.abstain_reason,
         "next_actions": next_actions,
         "stage_ms": stage_ms,
-        "engine": engine,
+        "engine": "cq_core",
     }
     if res.verdict.metadata:
         if "conflicting_values" in res.verdict.metadata:
@@ -355,11 +295,11 @@ def run_cq_rerank(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str, An
         return 400, {"error": {"message": err}}
     assert top_k is not None
 
-    engine = "cq_core" if backend is not None else "lexical_fallback"
-    reranker = backend if backend is not None else LexicalReranker()
+    if backend is None:
+        return _model_unavailable()
 
     t0 = time.perf_counter()
-    ranked = reranker.rerank(query, spans, top_k=top_k) if spans else []
+    ranked = backend.rerank(query, spans, top_k=top_k) if spans else []
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
     return 200, {
@@ -376,7 +316,7 @@ def run_cq_rerank(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str, An
             for item in ranked
         ],
         "latency_ms": latency_ms,
-        "engine": engine,
+        "engine": "cq_core",
     }
 
 
@@ -386,32 +326,30 @@ def run_cq_verify(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str, An
     if not isinstance(evidence, str) or not isinstance(claim, str):
         return 400, {"error": {"message": "evidence and claim must be strings"}}
 
-    engine = "cq_core" if backend is not None else "lexical_fallback"
+    if backend is None:
+        return _model_unavailable()
     t0 = time.perf_counter()
     override_reason: Optional[str] = None
-    if backend is not None:
-        if hasattr(backend, "verify_nli_grounded"):
-            p_ent, p_con, p_ins, override_reason = backend.verify_nli_grounded(evidence, claim)
-        else:
-            p_ent, p_con, p_ins = backend.verify_nli(evidence, claim)
-            p_ent, p_con, p_ins, override_reason = verify_nli_deterministic_override(
-                evidence, claim, p_ent, p_con, p_ins
-            )
-        probs = {
-            "entails": round(float(p_ent), 6),
-            "contradicts": round(float(p_con), 6),
-            "insufficient": round(float(p_ins), 6),
-        }
-        label = max(probs.items(), key=lambda kv: kv[1])[0]
+    if hasattr(backend, "verify_nli_grounded"):
+        p_ent, p_con, p_ins, override_reason = backend.verify_nli_grounded(evidence, claim)
     else:
-        label, probs = _lexical_nli(evidence, claim)
+        p_ent, p_con, p_ins = backend.verify_nli(evidence, claim)
+        p_ent, p_con, p_ins, override_reason = verify_nli_deterministic_override(
+            evidence, claim, p_ent, p_con, p_ins
+        )
+    probs = {
+        "entails": round(float(p_ent), 6),
+        "contradicts": round(float(p_con), 6),
+        "insufficient": round(float(p_ins), 6),
+    }
+    label = max(probs.items(), key=lambda kv: kv[1])[0]
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
     payload: Dict[str, Any] = {
         "label": label,
         "probs": probs,
         "latency_ms": latency_ms,
-        "engine": engine,
+        "engine": "cq_core",
     }
     if override_reason:
         payload["override_reason"] = override_reason
@@ -442,13 +380,11 @@ def run_cq_route_tool(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str
             return 400, {"error": {"message": f"tools[{idx}].description must be a string"}}
         tools.append({"name": name.strip(), "description": desc})
 
-    engine = "cq_core" if backend is not None else "lexical_fallback"
+    if backend is None:
+        return _model_unavailable()
     t0 = time.perf_counter()
-    if backend is not None:
-        descriptions = [f"{t['name']}: {t['description']}" if t["description"] != t["name"] else t["name"] for t in tools]
-        best_idx, raw_scores = backend.route_tool(query, descriptions)
-    else:
-        best_idx, raw_scores = _lexical_route_tool(query, tools)
+    descriptions = [f"{t['name']}: {t['description']}" if t["description"] != t["name"] else t["name"] for t in tools]
+    best_idx, raw_scores = backend.route_tool(query, descriptions)
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
     scored = [
@@ -461,7 +397,7 @@ def run_cq_route_tool(body: Dict[str, Any], backend: Any) -> Tuple[int, Dict[str
         "selected_tool": selected_tool,
         "scores": scored,
         "latency_ms": latency_ms,
-        "engine": engine,
+        "engine": "cq_core",
     }
 
 
