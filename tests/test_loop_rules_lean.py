@@ -46,7 +46,7 @@ def test_python_and_lean_decide_the_same():
 
 @pytest.mark.skipif(not Path(LEAN).is_file(), reason="Lean is not installed")
 def test_the_proof_has_no_holes():
-    names = ("moves_capped always_stops runs_bounded at_most_one_save_from_start left_out_is_undone "
+    names = ("moves_capped always_stops runs_bounded at_most_one_save_from_start one_save_over_attempts kept_save_ends left_out_is_undone "
              "pass_keeps_nothing unfinished_goes_on no_finish_on_a_miss writer_only_first").split()
     text = PROOF.read_text() + "".join("\n#print axioms RebarLoop.%s" % n for n in names)
     got = subprocess.run([LEAN, "--stdin"], input=text, capture_output=True, text=True, timeout=300)
@@ -82,7 +82,13 @@ def test_the_real_loop_keeps_the_rules_whatever_the_organs_do():
                 return big_loop.Obs(rng.choice(big_loop.STATUSES), "said %d" % len(calls), data=data)
             return big_loop.Move(name, run, lambda _p, w=rng.random() < .5: w)
         moves = [organ("m%d" % i) for i in range(rng.randrange(1, 6))]
-        res = big_loop.run("tell me about the boat", moves, txn=txn)
+        # with other things the words could mean, and a question inside the question
+        again = rng.random() < .5
+        ask = "how old is the author of the boat book" if again else "tell me about the boat"
+        res = big_loop.run(ask, moves, txn=txn,
+                           readings=(lambda part: ["the boat of Ann", "the boat of Tom"]) if again else None,
+                           value_of=(lambda q, a: "Ann") if again else None)
         assert len(txn.rows) <= 1, (txn.rows, res.status)
+        assert not txn.rows or res.status in ("done", "ambiguous") or res.text, res
         assert res.state.moves <= rules.MAX_MOVES
-        assert len(calls) <= rules.MAX_ROUNDS * len(moves)
+        assert len(calls) <= rules.MAX_ROUNDS * len(moves) * 6

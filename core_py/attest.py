@@ -24,6 +24,7 @@ from typing import Any, NamedTuple
 
 GLUE = frozenset(" \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>")
 OWN = ("asked", "record")   # the user's own words, said or saved, may be repeated in any piece
+PARTS = ".;!?\n|"          # marks that end a sentence, a line or a cell
 JOINS = " '’`*_-"          # marks that end nothing
 OPS = ("+", "-", "*", "/")
 ROW = 4                     # words in a row that a piece of a longer text needs
@@ -41,8 +42,9 @@ class Piece(NamedTuple):
 
 
 class Read(NamedTuple):
-    kind: str               # asked | record | page | search | document | clock | table
+    kind: str               # asked | record | page | search | document | clock | table | tool
     text: str
+    row: int = 0            # the record it is a field of; 0 when it is not one
 
 
 class Sum(NamedTuple):
@@ -60,6 +62,7 @@ class Ledger:
     counts: list[tuple[str, ...]] = field(default_factory=list)
     sums: list[Sum] = field(default_factory=list)                   # shown in the reply
     known: set = field(default_factory=set)
+    rows: dict = field(default_factory=dict)                        # a record's fields -> its number
 
 
 _LEDGER: ContextVar[Ledger | None] = ContextVar("attest", default=None)
@@ -81,11 +84,28 @@ def read(kind: str, what: Any) -> Any:
     """Note that this was read, field by field; hands it back so that a call can be wrapped."""
     book = _LEDGER.get()
     if book is not None:
-        for text in _texts(what):
-            if text.strip() and (kind, text) not in book.known:
-                book.known.add((kind, text))
-                book.reads.append(Read(kind, text))
+        if kind == "record" and isinstance(what, (list, tuple)):
+            for one in what:
+                _note(book, kind, one, _row(book, one))
+        else:
+            _note(book, kind, what, _row(book, what) if kind == "record" else 0)
     return what
+
+
+KEPT_FOR_US = {"owner", "tenant", "created", "updated", "acl", "space", "source", "ts", "valid_from", "stated_since"}
+
+
+def _row(book: Ledger, one: Any) -> int:
+    return book.rows.setdefault(repr(one), len(book.rows) + 1) if isinstance(one, dict) else 0
+
+
+def _note(book: Ledger, kind: str, what: Any, at: int) -> None:
+    if at:      # what the store writes for itself is not something to say
+        what = {k: v for k, v in what.items() if k not in KEPT_FOR_US and not str(k).startswith("_")}
+    for text in _texts(what):
+        if text.strip() and (kind, text, at) not in book.known:
+            book.known.add((kind, text, at))
+            book.reads.append(Read(kind, text, at))
 
 
 def _texts(what: Any) -> Iterator[str]:
@@ -101,6 +121,12 @@ def _texts(what: Any) -> Iterator[str]:
     elif isinstance(what, (list, tuple)):
         for v in what:
             yield from _texts(v)
+
+
+def _keep(book: Ledger, one: Read) -> None:
+    if tuple(one) not in book.known:
+        book.known.add(tuple(one))
+        book.reads.append(one)
 
 
 def spelled(value: Fraction | int | float) -> str:
@@ -202,8 +228,11 @@ def unpack(data: dict[str, Any] | None) -> None:
     book = _LEDGER.get()
     if not data or book is None:
         return
-    for kind, text in data["reads"]:
-        read(kind, text)
+    rows: dict[int, int] = {}
+    for kind, text, at in data["reads"]:
+        if at and at not in rows:
+            rows[at] = book.rows.setdefault(("sent", repr([r for r in data["reads"] if r[2] == at])), len(book.rows) + 1)
+        _note(book, kind, text, 0) if not at else _keep(book, Read(kind, text, rows[at]))
 
     def again(part: str) -> str:
         held = number(part)
@@ -303,7 +332,22 @@ def valid(pieces: list[Piece], reply: str, wording: list[str], book: Ledger) -> 
         else:
             return False
         said.append(text)
-    return "".join(said) == reply and unstitched(pieces, reply, book)
+    return "".join(said) == reply and unstitched(pieces, reply, book) and bound(pieces, reply, book)
+
+
+def bound(pieces: list[Piece], reply: str, book: Ledger) -> bool:
+    """Two fields side by side ("lunch, 14") are fields of one record. Fixed wording, a figure that
+    was worked out or the end of a sentence or line comes between those of different ones."""
+    last = 0
+    for p in pieces:
+        if p.kind in ("read", "raised"):
+            at = book.reads[p.ref].row
+            if at and last and at != last:
+                return False
+            last = at or last
+        elif p.kind != "glue" or any(c in PARTS for c in reply[p.start:p.start + p.length]):
+            last = 0
+    return True
 
 
 def _part(p: Piece, book: Ledger) -> bool:
@@ -376,12 +420,12 @@ def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece]
     for i, w in enumerate(words):
         by_first.setdefault(w[0], []).append(i)
     counts = [Sum("count", c, str(len(c))) for c in book.counts]
-    first = (0, False)              # a place in the reply, and whether a quoted stretch just ended
-    back: dict[tuple[int, bool], tuple[tuple[int, bool], Piece]] = {first: (first, Piece("glue", 0, 0, 0))}
+    first = (0, False, 0)           # a place, whether a quoted stretch just ended, whose record is being told
+    back: dict[tuple[int, bool, int], tuple[tuple[int, bool, int], Piece]] = {first: (first, Piece("glue", 0, 0, 0))}
     todo, far, last = [first], 0, None
     while todo:
         here = todo.pop()
-        at, after = here
+        at, after, whose = here
         far = max(far, at)
         if at == len(reply):
             last = here
@@ -414,7 +458,11 @@ def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece]
             part = quoted and _part(piece, book)
             if part and after:
                 continue
-            there = (end, part or (after and (quoted or (piece.kind == "glue" and reply[piece.start] in JOINS))))
+            at_row = book.reads[piece.ref].row if quoted else 0
+            if at_row and whose and at_row != whose:
+                continue
+            told = (at_row or whose) if quoted else whose if piece.kind == "glue" and reply[piece.start] not in PARTS else 0
+            there = (end, part or (after and (quoted or (piece.kind == "glue" and reply[piece.start] in JOINS))), told)
             if there not in back:
                 back[there] = (here, piece)
                 todo.append(there)

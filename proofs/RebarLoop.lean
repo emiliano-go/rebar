@@ -67,7 +67,8 @@ def settle (t : Tally) (s : Seen) : Tally × Act × Bool :=
       if s.quiet || s.more then (t, .cont, s.changed)
       else
         let act := (ruled s).getD s.said
-        let undone := (act == .repair || act == .abstain) && (s.done || s.changed)
+        let undone := (s.changed && !(act == .finish || act == .clarify)) ||
+          ((act == .repair || act == .abstain) && s.done)
         ({ t with wrote := t.wrote || (s.changed && !undone) }, act, undone)
 
 /-! ## A whole part, with the store -/
@@ -255,7 +256,8 @@ theorem runs_bounded (several : Bool) (organs : Nat → List Turn) (n : Nat)
 theorem kept_once (t : Tally) (s : Seen) (hc : s.changed = true) (hk : (settle t s).2.2 = false) :
     t.wrote = false ∧ (settle t s).1.wrote = true := by
   unfold settle at hk ⊢
-  repeat' split at hk
+  generalize (ruled s).getD s.said = act at hk ⊢
+  cases act <;> repeat' split at hk
   all_goals simp_all
 
 theorem wrote_stays (t : Tally) (s : Seen) (h : t.wrote = true) : (settle t s).1.wrote = true := by
@@ -328,6 +330,41 @@ theorem at_most_one_save_from_start (base : List Nat) (moves : Nat) (several : B
     let w := go several organs fuel (start moves base)
     w.store = base ∨ ∃ x, w.store = x :: base :=
   (at_most_one_save base several organs fuel _ ⟨fun _ => rfl, Or.inl rfl⟩).2
+
+/-! ### Several attempts at one part
+
+The loop may go at a part more than once: each thing a "that" could mean, then the words
+themselves, then the question inside it. An attempt that is not sent may be dropped with all it
+kept; otherwise its save still counts. -/
+
+def attempt (several : Bool) (fuel : Nat) (base : List Nat) (w : World)
+    (a : (Nat → List Turn) × Bool) : World :=
+  if a.2 then { w with t := ⟨w.t.moves, 0, false, false⟩, store := base, ended := none }
+  else go several a.1 fuel { w with t := { w.t with rounds := 0, claimed := false }, ended := none }
+
+/-- **One save, over every attempt.** However many times a part is gone at, and whichever attempts
+are dropped, the records end as they were or with exactly one save more. -/
+theorem one_save_over_attempts (base : List Nat) (several : Bool) (fuel : Nat)
+    (as : List ((Nat → List Turn) × Bool)) :
+    ∀ w : World, Kept base w → Kept base (as.foldl (attempt several fuel base) w) := by
+  induction as with
+  | nil => intro w h; exact h
+  | cons a as ih =>
+    intro w h
+    apply ih
+    unfold attempt
+    split
+    · exact ⟨fun _ => rfl, Or.inl rfl⟩
+    · exact at_most_one_save base several a.1 fuel _ h
+
+/-- **What is kept is what ends the part.** A save stays only with a result that finishes the part
+or asks about it: never one the loop went past without a word. -/
+theorem kept_save_ends (t : Tally) (s : Seen) (hc : s.changed = true)
+    (hk : (settle t s).2.2 = false) : isEnd (settle t s).2.1 = true := by
+  unfold settle at hk ⊢
+  generalize (ruled s).getD s.said = act at hk ⊢
+  cases act <;> repeat' split at hk
+  all_goals simp_all [isEnd]
 
 /-! ## What is taken back, and who may end a turn -/
 

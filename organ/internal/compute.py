@@ -249,11 +249,15 @@ def _eval(node: ast.AST, env: dict[str, _Operand], used: set[str]) -> _Q:
     raise _Refusal("failed", "unsupported_syntax")  # pragma: no cover - checked earlier
 
 
+FORMULA = ("1", "12", "100")        # a whole, the months of a year, a percentage
+
+
 def _steps(node: ast.AST, env: dict[str, _Operand]) -> tuple[str, ...]:
     """The same expression for the ledger, with each part of it on record: numbers as they were
-    read, then the sign. A figure of the formula itself (the 100 of a percentage) is its own source."""
+    read, then the sign. Only the figures of FORMULA are the program's own."""
     if isinstance(node, ast.Constant):
-        return (attest.read("table", attest.spelled(node.value)),)
+        held = attest.spelled(node.value)
+        return (attest.read("table", held),) if held in FORMULA else attest.steps_to(Fraction(str(node.value)))
     if isinstance(node, ast.Name):
         value = env[node.id].quantity.value
         return attest.steps_to(value) if isinstance(value, Fraction) else ()

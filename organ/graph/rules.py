@@ -26,7 +26,7 @@ class Seen:
     """What came of one move, as facts."""
     passed: bool = False            # not this organ's
     changed: bool = False           # it saved something
-    lacks: bool = False             # it left out part of what was said
+    lacks: bool = False             # it left out part of what was said, or says what nothing accounts for
     repeat: bool = False            # the same result as before
     quiet: bool = False             # it read and would not answer
     more: bool = False              # it wants another try
@@ -76,5 +76,6 @@ def settle(t: Tally, s: Seen) -> tuple[Tally, str, bool]:
     if s.quiet or s.more:                           # not an ending, so nothing it saved stays
         return t, "continue", s.changed
     action = ruled(s) or s.said
-    undone = action in ("repair", "abstain") and (s.done or s.changed)
+    # a save stays only with the result that ends the part: what is not said is not kept
+    undone = (s.changed and action not in ("finish", "clarify")) or (action in ("repair", "abstain") and s.done)
     return replace(t, wrote=t.wrote or (s.changed and not undone)), action, undone

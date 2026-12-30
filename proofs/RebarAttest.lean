@@ -81,6 +81,7 @@ def run : List (List Char) → List Frac → Option Frac
 
 structure Source where
   own : Bool                -- the user's own words
+  row : Nat                 -- the record it is a field of; 0 when it is not one
   text : List Char
 
 structure Sum where
@@ -182,9 +183,63 @@ def unstitched (b : Book) : Bool → List Piece → Bool
   | _, .fixed _ :: ps => unstitched b false ps
   | _, .worked _ :: ps => unstitched b false ps
 
+/-- Marks that end a sentence, a line or a cell. -/
+def parts (c : Char) : Bool := ".;!?\n|".toList.contains c
+
+def rowOf (b : Book) (i : Nat) : Nat := match b.sources[i]? with
+  | some s => s.row
+  | none => 0
+
+/-- Fields side by side are fields of one record. `last` is the record being told. -/
+def bound (b : Book) : Nat → List Piece → Bool
+  | _, [] => true
+  | last, .read i _ _ _ :: ps =>
+    (rowOf b i == 0 || last == 0 || rowOf b i == last) &&
+      bound b (if rowOf b i == 0 then last else rowOf b i) ps
+  | last, .glue t :: ps => bound b (if t.any parts then 0 else last) ps
+  | _, .fixed _ :: ps => bound b 0 ps
+  | _, .worked _ :: ps => bound b 0 ps
+
 /-- What lets a reply out. -/
 def valid (b : Book) (ps : List Piece) (reply : List Char) : Bool :=
-  render b ps == some reply && unstitched b false ps
+  render b ps == some reply && unstitched b false ps && bound b 0 ps
+
+theorem bound_tail (b : Book) (pre ps : List Piece) (last : Nat)
+    (h : bound b last (pre ++ ps) = true) : ∃ last', bound b last' ps = true := by
+  induction pre generalizing last with
+  | nil => exact ⟨last, h⟩
+  | cons p pre ih =>
+    cases p with
+    | read i s n u =>
+      simp only [List.cons_append, bound, Bool.and_eq_true] at h
+      exact ih _ h.2
+    | glue t => exact ih _ h
+    | fixed i => exact ih _ h
+    | worked i => exact ih _ h
+
+theorem bound_glue (b : Book) (gs : List (List Char)) (h : ∀ g ∈ gs, g.any parts = false)
+    (ps : List Piece) (last : Nat) : bound b last (gs.map Piece.glue ++ ps) = bound b last ps := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih =>
+    simp only [List.map_cons, List.cons_append, bound, h g List.mem_cons_self]
+    exact ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+
+/-- **No mixing of records.** A field of one record never stands next to a field of another with
+nothing between them that ends the first: "fuel, 14" is not said when 14 belongs to lunch. -/
+theorem records_not_mixed (b : Book) (pre post : List Piece) (gs : List (List Char)) (reply : List Char)
+    (i s n j s' n' : Nat) (u u' : Bool) (hg : ∀ g ∈ gs, g.any parts = false)
+    (h1 : rowOf b i ≠ 0) (h2 : rowOf b j ≠ 0) (hne : rowOf b j ≠ rowOf b i) :
+    valid b (pre ++ .read i s n u :: (gs.map Piece.glue ++ .read j s' n' u' :: post)) reply = false := by
+  cases hv : valid b (pre ++ .read i s n u :: (gs.map Piece.glue ++ .read j s' n' u' :: post)) reply with
+  | false => rfl
+  | true =>
+    simp only [valid, Bool.and_eq_true] at hv
+    obtain ⟨last, h⟩ := bound_tail b pre _ 0 hv.2
+    simp only [bound, Bool.and_eq_true] at h
+    have h := h.2
+    rw [bound_glue b gs hg] at h
+    simp [bound, h1, h2, hne] at h
 
 theorem joins_keep (b : Book) (gs : List (List Char)) (h : ∀ g ∈ gs, g.all joins = true)
     (ps : List Piece) : unstitched b true (gs.map Piece.glue ++ ps) = unstitched b true ps := by
@@ -221,7 +276,7 @@ theorem nothing_stitched (b : Book) (pre post : List Piece) (gs : List (List Cha
   | false => rfl
   | true =>
     simp only [valid, Bool.and_eq_true] at hv
-    obtain ⟨after, h⟩ := unstitched_tail b pre _ false hv.2
+    obtain ⟨after, h⟩ := unstitched_tail b pre _ false hv.1.2
     simp only [unstitched, h1, ite_true, Bool.and_eq_true] at h
     rw [joins_keep b gs hg] at h
     simp [unstitched, h2] at h
@@ -298,7 +353,7 @@ theorem reply_traced (b : Book) (ps : List Piece) (reply : List Char)
     ∃ texts : List (List Char), reply = texts.flatten ∧ ∀ t ∈ texts, Traced b t := by
   replace h : render b ps = some reply := by
     simp only [valid, Bool.and_eq_true] at h
-    simpa using h.1
+    simpa using h.1.1
   induction ps generalizing reply with
   | nil =>
     simp only [render] at h
@@ -429,8 +484,8 @@ partial def main : IO Unit := do
     let b : Book := {
       wording := (fields w).map chars
       sources := (fields src).map fun x => match x.splitOn ":" with
-        | [o, t] => ⟨o == "1", chars t⟩
-        | _ => ⟨false, []⟩
+        | [o, r, t] => ⟨o == "1", r.toNat!, chars t⟩
+        | _ => ⟨false, 0, []⟩
       sums := (fields sums).map fun x => match x.splitOn ":" with
         | [op, parts, shown] => ⟨op == "count", (if parts == "" then [] else parts.splitOn "/").map chars, chars shown⟩
         | _ => ⟨true, [], []⟩ }

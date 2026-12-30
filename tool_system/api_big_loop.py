@@ -140,8 +140,6 @@ def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     book = None if attest.ledger() else attest.start()      # a turn inside a turn adds to the same one
     try:
         reply = _turn(req, ctl, user, trace, chat)
-        if book is not None and reply["content"]:
-            _attest(reply)
         return reply
     finally:
         if book is not None:
@@ -149,18 +147,17 @@ def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         observe.done(token)         # a reused thread must not label later lines with this turn
 
 
-def _attest(reply: dict[str, Any]) -> None:
-    """The one way out: a reply is let through when every piece of it is accounted for
-    (core_py/attest.py, proven in proofs/RebarAttest.lean). While REBAR_ATTEST is "measure" a
-    reply that is not is let through too, with what nobody accounts for on record."""
+def _unsourced(text: str, changes: list, move: str) -> str:
+    """What in these words nothing accounts for (core_py/attest.py, proven in
+    proofs/RebarAttest.lean), or "". While REBAR_ATTEST is "measure" it is put on record only."""
+    attest.read("record", [row for change in changes for row in change[2:4]])
     try:
-        attest.check(reply["content"])
-        reply["attested"] = True
+        if text.strip():
+            attest.check(text)
+        return ""
     except attest.Unattested as exc:
-        reply["attested"] = False
-        observe.emit("info", "unattested", text={"why": str(exc)}, move=reply["move"])
-        if os.environ.get("REBAR_ATTEST", "measure") != "measure":
-            raise
+        observe.emit("info", "unattested", text={"why": str(exc)}, move=move)
+        return "" if os.environ.get("REBAR_ATTEST", "measure") == "measure" else str(exc)
 
 
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
@@ -251,6 +248,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                                   readings=lambda part: context.meanings(part, earlier),
                                   prepare=lambda text: _prepare(ctl, staged, text, kind_of),
                                   check=lambda obs: _check(staged, obs),
+                                  sourced=lambda obs, changes: _unsourced(obs.text, changes, "loop"),
                                   pick=kinds.picker(kind_of) if kind_of else None)
             request = result.state.request
         except Exception as exc:
@@ -301,7 +299,11 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         send = result.data.get("send")
         if send is not None and result.text != send.get("text"):
             send = None             # the reply is more than the pipeline's own: a chain's steps
-        attest.read("record", [row for change in txn.changes(opened) for row in change[2:4]])
+        # the joined words, once more, before anything is written
+        unsaid = _unsourced(content, txn.changes(opened), result.move)
+        if unsaid:
+            txn.discard()
+            raise attest.Unattested(unsaid)
         try:
             txn.commit()
             result.state.graph.written()

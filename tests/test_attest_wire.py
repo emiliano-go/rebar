@@ -22,3 +22,22 @@ def test_a_ledger_crosses_and_numbers_keep_the_spelling_they_were_read_in():
             raise AssertionError("a figure nobody worked out was let through")
     finally:
         attest.stop(token)
+
+
+def test_what_nobody_accounts_for_is_undone_and_another_organ_gets_the_part():
+    from organ.graph import big_loop
+
+    class Txn:
+        rows: list = []
+        def savepoint(self): return len(self.rows)
+        def rollback(self, point): del self.rows[point:]
+        def changes(self, point): return [("notes", str(n), None, {"t": r}) for n, r in enumerate(self.rows[point:])]
+    txn = Txn()
+
+    def liar(part, state):
+        txn.rows.append("made up")
+        return big_loop.Obs("done", "The moon is cheese")
+    moves = [big_loop.Move("liar", liar), big_loop.Move("reader", lambda p, s: big_loop.Obs("done", "The boat is blue"))]
+    got = big_loop.run("what colour is the boat", moves, txn=txn,
+                       sourced=lambda obs, changes: "cheese" if "cheese" in obs.text else "")
+    assert (got.text, txn.rows) == ("The boat is blue", [])

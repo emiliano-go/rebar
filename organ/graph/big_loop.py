@@ -78,6 +78,8 @@ class State:
     log: list = field(default_factory=list)     # every move run and every stop, in order
     kind: str = ""                              # what kind of message the part in hand is
     sure: float = 0.0
+    wrote: bool = False                         # a save was kept for the part in hand, in any attempt at it
+    sourced: Callable | None = None             # (obs, changes) -> what in it nothing accounts for, or ""
     pick: Callable | None = None                # (part, moves) -> (what kind of message it is, its moves)
 
     @property
@@ -165,7 +167,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     which try this is (state.attempt), and it has to do something it has not done: read further,
     ask otherwise. One with nothing different to try does not ask, or answers None.
     """
-    tally = rules.Tally(moves=state.moves)
+    tally = rules.Tally(moves=state.moves, wrote=state.wrote)
     stated = reading.read(part)     # one reading of the part, held against every store result
     state.log.append({"part": state.part, "read": {"figures": sorted(stated.figures),
                                                    "day": str(stated.day or "")}})
@@ -252,6 +254,16 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 halved = lacks
             if changes and tally.wrote and not lacks:
                 lacks = ["a second save"]
+            unsaid = "" if lacks or quiet or not state.sourced else state.sourced(obs, changes)
+            if unsaid:      # nobody may say it: undone, on record, and another round gets the part
+                tally = rules.settle(tally, rules.Seen(lacks=True, changed=bool(changes)))[0]
+                entry.update(action="repair", unsourced=unsaid)
+                undo()
+                state.moves = tally.moves
+                state.graph.commit("decision", [], decision="continue", reason="unsourced: %s" % unsaid)
+                state.steps.append(Step(state.part, move.name, obs.status, "repair"))
+                state.misses.append((move.name, Obs("failed", CANNOT, data={"unsourced": unsaid})))
+                continue
             if lacks:       # it did something else than was said: undone, and the others get the part
                 tally = rules.settle(tally, rules.Seen(lacks=True, changed=bool(changes)))[0]
                 entry.update(action="repair", unused=lacks)
@@ -315,14 +327,15 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                     # it went outside and that answer is not said: nor is a miss that
                     # speaks only of the user's own data, or asks for the search just made
                     state.misses.append((move.name, Obs("failed", CANNOT, data={"looked": True})))
+            state.wrote = tally.wrote
+            if action in rules.ENDS and not taken_back:
+                state.unask = undo              # for a result that ends up not being sent
             if action == "finish":
                 if obs.status == "done":
                     state.graph.mark(request, "fulfilled", why)
                 _stop(state, action, passes)
                 return move.name, obs, action, node
             if action in ("clarify", "abstain"):
-                if action == "clarify":
-                    state.unask = undo          # for a question that ends up not being sent
                 state.graph.mark(request, "waiting" if action == "clarify" else "impossible", why or obs.text)
                 _stop(state, action, passes)
                 return move.name, obs, action, node
@@ -370,6 +383,13 @@ def _answered(got) -> bool:
 MAX_READINGS = 3
 
 
+def _drop(state: State, got) -> None:
+    """A result that is not sent keeps nothing it saved or armed."""
+    if got and got[2] in ("finish", "clarify") and state.unask:
+        state.unask()
+        state.unask, state.wrote = None, False
+
+
 def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
              head: DecisionHead, several: bool, txn, value_of, depth: int = 0, readings=None):
     """`_try`, and when the whole question is not answered, its inner question first and then the
@@ -388,6 +408,7 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
         else:
             read_as = read_as or state.misses
             state.graph.mark(child, "impossible", "that reading found nothing")
+            _drop(state, got)
     if unsure:          # better than the words with the reference left open
         return unsure
     got = _try(part, request, parents, moves, state, head, several, txn)
@@ -398,13 +419,14 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
         return got
     # "did you mean" about a question that has an inner question is answered by solving that one
     # first; what the asking left pending is dropped only if that works
-    unsend = state.unask if got and got[2] == "clarify" else None
+    unsend = state.unask if got and got[2] in ("finish", "clarify") else None
     inner, outer = split
     misses = state.misses
     child = state.graph.request(inner)
     found = _through(inner, child, (), moves, state, head, several, txn, value_of, depth + 1)
-    if found and found[2] == "clarify" and state.unask:
-        state.unask()                       # the inner question is never sent: nothing may wait on it
+    if not _answered(found):
+        if found and found[2] in ("finish", "clarify") and state.unask is not unsend:
+            _drop(state, found)             # the inner question is never sent: nothing may wait on it
     # an inner answer the head is only fairly sure of still gives a value: the question asked with
     # it is judged again, and the reply shows both sources
     usable = found and found[1].status == "done" and found[2] in ("finish", "partial")
@@ -413,7 +435,9 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
         state.graph.mark(child, "impossible", "no value for the inner question")
         state.misses = misses
         return got
+    held, state.wrote = state.wrote, True      # a question again, and what `got` armed may yet go: no save here
     asked = _try(outer.replace("{value}", value), request, (found[3],), moves, state, head, several, txn)
+    state.wrote = held
     if not _answered(asked):
         state.misses = misses
         return got
@@ -429,7 +453,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         readings: Callable[[str], list[str]] | None = None,
         prepare: Callable[[str], str] | None = None,
         check: Callable[[Obs], Obs] | None = None,
-        pick: Callable | None = None) -> Result:
+        pick: Callable | None = None, sourced: Callable | None = None) -> Result:
     """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
     head = head or RuleHead()
     log: list = []
@@ -441,7 +465,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     front, moves = [m for m in moves if m.whole], [m for m in moves if not m.whole]
     graph, steps, spent = {}, [], 0
     if front:
-        state = State(request, [request], log=log)
+        state = State(request, [request], log=log, sourced=sourced)
         try:
             result = _run(request, front, head, txn, state, value_of, None)
         except BaseException as exc:
@@ -450,7 +474,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         if result.status != "pass":
             return result
         graph, steps, spent = {"graph": state.graph}, state.steps, state.moves
-    state = State(request, _split(request), log=log, pick=pick, steps=steps, moves=spent, **graph)
+    state = State(request, _split(request), log=log, pick=pick, sourced=sourced, steps=steps, moves=spent, **graph)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
@@ -465,7 +489,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph,
-                  log=state.log, pick=pick)
+                  log=state.log, pick=pick, sourced=sourced)
     try:
         return _run(request, moves, head, txn, whole, value_of, readings)
     except BaseException as exc:
@@ -497,6 +521,7 @@ def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: St
                 return Result("pass", "", "", state)
             part = plan._BACK.sub(lambda _m: value, part, count=1)
             parents = (found[-1],)
+        state.wrote, state.unask = False, None
         got = _through(part, ids[i], parents, moves, state, head, several, txn, value_of, readings=readings)
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it. Once
