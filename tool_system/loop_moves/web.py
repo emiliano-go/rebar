@@ -69,6 +69,9 @@ def moves(turn: Turn) -> dict[str, Move]:
         query = state.wanted.pop(state.part, None)
         if not may_leave(part):
             return None
+        # their own records were read and hold nothing: that question stays here unless they ask
+        if any(o.data.get("read_miss") for _, o in state.misses) and not scope.asked_out(part):
+            return None
         # a question nothing answered, or whose answer was rolled back: search, if it may
         if query is None and part.rstrip().endswith("?") and turn.ctl.web_allowed(part) \
                 and (state.misses or state.graph.rejected(part) or getattr(state, "documents_failed", False)):
