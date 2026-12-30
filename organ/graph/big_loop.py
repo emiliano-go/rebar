@@ -24,6 +24,7 @@ from organ.graph.turn_graph import TurnGraph
 
 MAX_MOVES = 12      # moves that returned something, over the whole turn
 CANNOT = "I could not get an answer to that."
+STATUSES = ("done", "missing", "ambiguous", "failed")      # what every move reports, or None
 _NUMBER = re.compile(r"(?<![\w.,])[€$£]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.,])[€$£]?\s?\d+(?:\.\d+)?")
 
 
@@ -34,6 +35,10 @@ class Obs:
     text: str
     value: str = ""                     # the figure a later part may point back at
     data: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.status not in STATUSES:
+            raise ValueError("unknown result status %r" % self.status)
 
 
 @dataclass
@@ -216,7 +221,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 continue
             # refused: the organ read and would not answer. On record, never the reply.
             quiet = bool(obs.data.get("refused"))
-            claimed = claimed or not (quiet or obs.data.get("more"))
+            # a read that found nothing, or a refusal of the words, has not taken the request
+            passed_on = bool(obs.data.get("read_miss") or obs.data.get("released")) and not changes
+            claimed = claimed or not (quiet or passed_on or obs.data.get("more"))
             if (move.name, obs.text) in seen:
                 entry["action"] = "same as before"
                 undo()                          # the same result again: its effects do not count twice
@@ -235,7 +242,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if obs.data.get("more") and state.attempt < MAX_MOVES:
                     again.add(move.name)
                 continue
-            known = _known(obs, owns, changes)
+            known = _known(obs, owns and not passed_on, changes)
             if known:
                 action, why = known
             else:       # an answer that changed nothing: did it fulfil the request?

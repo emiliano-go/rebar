@@ -46,7 +46,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     requests = understand.understand_all(model, text, tools, recent)
     if requests[0].tool == understand.NONE:
         return None
-    replies, asks = [], False
+    replies, statuses = [], []
     for request in requests:
         if request.tool == understand.NONE:
             continue
@@ -54,10 +54,22 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
         trace.decision("input_head", "act", f"{request.tool}.{request.action}",
                        reason=reply.status, scores={"sure": round(request.sure, 2)})
         replies.append(reply.text)
+        statuses.append(reply.status)
         if reply.pending is not None:  # one change at a time waits for a yes
-            _PENDING[key], asks = reply.pending, True
+            _PENDING[key] = reply.pending
             break
-    return {"text": "\n\n".join(replies), "status": "confirm" if asks else "act"}      # asked, not done
+    return {"text": "\n\n".join(replies), **_outcome(statuses)}
+
+
+def _outcome(statuses: list[str]) -> dict[str, Any]:
+    """One status for what was said to each request. Only reads can end "missing" (act.act)."""
+    if "confirm" in statuses:
+        return {"status": "confirm"}
+    if "ask" in statuses:
+        return {"status": "ask"}
+    if "done" in statuses:
+        return {"status": "act"}
+    return {"status": "missing", "read_miss": True}
 
 
 def snapshot(user: str):

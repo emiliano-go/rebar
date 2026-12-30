@@ -1,7 +1,7 @@
 """The gate replays web results: what was fetched once is what every later run reads."""
 import pytest
 
-from organ.web_cache import frozen
+from core_py.web_cache import frozen
 
 
 def test_frozen_replays_and_keeps_no_failure(tmp_path, monkeypatch):

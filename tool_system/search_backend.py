@@ -231,7 +231,7 @@ def search(query: str, *, language: str | None = None,
     lang = language
     if lang is None:
         lang = os.environ.get("REBAR_SEARX_LANG", "en").strip()
-    from organ.web_cache import frozen
+    from core_py.web_cache import frozen
     return frozen("chain", (q, lang, time_range), lambda: search_providers.SearchChain(
         build_providers()).search(q, language=lang, time_range=time_range, timeout=timeout))
 

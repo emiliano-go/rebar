@@ -86,8 +86,8 @@ def act(ctl: Any, request: Request, tool: Tool) -> Reply:
     wanted = {name: fields[name]} if name in fields else {}
     found = _matching(ctl._read(tool.name), wanted)
     if request.action in ("query", "total"):
-        if not found:
-            return Reply(say("act.none", kind=tool.name), "done")
+        if not found:        # a read that found nothing: another organ may have it
+            return Reply(say("act.none", kind=tool.name), "missing")
         if request.action == "total":
             column = next(n for n, k in tool.fields.items()
                           if k.split("@")[0] in ("money", "number"))

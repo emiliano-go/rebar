@@ -15,6 +15,7 @@ import collections
 import datetime as dt
 import json
 import re
+import sqlite3
 import subprocess
 import time
 import urllib.request
@@ -101,12 +102,15 @@ CONFIRMS = re.compile(r"yes or no|say yes|confirm|shall i")
 
 
 def stores(folder):
+    """{store: {id: record}} from each user's database; the .json files beside it are not current."""
     out = {}
-    for path in Path(folder).glob("users/*/*.json"):
-        if path.stem != "settings":
-            rows = json.loads(path.read_text() or "[]")
-            if isinstance(rows, list):
-                out[path.stem] = {str(r.get("id", i)): r for i, r in enumerate(rows)}
+    for path in Path(folder).glob("users/*/rebar.db"):
+        db = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=10)
+        try:
+            for name, payload in db.execute("select tool, payload from archives"):
+                out[name] = {str(r.get("id", i)): r for i, r in enumerate(json.loads(payload))}
+        finally:
+            db.close()
     return out
 
 
@@ -239,6 +243,8 @@ def main():
                 history.append({"role": "assistant", "content": reply})
                 why = judge(row, reply, got)
                 verdicts.append((section, why))
+                if len(verdicts) == 5 and all(w == "error" for _, w in verdicts):
+                    raise SystemExit("every row errors: the engine is broken, see %s" % log)
                 out.write(json.dumps({"n": row.get("n"), "section": section, "q": q, "pass": not why, "why": why,
                                       "said": reply, "changes": got, "s": round(time.time() - t, 1)}) + "\n")
                 out.flush()

@@ -28,6 +28,7 @@ def said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
         return None
     status = status_of(reply.get("status"))
     return Obs(status, str(reply.get(key) or ""), data={
+        **({"read_miss": True} if reply.get("read_miss") else {}),
         "tool_calls": reply.get("tool_calls"),
         "trace": "%s: %s" % (label, reply.get("status")),
         "result": reply})

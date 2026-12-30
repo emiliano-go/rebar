@@ -243,7 +243,7 @@ def chunk_page_text(text: str, max_chars: int = 550) -> List[str]:
 
 
 def _fetch_page_html(url: str, timeout_s: float = 8.0) -> str:
-    from organ.web_cache import frozen
+    from core_py.web_cache import frozen
     return frozen("page", (url,), lambda: _fetch_page_live(url, timeout_s))
 
 
