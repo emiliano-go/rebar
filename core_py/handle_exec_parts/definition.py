@@ -1,6 +1,8 @@
 """Definition half of HandleExecMixin."""
 from core_py.loud import fell_back as _fell_back
 from core_py.voice_lines import say
+from core_py import attest
+
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -31,7 +33,7 @@ class DefinitionMixin:
                 # say so instead of asking the person to confirm a no-op
                 return {"status": "abstain", "reason": "no_value", "tool": tool,
                         "action": "edit",
-                        "note": "nothing in that sentence says what to change"}
+                        "note": say(None, "refusal.no_change_named")}
             self.pending = {"action": "edit", "tool": tool, "record": rec,
                             "changes": changes}
             return {"status": "pending_confirm", "tool": tool, "action": "edit",
@@ -99,7 +101,7 @@ class DefinitionMixin:
                     return _open
                 self._docs_note = _sq[1]
                 return {"status": "abstain", "reason": "not_answerable_from_archive",
-                        "detail": "documents say: %s" % _sq[1]}
+                        "detail": say(None, "refusal.docs_say", text=attest.read("document", _sq[1]))}
             if _sq[0] == "answer":
                 _span = _sq[2] if len(_sq) > 2 else None
                 _src = None

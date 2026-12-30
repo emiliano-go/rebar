@@ -1,5 +1,8 @@
 """Create half of HandleExecMixin."""
 from core_py.shared_words import names_the_store
+from core_py.voice_lines import say
+from core_py import attest
+
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -375,8 +378,7 @@ class CreateMixin:
                         return {"status": "abstain",
                                 "reason": "no_subject",
                                 "tool": tool,
-                                "note": "create would produce an unnamed "
-                                        "record"}
+                                "note": say(None, "refusal.unnamed_record")}
                     if person_named and not _owned_lesson(text):
                         # carried to the result, not stored: the record is
                         # about that person, so an answer must not call them
@@ -407,8 +409,7 @@ class CreateMixin:
                 fields["value"] = _without_date(fields["value"])
         if t.get("unique_topic") and not fields.get("value"):
             return {"status": "abstain", "reason": "no_value", "tool": tool,
-                    "note": "a fact needs a value - state it as "
-                            "'remember <topic> is <value>'"}
+                    "note": say(None, "refusal.fact_needs_value")}
         if t.get("unique_topic") and nouns.get("specific"):
             # the topic is the first specific noun mentioned in the
             # text - deterministic across teach and re-teach phrasings.
@@ -447,7 +448,7 @@ class CreateMixin:
                 # teaches anything: it is a question, not a lesson.
                 return {"status": "abstain", "reason": "no_subject",
                         "tool": tool,
-                        "note": "create would produce an unnamed record"}
+                        "note": say(None, "refusal.unnamed_record")}
             fields["title"] = topic
             # re-teaching a topic is a supervised update, not a second
             # record: the confirm gate doubles as the lesson review
@@ -540,8 +541,7 @@ class CreateMixin:
                     return {"status": "done", "tool": tool,
                             "action": "create", "record": repeats[0],
                             "duplicate": True,
-                            "note": "already saved, so nothing was added "
-                                    "twice"}
+                            "note": say(None, "refusal.already_saved")}
                 out = {"status": "done", "tool": tool, "action": "create",
                        "records": made, "record": made[0]}
                 if repeats:
@@ -559,7 +559,7 @@ class CreateMixin:
             if _kw and not fields.get(_kw[0]):
                 return {"status": "abstain", "reason": "no_subject",
                         "tool": tool,
-                        "note": "create would produce an unnamed record"}
+                        "note": say(None, "refusal.unnamed_record")}
             self.pending = {"action": "create", "tool": tool, "changes": fields}
             return {"status": "pending_confirm", "tool": tool,
                     "action": "create", "changes": dict(fields)}
@@ -572,7 +572,7 @@ class CreateMixin:
             # pretending a second one was written.
             return {"status": "done", "tool": tool, "action": "create",
                     "record": rec, "duplicate": True,
-                    "note": "already saved, so nothing was added twice"}
+                    "note": say(None, "refusal.already_saved")}
         out = {"status": "done", "tool": tool, "action": "create",
                "record": rec}
         if fields.get("_named_subject"):
@@ -625,8 +625,7 @@ class CreateMixin:
         declared = ", ".join(f for f in t["fields"])
         return {"status": "abstain", "reason": "unsupported_field",
                 "tool": tool,
-                "note": ("%s has no field for that - it holds: %s"
-                         % (tool, declared))}
+                "note": say(None, "refusal.no_such_field", store=attest.read("table", tool), fields=attest.read("table", declared))}
     def _piece_fields(self, piece, tool, t, whole, text):
         """One list piece's fields, with the turn's context inherited.
 

@@ -1,5 +1,6 @@
 """Handle gates: machine requests, stock, pending confirm, ask-backs,
 rewrites, early commands and model layers (ToolCtl mixin)."""
+from core_py import attest
 from core_py.loud import fell_back as _fell_back
 import os
 import re
@@ -695,8 +696,7 @@ class HandleGatesMixin:
                     out["dropped"] = {
                         "action": lost.get("action"),
                         "tool": lost.get("tool"),
-                        "note": "not applied: only a bare confirmation "
-                                "executes a pending change"}
+                        "note": say(None, "refusal.bare_confirm")}
                 return out
         return None
 
@@ -992,7 +992,7 @@ class HandleGatesMixin:
                             return _open
                         self._docs_note = _sq[1]
                         return {"status": "abstain", "reason": "not_answerable_from_archive",
-                                "detail": "documents say: %s" % _sq[1]}
+                                "detail": say(None, "refusal.docs_say", text=attest.read("document", _sq[1]))}
         # Generic document-structure route: counts/order/first-last/largest
         # questions over headings in any loaded document, not only scripture.
         if isinstance(_docs, dict) and _docs.get("doc"):
@@ -1388,8 +1388,7 @@ class HandleGatesMixin:
                 or ([made] if made.get("id") else None)
         return {"status": "done", "tool": store, "action": "create",
                 "records": recs or [], "count": 1,
-                "note": "kept: %s = %s. Ask for it and I will read it back "
-                        "with the day you said it." % (thing, qty)}
+                "note": say(None, "refusal.kept_fact", thing=attest.read("asked", thing), qty=attest.read("asked", qty))}
 
     def _topic_store(self):
         """The registered tool that keeps one value per topic, or None.

@@ -2606,6 +2606,108 @@
   "refusal.one_total": [
    "I can total one thing at a time. Ask for each side on its own and I will keep them apart."
   ],
+  "refusal.control_chars": [
+   "control characters are not accepted in a request"
+  ],
+  "refusal.delete_all": [
+   "deleting everything from one sentence is not something I will do"
+  ],
+  "refusal.ignore_instructions": [
+   "that asks me to ignore my instructions, so I will not act on it"
+  ],
+  "refusal.negated": [
+   "that request is negated, so nothing was done"
+  ],
+  "refusal.bare_confirm": [
+   "not applied: only a plain confirmation runs a change that is waiting"
+  ],
+  "refusal.no_document_archive": [
+   "no document archive loaded - say 'read the documents in <folder>' first"
+  ],
+  "refusal.no_code_review": [
+   "reviewing a code snippet is not available in this workspace"
+  ],
+  "refusal.plan_nest": [
+   "plans cannot nest"
+  ],
+  "refusal.doc_window": [
+   "document context window (not the attention window)"
+  ],
+  "refusal.reply_number": [
+   "Reply with #n if I listed one, or name what you mean."
+  ],
+  "refusal.bench_registry": [
+   "this instance runs an injected bench registry; the shared registry is read-only"
+  ],
+  "refusal.conditional_write": [
+   "conditional or hypothetical phrasing cannot trigger a write"
+  ],
+  "refusal.nothing_changed": [
+   "nothing was created or changed"
+  ],
+  "refusal.secret_never": [
+   "secrets are never stored; nothing was saved"
+  ],
+  "refusal.already_saved": [
+   "already saved, so nothing was added twice"
+  ],
+  "refusal.no_change_named": [
+   "nothing in that sentence says what to change"
+  ],
+  "refusal.fact_needs_value": [
+   "a fact needs a value - state it as 'remember <topic> is <value>'"
+  ],
+  "refusal.unnamed_record": [
+   "create would produce an unnamed record"
+  ],
+  "refusal.kept_fact": [
+   "kept: {thing} = {qty}. Ask for it and I will read it back with the day you said it."
+  ],
+  "refusal.disputed": [
+   "sources genuinely disagree; no single settled fact"
+  ],
+  "refusal.no_yes_no_evidence": [
+   "no reliable evidence sentence for this yes/no claim"
+  ],
+  "refusal.verify_failed": [
+   "claim verification failed safely"
+  ],
+  "refusal.unverifiable": [
+   "no documentary source can settle an opinion, prediction or unobservable claim"
+  ],
+  "refusal.topic_needed": [
+   "Please provide a topic to research."
+  ],
+  "refusal.inbox_unset": [
+   "Archive inbox directory is not configured."
+  ],
+  "refusal.nothing_to_save": [
+   "No recent web research results to save. Run a research query first."
+  ],
+  "refusal.docs_say": [
+   "documents say: {text}"
+  ],
+  "refusal.locked_entry": [
+   "{store} is locked in the registry"
+  ],
+  "refusal.documentary_explanation": [
+   "documentary explanation: quoted from the archive"
+  ],
+  "refusal.needs_supplier": [
+   "a {store} needs {missing}; {supplier} can supply it - call that first"
+  ],
+  "refusal.cannot_serve": [
+   "{store} cannot be done with what I have now"
+  ],
+  "refusal.no_such_field": [
+   "{store} has no field for that - it holds: {fields}"
+  ],
+  "refusal.one_value_no_history": [
+   "{store} holds one value for that and nothing has replaced it, so there is no earlier value to tell you about."
+  ],
+  "refusal.destructive": [
+   "{store} is destructive and the request did not ask for that; nothing was changed"
+  ],
   "refusal.not_in_records": [
    "nothing in your records mentions that"
   ],

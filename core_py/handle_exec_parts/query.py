@@ -279,9 +279,7 @@ class QueryMixin:
                 if not past:
                     return {"status": "abstain", "reason": "no_history",
                             "tool": tool,
-                            "note": ("%s holds one value for that and nothing "
-                                     "has replaced it, so there is no earlier "
-                                     "value to tell you about." % tool)}
+                            "note": say(None, "refusal.one_value_no_history", store=attest.read("table", tool))}
                 out = {"status": "done", "tool": tool, "action": "query",
                        "records": cands, "past": past}
                 return out

@@ -5,6 +5,7 @@ runs those commands through the configured code executor / local fallback.
 """
 from __future__ import annotations
 
+from core_py.voice_lines import say
 from core_py import code_commands
 from core_py import code_ground
 
@@ -51,8 +52,7 @@ class CodeTurnMixin:
                 self._docs_reload()
             if self.docs is None:
                 return {"status": "abstain", "reason": "no_tool",
-                        "detail": "no document archive loaded - say "
-                                  "'read the documents in <folder>' first"}
+                        "detail": say(None, "refusal.no_document_archive")}
             _files = self.docs["files"]
             _root = self._archive_root()
             _vocab = code_ground.vocab_from_files(_files, root=_root)
@@ -189,8 +189,7 @@ class CodeTurnMixin:
             if _rvc["payload"]:
                 return rv or {"status": "abstain", "reason": "no_tool",
                               "tool": "code", "action": "review",
-                              "note": "reviewing a code snippet is not "
-                                      "available in this workspace"}
+                              "note": say(None, "refusal.no_code_review")}
         return None
 
     def _code_turn(self, text):

@@ -1,5 +1,8 @@
 """Route half of HandleExecMixin."""
 from core_py import observe
+from core_py.voice_lines import say
+from core_py import attest
+
 from core_py.loud import fell_back as _fell_back
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
@@ -584,16 +587,16 @@ class RouteMixin:
         if _is_conditional_write(low, action):
             return {"status": "abstain", "reason": "unsupported",
                     "tool": tool, "action": action,
-                    "detail": "conditional or hypothetical phrasing cannot trigger a write",
-                    "note": "nothing was created or changed"}
+                    "detail": say(None, "refusal.conditional_write"),
+                    "note": say(None, "refusal.nothing_changed")}
         self._route_state = (tool, t, action, text, low, _stmt)
         return None
     def _create_precheck(self, text, tool, t, fields):
         if _is_conditional_write((text or "").lower(), "create"):
             return {"status": "abstain", "reason": "unsupported",
                     "tool": tool, "action": "create",
-                    "detail": "conditional or hypothetical phrasing cannot trigger a write",
-                    "note": "nothing was created or changed"}
+                    "detail": say(None, "refusal.conditional_write"),
+                    "note": say(None, "refusal.nothing_changed")}
         if t.get("secret_scan") and (SECRET_RE.search(text)
                                      or SECRET_SHAPE_RE.search(text)):
             # songe rule: keys and passwords are never learned. this
@@ -601,7 +604,7 @@ class RouteMixin:
             # refused AS a secret, whatever else it parses as
             return {"status": "abstain", "reason": "secret_refused",
                     "tool": tool,
-                    "note": "secrets are never stored; nothing was saved"}
+                    "note": say(None, "refusal.secret_never")}
         # learn model, who slot: an unknown "with X" entity is not
         # silently dropped - a taught phrase fills the who, an
         # unknown one ASKS before creating a nameless record
@@ -665,8 +668,7 @@ class RouteMixin:
         if not refusal_safe(t, text, "create"):
             return {"status": "abstain", "reason": "destructive_unconfirmed",
                     "tool": tool, "action": "create",
-                    "note": "%s is destructive and the request did not ask "
-                            "for that; nothing was changed" % tool}
+                    "note": say(None, "refusal.destructive", store=attest.read("table", tool))}
         missing = [rf for rf in REQ_FIELDS.get(tool, ())
                    if not fields.get(rf)]
         if missing:
@@ -680,16 +682,12 @@ class RouteMixin:
                         "tool": tool, "action": "create", "gate": "retrieve",
                         "missing": missing,
                         "suppliers": gate.get("suppliers") or [],
-                        "note": "a %s needs %s; %s can supply it - call that "
-                                "first" % (tool, " and ".join(missing),
-                                           ", ".join(gate.get("suppliers")
-                                                     or ["another tool"]))}
+                        "note": say(None, "refusal.needs_supplier", store=attest.read("table", tool), missing=attest.read("table", " and ".join(missing)), supplier=attest.read("table", ", ".join(gate.get("suppliers") or [])))}
             if gate["outcome"] == "decline":
                 return {"status": "abstain", "reason": "no_tool_fits",
                         "tool": tool, "action": "create", "gate": "decline",
                         "missing": missing,
-                        "note": "%s cannot be served with the current tools"
-                                % tool}
+                        "note": say(None, "refusal.cannot_serve", store=attest.read("table", tool))}
             return {"status": "abstain", "reason": "no_value",
                     "tool": tool, "action": "create", "gate": "ask",
                     "missing": missing,
