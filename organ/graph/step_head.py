@@ -118,29 +118,40 @@ class StepHead:
     def fits(self, pairs: list[tuple[str, str]]) -> bool:
         return all(len(self.net.tokenizer.encode(a, b).ids) <= LENGTH for a, b in pairs)
 
-    def read(self, graph: TurnGraph, wanted=lambda _key: False, beside: str = "") -> tuple[list[StateText], list[StateText]]:
-        """(the first page, once for each window of a long request; the further pages), each small
-        enough to be read with `beside`."""
+    def read(self, graph: TurnGraph, wanted=lambda _key: False, beside: str = "") -> list[StateText]:
+        """The first page, once for each window of a long request, small enough to be read with `beside`."""
         limit = state_text.LIMIT
         while True:
-            asked = state_text.asks(graph)
-            read = [state_text.pages(graph, limit, wanted, part) for part in asked]
-            first, more = [p[0] for p in read], read[-1][1:]
-            if self.fits([(t.text, beside) for t in [*first, *more]]):
-                return first, more
-            if limit < 300:
-                raise ValueError("a line of the graph does not fit beside %d characters" % len(beside))
-            limit = int(limit * 0.75)
+            first = [state_text.pages(graph, limit, wanted, part)[0] for part in state_text.asks(graph)]
+            if self.fits([(t.text, beside) for t in first]):
+                return first
+            limit = self._less(limit, beside)
+
+    def further(self, graph: TurnGraph, wanted=lambda _key: False, beside: str = "", first: StateText | None = None) -> list[StateText]:
+        """The pages after `first`; all of them when only smaller ones can be read."""
+        limit = state_text.LIMIT
+        while True:
+            pages = state_text.pages(graph, limit, wanted, state_text.asks(graph)[-1])
+            if self.fits([(t.text, beside) for t in pages]):
+                return pages[1:] if first and pages[0].text == first.text else pages
+            limit = self._less(limit, beside)
+
+    @staticmethod
+    def _less(limit: int, beside: str) -> int:
+        if limit < 300:
+            raise ValueError("a line of the graph does not fit beside %d characters" % len(beside))
+        return int(limit * 0.75)
 
     def next(self, graph: TurnGraph, tools: list[dict]) -> str:
         """The tool of the next step, or finish or ask. A window that sees nothing to do has no say
         when another sees a step; the person is asked only when no page of the graph helps."""
-        first, more = self.read(graph, beside="x " * (PAGE // 4))
+        beside = "x " * (PAGE // 4)
+        first = self.read(graph, beside=beside)
         found = [self._next(s, tools) for s in first]
         step = next((f for f in found if f not in (FINISH, ASK)), None)
         if step or ASK not in found:
             return step or FINISH
-        for state in more:
+        for state in self.further(graph, beside=beside, first=first[-1]):
             if (got := self._next(state, tools)) not in (FINISH, ASK):
                 return got
         return ASK
@@ -166,12 +177,10 @@ class StepHead:
         all of them together; the further ones only for what is needed and not found yet."""
         found: dict[tuple, tuple] = {}
         parts = slots(tool.get("parameters") or {})
-        pages = {}
-        for path, spec, _need in parts:
-            about = question(tool["name"], path[-1], spec) + sources(StateText(), path[-1], spec)
-            pages[path] = self.read(graph, wanted(path[-1], tool["name"]), about)
-        ask = [(path, spec, state) for path, spec, _ in parts for state in pages[path][0]]
-        at = 0
+        how = {path: (wanted(path[-1], tool["name"]), question(tool["name"], path[-1], spec) + sources(StateText(), path[-1], spec)) for path, spec, _ in parts}
+        pages = {path: self.read(graph, *how[path]) for path in how}
+        ask = [(path, spec, state) for path, spec, _ in parts for state in pages[path]]
+        at = -TOGETHER
         while ask:
             texts = [sources(state, path[-1], spec) for path, spec, state in ask]
             best: dict[tuple, tuple] = {}       # of pages read together, the one that is surest
@@ -180,8 +189,15 @@ class StepHead:
                 if got is not None and (path not in best or by > best[path][1]):
                     best[path] = (got, by)
             found |= best
-            ask = [(path, spec, state) for path, spec, need in parts if need and path not in found for state in pages[path][1][at:at + TOGETHER]]
+            lost = [(path, spec) for path, spec, need in parts if need and path not in found]
+            if at < 0:
+                pages = {path: self.further(graph, *how[path], first=pages[path][-1]) for path, _ in lost}
             at += TOGETHER
+            ask = [(path, spec, state) for path, spec in lost for state in pages[path][at:at + TOGETHER]]
+        for path, spec, need in parts:          # a number that stands nowhere may follow from two that do
+            if need and path not in found and spec.get("type") in ("integer", "number"):
+                if (got := self.worked_out(graph, tool["name"], path[-1], spec)) is not None:
+                    found[path] = (got, 0.0)
         args: dict[str, Any] = {}
         for path, (got, _by) in found.items():
             held = args
@@ -189,6 +205,47 @@ class StepHead:
                 held = held.setdefault(name, {})
             held[path[-1]] = got[0]
         return args, {".".join(p): g[1] for p, (g, _) in found.items() if g[1]}, [".".join(p) for p, _s, need in parts if need and p not in found]
+
+
+    def worked_out(self, graph: TurnGraph, tool: str, name: str, spec: dict) -> tuple[Any, str] | None:
+        """The head says which sum, and points at its two numbers; code works it out."""
+        laid, at = _LAID
+        for state in self.read(graph, beside=laid + how(tool, name)):
+            start, end, _ = self.point([how(tool, name)], [state.text + " | " + laid])[0]
+            start -= len(state.text) + 3
+            sum_ = next((n for a, _b, n in reversed(at) if a <= start), None) if end and start >= 0 else None
+            if sum_ is None:
+                continue
+            two = [taken(state, state.text, a, b, {"type": "number"}) if b else None
+                   for a, b, _ in self.point([figure(nth, sum_, tool, name) for nth in ("first", "second")], [state.text] * 2)]
+            value = work(sum_, two[0][0], two[1][0]) if all(two) else None
+            if value is not None and not (spec.get("type") == "integer" and value != int(value)):
+                return value, two[0][1] or two[1][1]
+        return None
+
+
+SUMS = {
+    "sum": "both numbers added", "difference": "the second taken from the first", "product": "one times the other",
+    "share": "the first divided by the second", "middle": "the average of both"}
+_LAID = page(list(SUMS), {k: "%s: %s" % (k, v) for k, v in SUMS.items()})
+
+
+def how(tool: str, name: str) -> str:
+    return "how is %s of %s worked out" % (name.replace("_", " "), tool.replace("_", " "))
+
+
+def figure(nth: str, sum_: str, tool: str, name: str) -> str:
+    return "%s number of the %s for %s of %s" % (nth, sum_, name.replace("_", " "), tool.replace("_", " "))
+
+
+def work(sum_: str, a: Any, b: Any) -> int | float | None:
+    """Exactly, on the numbers as they are written."""
+    from fractions import Fraction
+    x, y = Fraction(str(a)), Fraction(str(b))
+    if sum_ == "share" and y == 0:
+        return None
+    got = {"sum": x + y, "difference": x - y, "product": x * y, "share": x / y if y else x, "middle": (x + y) / 2}[sum_]
+    return int(got) if got.denominator == 1 else float(got)
 
 
 def slots(schema: dict, path: tuple[str, ...] = (), need: bool = True) -> list[tuple[tuple[str, ...], dict, bool]]:

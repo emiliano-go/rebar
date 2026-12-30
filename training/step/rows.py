@@ -21,6 +21,7 @@ class Did:
     failed: bool = False
     spans: dict = field(default_factory=dict)       # parameter -> where the message says it, when known
     absent: tuple = ()              # parameters nobody gave
+    sums: dict = field(default_factory=dict)        # parameter -> (which sum, first, second), when it is worked out
     together: bool = False          # given out with the next one, before anything came back
 
 
@@ -180,6 +181,18 @@ def _page(text: str, names: list[str], cards: dict, gold: str, kind: str) -> Row
     return Row(text, laid, start, end, kind)
 
 
+def _sum(graph: TurnGraph, tool: str, name: str, sums: tuple) -> list[Row]:
+    state, (laid, at) = state_text.write(graph), step_head._LAID
+    which, *two = sums
+    start, end = next((a, b) for a, b, n in at if n == which)
+    base = len(state.text) + 3
+    out = [Row(step_head.how(tool, name), state.text + " | " + laid, base + start, base + end, "sum")]
+    for nth, value in zip(("first", "second"), two):
+        if (spot := _place(value, state, state.text, {"type": "number"}, "")) is not None:
+            out.append(Row(step_head.figure(nth, which, tool, name), state.text, *spot, "figure"))
+    return out
+
+
 def _values(graph: TurnGraph, tool: dict, did: Did, rng: random.Random) -> list[Row]:
     """For each parameter the page its value stands on, and one where it does not."""
     out = []
@@ -191,7 +204,10 @@ def _values(graph: TurnGraph, tool: dict, did: Did, rng: random.Random) -> list[
         pages = state_text.pages(graph, wanted=step_head.wanted(name, tool["name"]))
         texts = [step_head.sources(state, name, spec) for state in pages]
         ask = step_head.question(tool["name"], name, spec)
-        if known:
+        if known and name in did.sums:
+            out += _sum(graph, tool["name"], name, did.sums[name])
+            out.append(Row(ask, rng.choice(texts), 0, 0, "absent"))
+        elif known:
             span = did.spans.get(name)
             spots = [span if span and texts[0][span[0]:span[1]].strip() else _place(value, state, text, spec, name) for state, text in zip(pages, texts)]
             here = [i for i, at in enumerate(spots) if at is not None]
@@ -201,5 +217,7 @@ def _values(graph: TurnGraph, tool: dict, did: Did, rng: random.Random) -> list[
                 if gone:
                     out.append(Row(ask, texts[rng.choice(gone)], 0, 0, "absent"))
         elif path[0] in did.absent or not must:
+            if must and spec.get("type") in ("integer", "number"):
+                out.append(Row(step_head.how(tool["name"], name), state_text.write(graph).text + " | " + step_head._LAID[0], 0, 0, "sum"))
             out.append(Row(ask, rng.choice(texts), 0, 0, "absent"))
     return out

@@ -205,3 +205,20 @@ def test_a_parameter_that_holds_others_is_filled_from_the_inside():
     tool = _tool("ship", ["place"], place=place)
     assert head.values(_graph(*_chat("ship to Looe row 12")), tool)[0] == {"place": {"town": "Looe", "row": 12}}
     assert head.values(_graph(*_chat("ship it")), tool)[2] == ["place.town"]
+
+
+def test_a_number_that_follows_from_two_others_is_worked_out():
+    class Sums(Knows):
+        def point(self, firsts, seconds):
+            out = []
+            for a, b in zip(firsts, seconds):
+                words = "product" if a.startswith("how is") else "12.35" if a.startswith("first number") else "3" if a.startswith("second number") else None
+                at = b.find(words) if words else -1
+                out.append((at, at + len(words), 1.0) if at >= 0 else (0, 0, -1.0))
+            return out
+    graph = _graph(*_chat("pay for 3 ropes", ("find", {"q": "ropes"}, {"price": 12.35})))
+    pay = _tool("pay", ["amount"], amount={"type": "number"})
+    args, origins, lacks = Sums().values(graph, pay)
+    assert args == {"amount": 37.05} and origins == {"amount": "n3"} and not lacks
+    assert Knows().values(graph, pay)[2] == ["amount"]
+    assert step_head.work("share", 5, 0) is None and step_head.work("sum", 0.1, 0.2) == 0.3 and step_head.work("middle", 3, 4) == 3.5

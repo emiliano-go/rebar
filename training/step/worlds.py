@@ -20,6 +20,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from organ.graph import step_head
 from training.step.open_data import barred
 from training.step.rows import Did, Turn
 from training.understand import gaps_data as g
@@ -34,7 +35,7 @@ a pharmacy's stock|a ski rental|a snake house|a poster gallery|a coffee roastery
 a book club|a scout group|a pet hotel|a car wash|a data centre's machines|a translation bureau|a flower market|a model railway|a night shift rota|a swimming pool|
 a recipe box|an insurance office|a tournament|a drone fleet|a server room|a balcony garden|a gym's lockers|a tax adviser|a city's benches|a brewery's tanks""".replace("\n", "").split("|")
 HELD = set(TOPICS[::9])         # the exam's: no thing, tool or word of theirs is trained on
-SHAPES = ("find", "find", "find_set", "open", "open", "open_fail", "login", "codes", "several", "hand_on", "back", "back_named", "back_named", "back_named", "back_open", "ask", "late", "late", "nothing", "chat")
+SHAPES = ("find", "find", "find_set", "open", "open", "open_fail", "login", "codes", "several", "hand_on", "back", "back_named", "back_named", "back_named", "back_open", "sum_times", "sum_times", "sum_two", "sum_left", "ask", "late", "late", "nothing", "chat")
 
 
 def ask_json(prompt: str, tokens: int = 420) -> dict:
@@ -186,6 +187,22 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
     elif shape == "back_named":     # found long ago, and named again: what is known is not looked up twice
         goal([Did(w.find(), {w.key: a}, w.found(a))], f"wants to know the {d['detail']} of the {t} {a}", [a])
         goal([Did(w.act(verb), {w.id: w.ids[a]}, {"ok": True})], f"wants to {verb} the {t} {a}", [a])
+    elif shape in ("sum_times", "sum_two", "sum_left"):     # the number asked for stands nowhere
+        what = rng.choice(["price", "cost", "fee", "rate"]) if shape == "sum_times" else rng.choice(["amount", "total", "weight", "length", "score", "balance"])
+        x, y = rng.choice([rng.randint(2, 400), round(rng.uniform(1, 90), 2)]), rng.randint(5, 300)
+        w.facts, d = {a: x, b: y}, {**d, "detail": what}
+        w.d = d
+        about = {"sum_times": ("pay", f"Pay for {t}s.", "amount", "The whole amount to pay"), "sum_two": ("book", f"Write a total of {t}s into the books.", "total", f"Both {what}s together"),
+                 "sum_left": ("order", f"Order what is still wanting of a {t}.", "missing_" + what, "How much more is needed")}[shape]
+        pay = w.tool((about[0], rng.choice([t + "s", "stock", "bill"])), about[1], {**({} if shape == "sum_two" else {"name": ("string", "")}), about[2]: ("number", about[3])})
+        first = Did(w.find(), {w.key: a}, w.found(a))
+        many, full = rng.randint(2, 12), int(x) + rng.randint(3, 200)
+        if shape == "sum_times":
+            goal([first, Did(pay, {"name": a, about[2]: step_head.work("product", x, many)}, {"ok": True}, sums={about[2]: ("product", x, many)})], f"wants to pay for {many} of the {t} {a}, and does not know the {what}", [a, str(many)], [str(x)])
+        elif shape == "sum_two":
+            goal([first, Did(w.find(), {w.key: b}, w.found(b)), Did(pay, {about[2]: step_head.work("sum", x, y)}, {"ok": True}, sums={about[2]: ("sum", x, y)})], f"wants the {what} of the {t} {a} and the {what} of the {t} {b} booked together as one total", [a, b], [str(x)])
+        else:
+            goal([first, Did(pay, {"name": a, about[2]: step_head.work("difference", full, x)}, {"ok": True}, sums={about[2]: ("difference", full, x)})], f"wants as much of the {t} {a} ordered as is still needed to have a {what} of {full} in all", [a, str(full)], [str(x)])
     elif shape in ("ask", "late"):
         act = w.act(verb, by_name=True, extra=True)
         goal([], f"wants to {verb} the {t} {a} and forgets to say which {d['setting']}", [a], [*d["settings"], d["setting"]], end="ask", lacks=(act, (d["setting"],)))
@@ -256,7 +273,7 @@ def make(job: tuple[str, int]) -> list[dict]:
     if not d:
         return []
     out = []
-    for shape in rng.sample(SHAPES, 15):
+    for shape in rng.sample(SHAPES, 17):
         w, turns = play(d, shape, rng)
         if any(t["name"].lower() in barred() for t in w.tools):
             continue
@@ -270,7 +287,7 @@ def read(path: Path) -> list[dict]:
     out = []
     for line in path.read_text().splitlines():
         r = json.loads(line)
-        turns = [Turn(t["text"], [Did(**{**s, "absent": tuple(s["absent"])}) for s in t["steps"]], t["end"], (t["lacks"][0], tuple(t["lacks"][1])) if t["lacks"] else None) for t in r["turns"]]
+        turns = [Turn(t["text"], [Did(**{**s, "absent": tuple(s["absent"]), "sums": {k: tuple(v) for k, v in (s.get("sums") or {}).items()}}) for s in t["steps"]], t["end"], (t["lacks"][0], tuple(t["lacks"][1])) if t["lacks"] else None) for t in r["turns"]]
         out.append({**r, "turns": turns})
     return out
 

@@ -24,7 +24,7 @@ from training.understand.batches import token_span
 
 CALL = step_head.FOLDER.parent / "call"
 PLAIN = step_head.FOLDER.parent / "next_step"       # an export of the same plain encoder, to write into
-MIX = {"step": 10, "end": 5, "value": 12, "absent": 5}      # of each kind in one batch
+MIX = {"step": 10, "end": 5, "value": 12, "absent": 5, "sum": 1, "figure": 2}      # of each kind in one batch
 
 
 class Coder:
@@ -79,16 +79,17 @@ def main() -> None:
     rng, coder = random.Random(4), Coder()
     data = gather(a.worlds, a.single, a.glaive, rng)
     share = {"single": 3, "real": 2, "worlds": 4}
+    mix = {k: n for k, n in MIX.items() if any(d[k] for d in data.values())}
     names = [n for n in data for _ in range(share[n])]
     lost: Counter = Counter()
 
     def batch():
         for _ in range(a.steps):
             got, gold = [], []
-            for kind, many in MIX.items():
+            for kind, many in mix.items():
                 left = many
                 while left:
-                    pool = data[rng.choice(names)][kind]
+                    pool = data["worlds" if kind in ("sum", "figure") else rng.choice(names)][kind]
                     coded = coder(rng.choice(pool)) if pool else None
                     if coded is None:
                         lost[kind] += 1
