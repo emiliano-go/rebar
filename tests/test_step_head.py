@@ -222,3 +222,50 @@ def test_a_number_that_follows_from_two_others_is_worked_out():
     assert args == {"amount": 37.05} and origins == {"amount": "n3"} and not lacks
     assert Knows().values(graph, pay)[2] == ["amount"]
     assert step_head.work("share", 5, 0) is None and step_head.work("sum", 0.1, 0.2) == 0.3 and step_head.work("middle", 3, 4) == 3.5
+
+
+def test_a_text_of_a_stated_form_is_put_together_from_two_past_turns():
+    graph = _graph(*_chat("who keeps the kiln?", ("whois", {"q": "kiln"}, {"keeper": "marlow"})), *_chat("what is the shed called?", ("shed", {}, {"label": "north-3"})),
+                   {"role": "user", "content": "open that one"})
+    tool = _tool("open", ["place"], place={"type": "string", "description": "What to open, as <keeper>/<label>"})
+    args, origins, lacks = Knows(keeper="marlow", label="north-3").values(graph, tool)
+    assert args == {"place": "marlow/north-3"} and origins["place"].count("+") == 1 and not lacks
+    args, _, lacks = Knows(keeper="marlow").values(graph, tool)
+    assert not args and lacks == ["place"]                  # half of it is no value
+
+
+@pytest.mark.parametrize("said,pieces", [("as <owner>/<name>", 3), ("{street}, {town}", 3), ("<a>:<b>:<c> of it", 5), ("the <b>name</b>", 0), ("a path like ana/shed", 0), ("only <name>", 0)])
+def test_only_a_marked_form_is_read(said, pieces):
+    assert len(step_head.form({"description": said})) == pieces
+
+
+WORKED = PROOF.with_name("RebarWorked.lean")
+
+
+@pytest.mark.skipif(not Path(LEAN).exists(), reason="Lean is not installed")
+def test_made_values_are_the_same_in_lean(tmp_path):
+    from fractions import Fraction
+    rng, rows, want = random.Random(8), [], []
+    for _ in range(300):
+        s, (a, b) = rng.choice(list(step_head.SUMS)), (Fraction(rng.randint(-60, 60), rng.randint(1, 12)) if rng.random() < .85 else Fraction(0) for _ in range(2))
+        got = step_head.exact(s, a, b)
+        want.append("none" if got is None else "%d/%d" % (got.numerator, got.denominator))
+        rows.append("(.%s, (%d : Rat) / %d, (%d : Rat) / %d)" % (s, a.numerator, a.denominator, b.numerator, b.denominator))
+    forms = []
+    for _ in range(200):
+        pieces = [(str(rng.randrange(4)), True) if rng.random() < .6 else (rng.choice("/,:-"), False) for _ in range(rng.randint(1, 5))]
+        have = {str(i): "v%d" % i for i in range(4) if rng.random() < .8}
+        got = step_head.joined(pieces, have)
+        want.append("none" if got is None else got)
+        forms.append("([%s], [%s])" % (", ".join(".place %s" % t if p else '.fixed "%s"' % t for t, p in pieces), ", ".join(have)))
+    file = tmp_path / "Check.lean"
+    file.write_text(WORKED.read_text() + """
+open RebarWorked in
+def one (x : Sum × Rat × Rat) : String := match exact x.1 x.2.1 x.2.2 with | none => "none" | some r => s!"{r.num}/{r.den}"
+open RebarWorked in
+def two (x : List Piece × List Nat) : String := (joined (fun i => if i ∈ x.2 then some s!"v{i}" else none) x.1).getD "none"
+""" + "".join("def %s%d : List (%s) := [%s]\n#eval IO.println (String.intercalate \"\\n\" (%s%d.map %s))\n" % (n, i, kind, ", ".join(part[i:i + 40]), n, i, f)
+              for n, f, kind, part in (("a", "one", "RebarWorked.Sum × Rat × Rat", rows), ("b", "two", "List RebarWorked.Piece × List Nat", forms)) for i in range(0, len(part), 40)))
+    done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=100)
+    assert done.returncode == 0, done.stdout[-900:]
+    assert done.stdout.split() == want and 5 < want[:300].count("none") and 20 < want[300:].count("none") < 180

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -198,6 +199,10 @@ class StepHead:
             if need and path not in found and spec.get("type") in ("integer", "number"):
                 if (got := self.worked_out(graph, tool["name"], path[-1], spec)) is not None:
                     found[path] = (got, 0.0)
+            # a text of a stated form that is not in it: its pieces may stand apart
+            if (need or path in found) and spec.get("type") == "string" and form(spec) and not (path in found and in_form(form(spec), found[path][0][0])):
+                if (got := self.put_together(graph, tool["name"], spec)) is not None:
+                    found[path] = (got, 0.0)
         args: dict[str, Any] = {}
         for path, (got, _by) in found.items():
             held = args
@@ -220,8 +225,26 @@ class StepHead:
                    for a, b, _ in self.point([figure(nth, sum_, tool, name) for nth in ("first", "second")], [state.text] * 2)]
             value = work(sum_, two[0][0], two[1][0]) if all(two) else None
             if value is not None and not (spec.get("type") == "integer" and value != int(value)):
-                return value, two[0][1] or two[1][1]
+                return value, together(two[0][1], two[1][1])
         return None
+
+    def put_together(self, graph: TurnGraph, tool: str, spec: dict) -> tuple[str, str] | None:
+        """A text whose description gives its form, "<owner>/<name>": the head points at each piece,
+        which may stand in different steps, and code sets them in that form. All of them, or none."""
+        pieces = form(spec)
+        if not pieces:
+            return None
+        found: dict[str, tuple[str, str]] = {}
+        for name in dict.fromkeys(text for text, is_place in pieces if is_place):
+            about = {"type": "string"}
+            for state in self.read(graph, wanted(name, tool), question(tool, name, about) + sources(StateText(), name, about)):
+                text = sources(state, name, about)
+                start, end, _ = self.point([question(tool, name, about)], [text])[0]
+                if end and (got := taken(state, text, start, end, about)) is not None:
+                    found[name] = got
+                    break
+        made = joined(pieces, {k: str(v[0]) for k, v in found.items()})
+        return None if made is None else (made, together(*(v[1] for v in found.values())))
 
 
 SUMS = {
@@ -238,14 +261,48 @@ def figure(nth: str, sum_: str, tool: str, name: str) -> str:
     return "%s number of the %s for %s of %s" % (nth, sum_, name.replace("_", " "), tool.replace("_", " "))
 
 
+def exact(sum_: str, x: Fraction, y: Fraction) -> Fraction | None:
+    """proofs/RebarWorked.lean"""
+    if sum_ == "share":
+        return x / y if y else None
+    return {"sum": x + y, "difference": x - y, "product": x * y, "middle": (x + y) / 2}[sum_]
+
+
 def work(sum_: str, a: Any, b: Any) -> int | float | None:
     """Exactly, on the numbers as they are written."""
-    from fractions import Fraction
-    x, y = Fraction(str(a)), Fraction(str(b))
-    if sum_ == "share" and y == 0:
+    got = exact(sum_, Fraction(str(a)), Fraction(str(b)))
+    return None if got is None else int(got) if got.denominator == 1 else float(got)
+
+
+def together(*nodes: str) -> str:
+    """The nodes a made value came from; the person's words have none."""
+    return "+".join(dict.fromkeys(n for n in nodes if n))
+
+
+_MARKED = re.compile(r"(?:[<{][A-Za-z][\w -]*[>}][^\w<{]{0,3}){2,}")
+_PLACE = re.compile(r"[<{]([A-Za-z][\w -]*)[>}]")
+
+
+def form(spec: dict) -> list[tuple[str, bool]]:
+    """The form a description gives with its places marked, "<owner>/<name>" or "{street}, {town}", as
+    (text, is it a place). Empty when it gives none; a form shown only by an example is not read."""
+    said = _MARKED.search(str(spec.get("description") or ""))
+    if not said:
+        return []
+    text = said[0][:max(m.end() for m in _PLACE.finditer(said[0]))]
+    parts = _PLACE.split(text)
+    return [(part, i % 2 == 1) for i, part in enumerate(parts) if part]
+
+
+def in_form(pieces: list[tuple[str, bool]], value: Any) -> bool:
+    return re.fullmatch("".join("(.+?)" if place else re.escape(text) for text, place in pieces), str(value)) is not None
+
+
+def joined(pieces: list[tuple[str, bool]], values: dict[str, str]) -> str | None:
+    """The form with every place filled; None when one is not. proofs/RebarWorked.lean"""
+    if any(place and text not in values for text, place in pieces):
         return None
-    got = {"sum": x + y, "difference": x - y, "product": x * y, "share": x / y if y else x, "middle": (x + y) / 2}[sum_]
-    return int(got) if got.denominator == 1 else float(got)
+    return "".join(values[text] if place else text for text, place in pieces)
 
 
 def slots(schema: dict, path: tuple[str, ...] = (), need: bool = True) -> list[tuple[tuple[str, ...], dict, bool]]:

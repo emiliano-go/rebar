@@ -549,8 +549,8 @@ def run_cq_ocr_train(
         return 400, {"error": {"message": "lang must be a string"}}
 
     if body.get("handwriting"):         # a page in the person's own hand: its letters are learned
-        from organ import handwriting
-        from organ.visual_image import load_image_input
+        portal = __import__("organ_portal", fromlist=["resolve"])
+        handwriting, load_image_input = portal.resolve("organ", "handwriting"), portal.resolve("organ.visual_image", "load_image_input")
         try:
             return 200, {"ok": True, **handwriting.mark_page(handwriting.person(user), load_image_input(source), corrected_text)}
         except (handwriting.HandwritingError, ValueError) as exc:
