@@ -1,6 +1,8 @@
 """Create half of HandleExecMixin."""
 from core_py.shared_words import names_the_store
 from core_py.voice_lines import say
+from core_py import attest
+
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -623,8 +625,7 @@ class CreateMixin:
         declared = ", ".join(f for f in t["fields"])
         return {"status": "abstain", "reason": "unsupported_field",
                 "tool": tool,
-                "note": ("%s has no field for that - it holds: %s"
-                         % (tool, declared))}
+                "note": say(None, "refusal.no_such_field", store=attest.read("table", tool), fields=attest.read("table", declared))}
     def _piece_fields(self, piece, tool, t, whole, text):
         """One list piece's fields, with the turn's context inherited.
 

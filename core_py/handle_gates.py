@@ -992,7 +992,7 @@ class HandleGatesMixin:
                             return _open
                         self._docs_note = _sq[1]
                         return {"status": "abstain", "reason": "not_answerable_from_archive",
-                                "detail": "documents say: %s" % _sq[1]}
+                                "detail": say(None, "refusal.docs_say", text=attest.read("document", _sq[1]))}
         # Generic document-structure route: counts/order/first-last/largest
         # questions over headings in any loaded document, not only scripture.
         if isinstance(_docs, dict) and _docs.get("doc"):

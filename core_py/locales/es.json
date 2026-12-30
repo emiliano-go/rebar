@@ -2424,7 +2424,7 @@
    "esa petición va en negativo, así que no se hizo nada"
   ],
   "refusal.bare_confirm": [
-   "no aplicado: solo una confirmación sin nada más ejecuta un cambio pendiente"
+   "no aplicado: solo una confirmación sencilla hace un cambio que está en espera"
   ],
   "refusal.no_document_archive": [
    "no hay un archivo de documentos cargado: primero diga «lee los documentos en» y la carpeta"
@@ -2465,9 +2465,6 @@
   "refusal.unnamed_record": [
    "crear produciría un registro sin nombre"
   ],
-  "refusal.no_records_between": [
-   "ningún registro en {tool} tiene fecha entre {lo} y {hi}"
-  ],
   "refusal.kept_fact": [
    "guardado: {thing} = {qty}. Pídalo y se lo diré con el día en que lo dijo."
   ],
@@ -2491,6 +2488,30 @@
   ],
   "refusal.nothing_to_save": [
    "No hay resultados recientes de investigación web para guardar. Haga primero una consulta de investigación."
+  ],
+  "refusal.docs_say": [
+   "los documentos dicen: {text}"
+  ],
+  "refusal.locked_entry": [
+   "{store} está bloqueado en el registro"
+  ],
+  "refusal.documentary_explanation": [
+   "explicación documental: citada del archivo"
+  ],
+  "refusal.needs_supplier": [
+   "un {store} necesita {missing}; {supplier} puede aportarlo: pida eso primero"
+  ],
+  "refusal.cannot_serve": [
+   "{store} no se puede hacer con lo que tengo ahora"
+  ],
+  "refusal.no_such_field": [
+   "{store} no tiene un campo para eso; tiene: {fields}"
+  ],
+  "refusal.one_value_no_history": [
+   "{store} tiene un solo valor para eso y nada lo ha reemplazado, así que no hay un valor anterior que contarle."
+  ],
+  "refusal.destructive": [
+   "{store} es destructivo y la petición no pidió eso; no se cambió nada"
   ],
   "refusal.not_in_records": [
    "nada en tus registros menciona eso"

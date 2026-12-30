@@ -17,6 +17,7 @@ cites. An abstained card is not an answer: the caller keeps its own refusal.
 """
 from __future__ import annotations
 from core_py.loud import fell_back as _fell_back
+from core_py.voice_lines import say
 
 import os
 import re
@@ -201,7 +202,7 @@ def _card_result(text, ctl, kinds=None):
                 out = {
                     "status": "done", "tool": "explain", "action": "concept",
                     "value": value,
-                    "note": "documentary explanation: quoted from the archive",
+                    "note": say(None, "refusal.documentary_explanation"),
                 }
                 if got.get("source"):
                     out["source"] = got["source"]

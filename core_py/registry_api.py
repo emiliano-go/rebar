@@ -1526,7 +1526,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         spec = self.tools[name]
         if spec.get("locked"):
             return {"status": "abstain", "reason": "no_tool",
-                    "detail": "the %s tool is locked in the registry" % name}
+                    "detail": say(None, "refusal.locked_entry", store=attest.read("table", name))}
         old_tools = self.registry["tools"]
         self.registry["tools"] = [t for t in old_tools
                                   if not (isinstance(t, dict)
