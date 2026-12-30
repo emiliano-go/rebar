@@ -12,17 +12,18 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
-from model.rust_encoder import MODELS, Encoder
+from model.rust_encoder import Encoder
 
 ANSWER = ("date", "duration", "money", "count", "person", "place", "phone", "email", "role", "org", "name",
           "color", "yesno", "preference", "choice", "other")
 ACT = ("gives", "wants", "done")       # tells something, asks to be told, asks for something to be done
 REFERENT = ("closed", "person", "thing")
 HEADS = {"answer": ANSWER, "own": (False, True), "asked_out": (False, True), "referent": REFERENT, "act": ACT}
-FOLDER = MODELS / "request"
+FOLDER = Path(__file__).resolve().parents[2] / "models_rust_new" / "request"
 MAX_TOKENS = 64
 
 
