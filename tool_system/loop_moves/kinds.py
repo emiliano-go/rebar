@@ -12,7 +12,7 @@ from organ.graph.big_loop import Move
 ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
           "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
-    "change": ("business", "planner", "linked", "plan", "records", "input", "learn", "memory", "schedule"),
+    "change": ("input", "business", "planner", "linked", "plan", "records", "learn", "memory", "schedule"),
     "ask": ("business", "stock", "planner", "records", "input", "learn", "memory", "schedule", "figure", "documents"),
     "compute": ("math", "reason", "linked", "stock", "business", "memory", "records", "input"),
     "lookup": ("explain_early", "documents", "summarize", "definition", "research", "followup", "evidence", "claim",

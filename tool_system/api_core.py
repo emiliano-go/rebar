@@ -771,7 +771,7 @@ def _render_core(r):
         _out = _render_done(r, st)
         if _out is not None:
             return _out
-    raise ValueError("no wording for a %r result of %r" % (st, r.get("tool")))
+    raise ValueError("no wording for a %r result of %r with %s" % (st, r.get("tool"), ", ".join(sorted(r))))
 
 
 

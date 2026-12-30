@@ -56,3 +56,24 @@ def test_it_asks_instead_of_guessing():
 def test_yes_and_no():
     assert answer_to("yes!") is True and answer_to("no.") is False
     assert answer_to("yes and add milk") is None
+
+
+def test_a_known_addition_is_saved_at_once_and_a_bare_one_is_left_to_others():
+    store = Store()
+    assert act(store, request("create", item="bread"), SHOP, save=True).status == "done"
+    assert store.log == [("create", {"item": "bread"})]
+    spend = Tool("expenses", "Money spent.", {"item": "keyword", "amount": "money"}, ("create",))
+    got = act(store, Request("expenses", "create", {"item": "taxi"}, sure=0.99, text="x"), spend, save=True)
+    assert got.status == "unsure" and len(store.log) == 1
+
+
+def test_a_change_or_removal_still_waits_for_a_yes():
+    store = Store()
+    assert act(store, request("delete", item="eggs"), SHOP, save=True).status == "confirm" and not store.log
+
+
+def test_a_record_named_in_the_words_is_found_without_a_slot():
+    store = Store()
+    req = Request("shopping", "query", {}, sure=0.99, text="how many eggs do i need")
+    said = act(store, req, SHOP).text
+    assert "eggs" in said and "oat milk" not in said

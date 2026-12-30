@@ -71,7 +71,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
                        reason=reply.status, scores={"sure": round(request.sure, 2)})
         replies.append(reply.text)
         # not understood here: the other organs get the words before the user is asked again
-        statuses.append("missing" if request.ask and actions else reply.status)
+        statuses.append("missing" if actions and (request.ask or reply.status == "unsure") else reply.status)
         if reply.pending is not None:  # one change at a time waits for a yes
             _PENDING[key] = reply.pending
             break

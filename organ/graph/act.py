@@ -74,6 +74,12 @@ def _matching(records: list[dict[str, Any]], wanted: dict[str, Any]) -> list[dic
             if all(str(v).lower() in str(r.get(k, "")).lower() for k, v in wanted.items())]
 
 
+def _bare(fields: dict[str, Any], tool: Tool) -> bool:
+    """An expense with no amount, a fact with no value."""
+    kinds = {n: k for n, k in tool.fields.items() if k in ("money", "value")}
+    return bool(kinds) and not any(n in fields for n in kinds)
+
+
 def named_in(records: list[dict[str, Any]], tool: Tool, text: str) -> list[dict[str, Any]]:
     """The records whose own name is in the words, by word stems: "my dogs name" names "dog"."""
     name, said = main_field(tool), _words(text)
@@ -107,6 +113,8 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
     if request.action == "create":
         if name and name not in fields:
             return Reply(say("act.what", kind=tool.name), "ask")
+        if save and _bare(fields, tool):       # what the record is for was not read: not ours to save
+            return Reply(say("act.unsure", kind=tool.name), "unsure")
         if save and fields:
             ctl.do_create(tool.name, fields)
             return Reply(say("act.saved", kind=tool.name, what=_shown(fields, tool)), "done")
