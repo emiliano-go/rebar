@@ -44,3 +44,15 @@ def test_the_reference_step_and_the_check_run_inside_the_loop():
                 check=lambda o: B.Obs("done", "checked"))
     assert seen == ["delete the milk"] and res.text == "checked"
     assert res.state.log[0] == {"part": 0, "move": "prepare", "outcome": "changed"}
+
+
+def test_their_own_subject_can_be_searched():
+    assert not context.unnamed("how do bees make their honey")
+    assert context.unnamed("where does she live")
+
+
+def test_the_stores_own_words_and_dates_are_not_a_subject():
+    rows = [{"title": "dentist", "date": "2027-01-05"}]
+    ctl = SimpleNamespace(_read=lambda _n: rows, tools={"meetings": {"name": "meetings", "nouns": {"generic": ["appointment"]}}})
+    for text in ("when is my next appointment", "show my tomorrow"):
+        assert act.act(ctl, Request("meetings", "query", sure=1, text=text), MEETINGS).status == "done"

@@ -24,10 +24,8 @@ def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
     def run(part, state):
         if after_a_miss and not state.misses:      # only for what was tried and not answered
             return None
-        if name == "claim":
-            from .web import may_leave
-            if not (may_leave(part) and turn.ctl.web_allowed(part)):
-                return None
+        if name == "claim" and state.documents_failed:     # a document question stays with the documents
+            return None
         got = turn.ctl.loop_lane(name, part)
         if not got:
             return None

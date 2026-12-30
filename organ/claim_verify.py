@@ -1520,6 +1520,16 @@ def _disputed_abstain(supports, refutes) -> Dict[str, Any]:
     }
 
 
+def _may_search(ctl: Any, text: str) -> bool:
+    """The web move's door: allowed, names who it means, and not about their own things."""
+    from organ.graph import context, scope
+
+    allowed = getattr(ctl, "web_allowed", None)
+    if allowed is not None and not allowed(text):
+        return False
+    return not context.unnamed(text) and (not scope.own(text) or scope.asked_out(text))
+
+
 def _verify(ctl: Any, text: str, timeout: float = 6.0,
            search_fn: Optional[Callable[[str, float], Dict[str, Any]]] = None,
            fetch_fn: Optional[Callable[[str, float], str]] = None
@@ -1578,6 +1588,8 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
     # 2) Evidence: Wikipedia summary for the subject + web search pages.
     #    The declarative query is primary (the question form pollutes search
     #    results); the keyword-stripped variant is a cheap second query.
+    if not _may_search(ctl, text):
+        return None
     subject_title = _subject_title(hypothesis)
     wiki = _wikipedia_summary(subject_title, fetch_fn, timeout, search_fn)
     merged_pages: List[Dict[str, str]] = []

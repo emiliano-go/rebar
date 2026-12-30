@@ -47,7 +47,11 @@ def names(text: str) -> list[str]:
 
 def unnamed(text: str) -> bool:
     """Does it speak of a he or a she that nothing in it names?"""
-    return bool(_SOMEONE.search(text) or _THEIRS.search(text)) and not names(text)
+    found = _SOMEONE.search(text) or _THEIRS.search(text)
+    if not found or names(text):
+        return False
+    before = re.findall(r"[a-z']+", text[:found.start()].lower())
+    return all(word in _NOT_NAMES for word in before)
 
 
 def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:

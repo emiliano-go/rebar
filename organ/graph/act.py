@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 from core_py import voice_lines as voice
-from core_py.shared_words import possessive_tail
+from core_py.shared_words import _vocabulary, possessive_tail
+from organ.internal.timex import read_when
 from organ.graph.understand import Request, Tool
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
@@ -71,16 +73,16 @@ def _matching(records: list[dict[str, Any]], wanted: dict[str, Any]) -> list[dic
             if all(str(v).lower() in str(r.get(k, "")).lower() for k, v in wanted.items())]
 
 
-def _asked_about(records: list, request: Request, tool: Tool, wanted: dict) -> list:
+def _asked_about(records: list, request: Request, tool: Tool, wanted: dict, spec: dict | None = None) -> list:
     """Narrowed by the day read from the words; none when they ask about a thing no record mentions."""
     for name, day in request.when.items():
         if tool.fields.get(name) == "date":
             records = [r for r in records if str(r.get(name, ""))[:10] == day[:10]]
     if wanted:
         return records
-    known = {tool.name, tool.name.rstrip("s"), *tool.fields}
+    known = {tool.name, tool.name.rstrip("s"), *tool.fields, *_vocabulary(spec)}
     subject = possessive_tail(request.text)
-    if not subject or subject in known or subject in (tool.name, tool.name.rstrip("s")):
+    if not subject or subject in known or read_when(subject, datetime.now().astimezone()).day:
         return records
     return [r for r in records if subject.rstrip("s") in " ".join(map(str, r.values())).lower()]
 
@@ -101,7 +103,7 @@ def act(ctl: Any, request: Request, tool: Tool) -> Reply:
     wanted = {name: fields[name]} if name in fields else {}
     found = _matching(ctl._read(tool.name), wanted)
     if request.action in ("query", "total"):
-        found = _asked_about(found, request, tool, wanted)
+        found = _asked_about(found, request, tool, wanted, (getattr(ctl, "tools", None) or {}).get(tool.name))
     if request.action in ("query", "total"):
         if not found:        # a read that found nothing: another organ may have it
             return Reply(say("act.none", kind=tool.name), "missing")

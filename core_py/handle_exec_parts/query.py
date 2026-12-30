@@ -122,7 +122,9 @@ class QueryMixin:
                 # put a record in an answer, because naming the store is what
                 # leaves every row of it in place.
                 other = subject_word(_topic, _vocabulary(t) | {word})
-                word = None if not other or names_the_store(other, tool, t) else other
+                paired = other and re.search(r"\b%s\s+%s\b" % (re.escape(word), re.escape(other)),
+                                             _topic, re.I)
+                word = other if paired and not names_the_store(other, tool, t) else None
             if word and early is None and (word in _vocabulary(t)
                     or self._fuzzy_unique(word, _vocabulary(t))):
                 # a listing asks this store for its own contents, and a word the

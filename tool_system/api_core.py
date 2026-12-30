@@ -762,7 +762,7 @@ def _render_core(r):
         return _render_b23(r, st)
     if  st == "done" and r.get("tool") == "web":
         return _render_b24(r, st)
-    if  st == "done" and r.get("tool") in ("summarize", "clock", "explain", "cq_semantic", "research") and isinstance(r.get("value"), str) and r["value"].strip():
+    if  st == "done" and r.get("tool") in ("summarize", "clock", "explain", "cq_semantic", "research", "claim_verify") and isinstance(r.get("value"), str) and r["value"].strip():
         # a citation of the last answer already carries its own lead
         lead = None if isinstance(r.get("provenance"), str) \
             else _VALUE_LEADS.get(r["tool"])
@@ -771,7 +771,7 @@ def _render_core(r):
         _out = _render_done(r, st)
         if _out is not None:
             return _out
-    return json.dumps(r, ensure_ascii=False)
+    raise ValueError("no wording for a %r result of %r" % (st, r.get("tool")))
 
 
 
