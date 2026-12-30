@@ -1,6 +1,6 @@
-"""Serve memory turns over the graph when REBAR_GRAPH_MEMORY=1.
+"""Serve memory turns over the graph.
 
-Off by default. The readers load from the local model cache on first use; a missing model
+The readers load from the local model cache on first use; a missing model
 raises, it does not switch to another path.
 """
 from __future__ import annotations
@@ -31,10 +31,6 @@ MIN_MARGIN = 5.0
 _USERS: dict[str, MemoryTurn] = {}         # by person: the statements
 _WAITING: dict[str, Any] = {}              # by person and chat: the correction that waits for a yes
 CHIT_CHAT = "chit_chat"
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_MEMORY", "1").strip() != "0"
 
 
 def vetoed(text: str, classify: Any = gate_classify) -> bool:
@@ -110,16 +106,16 @@ def handle(text: str, root: str, user: str, trace: TurnTrace | None = None, fact
            ) -> dict[str, Any] | None:
     """The reply for a memory turn, or None when the message is not a memory turn."""
     trace = trace or NULL_TURN
-    if not enabled() or not text.strip():
+    if not text.strip():
         trace.decision("api_graph_memory", "gate", "skip",
-                       candidates=["handle", "skip"], reason="disabled or empty message")
+                       candidates=["handle", "skip"], reason="empty message")
         return None
     if vetoed(text):
         trace.decision("api_graph_memory", "gate", "skip", candidates=["handle", "skip"],
                        reason="memory gate vetoed a chit-chat statement")
         return None
     trace.decision("api_graph_memory", "gate", "handle", candidates=["handle", "skip"],
-                   reason="memory turn enabled and message is not vetoed")
+                   reason="message is not vetoed")
     with _LOCK:
         path = _path(root, user)
         turn = _turn_for(path)

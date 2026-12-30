@@ -9,8 +9,6 @@ from .base import Turn, said, status_of
 
 def moves(turn: Turn) -> dict[str, Move]:
     def linked(part, state):
-        if not api_graph_reason.enabled():
-            return None
         return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace, linked_only=True, talk=turn.talk), "Plan")
 
     def math(part, state):
@@ -25,11 +23,7 @@ def moves(turn: Turn) -> dict[str, Move]:
                            data={"trace": "Math: %s" % got.get("status"),
                                  "result": got})
             return None
-        if api_graph_math.enabled():
-            got = api_graph_math.handle(part, turn.talk)
-            if got is not None:
-                return said(got, "Math")
-        return None
+        return said(api_graph_math.handle(part, turn.talk), "Math")
 
     def reason(part, state):
         return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace, talk=turn.talk), "Math")

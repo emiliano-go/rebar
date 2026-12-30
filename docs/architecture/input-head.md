@@ -31,7 +31,6 @@ after you say yes. If more than one record matches, or a value cannot be read, i
 | Variable | Effect |
 |---|---|
 | `REBAR_INPUT_SHADOW=1` | read each message and log the result in the trace; change nothing |
-| `REBAR_INPUT_ACT=1` | let the input head answer record requests |
 | `REBAR_TOOL_REGISTRY` | path of the tool registry, required by both |
 
 The server refuses to start if a switch is on and the weights or registry are missing.

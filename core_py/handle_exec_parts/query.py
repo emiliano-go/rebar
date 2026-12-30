@@ -1,6 +1,7 @@
 """Query half of HandleExecMixin."""
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
-from core_py.voice_lines import which_question  # noqa: E402
+from core_py import attest
+from core_py.voice_lines import say, which_question  # noqa: E402
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
 
@@ -342,9 +343,8 @@ class QueryMixin:
                     return {
                         "status": "abstain", "reason": "no_field",
                         "tool": tool, "count": len(cands),
-                        "detail": "nothing here is kept by %s. I can group by "
-                                  "%s." % (plan["field"],
-                                           ", ".join(can) or "nothing"),
+                        "detail": say(None, "refusal.not_kept_by", field=attest.read("table", plan["field"]),
+                                      fields=attest.read("table", ", ".join(can)) or "nothing"),
                     }
             if plan["kind"] == "unsupported":
                 if plan["reason"] == "comparison" and money_f:

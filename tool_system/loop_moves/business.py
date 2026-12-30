@@ -11,8 +11,6 @@ from .base import Turn, said
 
 def moves(turn: Turn) -> dict[str, Move]:
     def business(part, state):
-        if not api_graph_business.enabled():
-            return None
         return said(api_graph_business.handle(part, turn.talk, turn.ctl, turn.before(part)), "Business")
 
     def figure(part, state):

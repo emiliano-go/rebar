@@ -885,8 +885,6 @@ class DispatchRoutes:
         # that needs the repo pipeline (file intake, MCP shortlist, compaction
         # checkpoints, respawns) keeps the repo path; everything else takes the
         # class path, which is the only one that carries `session_id`.
-        # Memory over the graph (REBAR_GRAPH_MEMORY=1, off by default). It owns
-        # only a plain user message without images; everything else is unchanged.
         from api_text import extract_user_images
         from organ.graph.trace import TraceLog
         # Route trace (graph=trace, off by default): one turn per chat request.

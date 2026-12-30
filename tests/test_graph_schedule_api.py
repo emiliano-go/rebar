@@ -39,16 +39,10 @@ class FakeCtl:
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch):
-    monkeypatch.setenv("REBAR_GRAPH_SCHEDULE", "1")
     monkeypatch.setenv("REBAR_TZ", "Europe/Madrid")
     api._USERS.clear()
     yield
     api._USERS.clear()
-
-
-def test_off_by_default(monkeypatch):
-    monkeypatch.setenv("REBAR_GRAPH_SCHEDULE", "0")
-    assert api.handle("schedule a meeting tomorrow at 3pm", FakeCtl(), "u1", False) is None
 
 
 def test_unrelated_text_is_not_owned():

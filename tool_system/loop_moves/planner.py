@@ -37,7 +37,7 @@ def moves(turn: Turn) -> dict[str, Move]:
         if blocked:             # with tools at hand a secret could leave the machine
             return said({**blocked, "status": "declined"}, "Planner", "content")
         sent = turn.messages(part) if turn.plain else turn.original        # a tool's result comes back as it is
-        reply = api_graph_planner.handle({**turn.req, "messages": sent}, turn.trace, always=True)
+        reply = api_graph_planner.handle({**turn.req, "messages": sent}, turn.trace)
         return said(_allowed(turn, reply), "Planner", "content")
 
     return {"planner": Move("planner", planner, writes=lambda p: bool(turn.req.get("tools")), whole=True)}

@@ -1,12 +1,11 @@
 """The input head, the math organ and the reasoner together on the chat path.
 
-REBAR_GRAPH_REASON=0 turns it off. It answers only a finished result: anything it cannot work
+It answers only a finished result: anything it cannot work
 out is left to the parts after it. It reads records and saved facts and never changes them.
 """
 from __future__ import annotations
 
 import datetime
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -16,10 +15,6 @@ from organ.graph import plan, reason_route
 _HEAD: list = []
 # only a message that asks something or states a figure is worth the head's third of a second
 _ASKS = re.compile(r"\d|\?|^\s*(?:who|which|how|what|when|did|is|am|are|was)\b", re.IGNORECASE)
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_REASON", "1").strip() != "0"
 
 
 def head() -> reason_route.Head:
@@ -35,8 +30,6 @@ def _statements(root: str, user: str) -> list:
     """The facts in force, the same ones the memory turn reasons over."""
     import api_graph_memory
 
-    if not api_graph_memory.enabled():
-        return []
     path = Path(api_graph_memory._path(root, user))
     return api_graph_memory._turn_for(path).memory.list_all()
 
@@ -60,7 +53,7 @@ def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
     """`linked_only`: just a request whose later steps use an earlier result."""
     from api_pending import is_answer
 
-    if not enabled() or is_answer(text) or not _ASKS.search(text):
+    if is_answer(text) or not _ASKS.search(text):
         return None
     if linked_only and not any(n.needs is not None for n in plan.build(text)):
         return None

@@ -2597,6 +2597,21 @@
   "table.and": [
    "and"
   ],
+  "refusal.not_kept_by": [
+   "nothing here is kept by {field}. I can group by {fields}."
+  ],
+  "refusal.is_the_amount": [
+   "{field} is the number I add up, so I cannot also group by it."
+  ],
+  "refusal.one_total": [
+   "I can total one thing at a time. Ask for each side on its own and I will keep them apart."
+  ],
+  "refusal.not_in_records": [
+   "nothing in your records mentions that"
+  ],
+  "refusal.own_records": [
+   "asks about your own records, so it is not answered from the web"
+  ],
   "loop.unused": [
      "I couldn't take {value} into account, so I left everything as it was.",
      "Nothing I can do here uses {value}, so I changed nothing."

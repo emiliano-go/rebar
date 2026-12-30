@@ -161,14 +161,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_GPU_MEM_BYTES` | `-` | `organ/window_profiles.py` | GPU memory the window auto-choice may assume, in bytes, for hosts where this module cannot ask the driver (it is stdlib-only by design). |
 | `REBAR_GRAMMAR_SEGMENTED` | `-` | `organ/grammar.py` | 1 wraps the grammar in SegmentedFsm (free derivation then constrained tail); kept for the older full-grammar path; tail mode wins when both are set. |
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/bfcl_run.py` | Grammar template file the constrained decoder uses. |
-| `REBAR_GRAPH_ASSISTANT` | `1` | `tool_system/api_graph_assistant.py` | undescribed |
-| `REBAR_GRAPH_BUSINESS` | `1` | `tool_system/api_graph_business.py` | undescribed |
-| `REBAR_GRAPH_MATH` | `1` | `tool_system/api_graph_math.py` | undescribed |
-| `REBAR_GRAPH_MEMORY` | `1` | `tool_system/api_graph_memory.py` | undescribed |
-| `REBAR_GRAPH_PLANNER` | `0` | `tool_system/api_graph_planner.py` | undescribed |
-| `REBAR_GRAPH_REASON` | `1` | `tool_system/api_graph_reason.py` | undescribed |
-| `REBAR_GRAPH_REASONER` | `1` | `tool_system/api_graph_reasoner.py` | undescribed |
-| `REBAR_GRAPH_SCHEDULE` | `1` | `tool_system/api_graph_schedule.py` | undescribed |
 | `REBAR_GRAPH_TRACE_CALLS` | `-` | `core_py/__init__.py` | undescribed |
 | `REBAR_GRAPH_TRACE_DIR` | `-` | `tool_system/api_dispatch.py` | undescribed |
 | `REBAR_HOME` | `-` | `rebar_mcp_server/code_nav.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
@@ -189,7 +181,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_IMPRINT_MAX_SEEN` | `-` | `core_py/harness_caps.py` | Dedupe keys the imprint store remembers so a claim is not written twice; default 2000. |
 | `REBAR_IMPRINT_RETENTION_DAYS` | `-` | `core_py/harness_caps.py` | How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days. |
 | `REBAR_IMPRINT_STORE` | `-` | `core_py/memory_imprint.py` | Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/. |
-| `REBAR_INPUT_ACT` | `0` | `tool_system/api_input_act.py` | undescribed |
 | `REBAR_INPUT_SHADOW` | `0` | `tool_system/api_input_shadow.py` | undescribed |
 | `REBAR_JOIN_POLICY` | `-` | `tool_system/server_mode.py` | Server-wide join restriction in server mode: `open`, `invite` (default) or `closed`; local mode keeps each organisation's own join_mode. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |

@@ -1,5 +1,6 @@
 """Definition half of HandleExecMixin."""
 from core_py.loud import fell_back as _fell_back
+from core_py.voice_lines import say
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -160,9 +161,8 @@ class DefinitionMixin:
             # "my average expense" to this lane, and the subject alone is not
             # a licence to search for it.
             return {"status": "abstain", "reason": "no_record",
-                    "detail": "nothing in your records mentions that",
-                    "note": ("asks about your own records, so it is not "
-                             "answered from the web")}
+                    "detail": say(None, "refusal.not_in_records"),
+                    "note": say(None, "refusal.own_records")}
         autoweb = bool(getattr(self, "_auto_web", False))
         if self._surface("web").get("level") != "external":
             return None

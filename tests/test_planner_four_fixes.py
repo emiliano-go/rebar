@@ -92,7 +92,6 @@ def test_missing_required_argument_is_reported_not_guessed():
 
 # fix 2: several calls per reply, and the multi-turn path still works
 def test_request_asking_for_two_things_returns_two_calls(monkeypatch):
-    monkeypatch.setenv("REBAR_GRAPH_PLANNER", "1")
     monkeypatch.setattr(api_graph_planner, "_MODEL", [FakeModel()])
     got = api_graph_planner.handle(req_for([{"role": "user", "content":
         "what is the weather in Oslo and set timer for 5 minutes"}]), NULL_TURN)
@@ -102,7 +101,6 @@ def test_request_asking_for_two_things_returns_two_calls(monkeypatch):
 
 
 def test_calls_are_not_repeated_in_a_batch(monkeypatch):
-    monkeypatch.setenv("REBAR_GRAPH_PLANNER", "1")
     monkeypatch.setattr(api_graph_planner, "_MODEL", [FakeModel()])
     got = api_graph_planner.handle(req_for([{"role": "user", "content":
         "weather in Oslo"}]), NULL_TURN)
@@ -110,7 +108,6 @@ def test_calls_are_not_repeated_in_a_batch(monkeypatch):
 
 
 def test_multi_turn_resumes_after_all_results_come_back(monkeypatch):
-    monkeypatch.setenv("REBAR_GRAPH_PLANNER", "1")
     monkeypatch.setattr(api_graph_planner, "_MODEL", [FakeModel()])
     messages = [
         {"role": "user", "content": "weather in Oslo and set timer for 5 minutes"},

@@ -1,4 +1,4 @@
-"""Questions about the assistant, answered before the record gates (REBAR_GRAPH_ASSISTANT=0 turns it off)."""
+"""Questions about the assistant, answered before the record gates."""
 from __future__ import annotations
 
 import os
@@ -8,10 +8,6 @@ from api_text import extract_user_text
 from core_py import voice_lines
 from organ.graph import assistant_turn
 from organ.graph.trace import NULL_TURN
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_ASSISTANT", "1").strip() != "0"
 
 
 def handle(messages: list[dict[str, Any]], trace: Any = None, kind: str = "") -> dict[str, str] | None:

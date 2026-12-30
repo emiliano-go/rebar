@@ -270,14 +270,12 @@ def test_trace_view_reports_unknown_turn(tmp_path, capsys):
     assert "no records" in capsys.readouterr().err
 
 
-def test_serving_gates_record_skips_when_off(tmp_path, monkeypatch):
+def test_serving_gates_record_skips_an_empty_message(tmp_path, monkeypatch):
     from tool_system import api_graph_memory, api_graph_schedule
 
-    monkeypatch.setenv("REBAR_GRAPH_MEMORY", "0")
-    monkeypatch.setenv("REBAR_GRAPH_SCHEDULE", "0")
     turn = TraceLog(tmp_path).turn("gates")
-    assert api_graph_memory.handle("my dog is Biscuit", str(tmp_path), "u", trace=turn) is None
-    assert api_graph_schedule.handle("remind me at 5", None, "u", False, trace=turn) is None
+    assert api_graph_memory.handle(" ", str(tmp_path), "u", trace=turn) is None
+    assert api_graph_schedule.handle(" ", None, "u", False, trace=turn) is None
     turn.close("fallthrough_class")
     gates = [r for r in _lines(tmp_path) if r.get("what") in (None, "gate")
              and r["type"] == "decision"]

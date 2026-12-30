@@ -22,7 +22,6 @@ def test_the_call_carries_argument_values(monkeypatch):
     def run_turn(model, state, request, tools, execute, **kw):
         execute("area", {"base": 10})
 
-    monkeypatch.setenv("REBAR_GRAPH_PLANNER", "1")
     monkeypatch.setattr(api_graph_planner, "_model", lambda: None)
     monkeypatch.setattr("organ.graph.loop_planner.run_turn", run_turn)
     got = api_graph_planner.handle({"tools": [TOOL], "messages": [

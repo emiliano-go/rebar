@@ -40,7 +40,7 @@ def test_looks_reading_loop_loads_no_torch():
 
 
 def test_next_step_serving_api_loads_no_torch():
-    # loop_planner (not ported here) still imports torch when REBAR_GRAPH_PLANNER=1
+    # loop_planner (not ported here) still imports torch
     _fresh("from organ.internal import next_step\n"
            "assert next_step.Ranker and next_step.load\n")
 

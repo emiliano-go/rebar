@@ -505,14 +505,11 @@ def warm_models() -> None:
     that cannot load stops the start."""
     if os.environ.get("REBAR_WARM", "1") == "0":
         return
-    import api_graph_assistant
     import api_graph_reason
     from organ.graph import assistant_turn
 
-    if api_graph_assistant.enabled():
-        assistant_turn.classify("warm")
-    if api_graph_reason.enabled():
-        api_graph_reason.head()
+    assistant_turn.classify("warm")
+    api_graph_reason.head()
     _api.ctl().warm_models()
 
 
@@ -532,15 +529,12 @@ def main():
     if problem:
         sys.stderr.write("rebar-api: %s\n" % problem)
         raise SystemExit(2)
-    import api_graph_assistant
     from organ.graph.assistant_turn import FOLDER as intent_model
-    if api_graph_assistant.enabled() and not (intent_model / "model.safetensors").is_file():
-        sys.stderr.write("rebar-api: missing %s (export it: python -m scripts.export_assistant_intent_rust, "
-                         "or set REBAR_GRAPH_ASSISTANT=0)\n" % intent_model)
+    if not (intent_model / "model.safetensors").is_file():
+        sys.stderr.write("rebar-api: missing %s (export it: python -m scripts.export_assistant_intent_rust,)\n" % intent_model)
         raise SystemExit(2)
     import api_input_shadow
-    import api_input_act
-    if (api_input_shadow.enabled() or api_input_act.enabled()) and api_input_shadow.missing():
+    if api_input_shadow.missing():
         sys.stderr.write("rebar-api: %s\n" % api_input_shadow.missing())
         raise SystemExit(2)
     absent = missing_models()

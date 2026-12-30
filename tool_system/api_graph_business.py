@@ -1,9 +1,7 @@
-"""Business questions and multi-row actions on the chat path. REBAR_GRAPH_BUSINESS=0 turns
-it off."""
+"""Business questions and multi-row actions on the chat path."""
 from __future__ import annotations
 
 import datetime
-import os
 import re
 
 import conversation_state
@@ -13,10 +11,6 @@ business = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.inter
 
 _WAITING: dict[str, business.Plan] = {}  # person and chat -> the change that asked for a yes
 _NO = re.compile(r"\s*(?:nope|cancel|stop|don't)[.!]?\s*$", re.IGNORECASE)
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_BUSINESS", "1").strip() != "0"
 
 
 def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:

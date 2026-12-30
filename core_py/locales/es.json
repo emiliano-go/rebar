@@ -2402,6 +2402,21 @@
   "table.and": [
    "y"
   ],
+  "refusal.not_kept_by": [
+   "aquí no se guarda nada por {field}. Puedo agrupar por {fields}."
+  ],
+  "refusal.is_the_amount": [
+   "{field} es el número que sumo, así que no puedo agrupar también por él."
+  ],
+  "refusal.one_total": [
+   "Puedo sumar una cosa a la vez. Pregunta por cada lado por separado y los mantendré aparte."
+  ],
+  "refusal.not_in_records": [
+   "nada en tus registros menciona eso"
+  ],
+  "refusal.own_records": [
+   "pregunta por tus propios registros, así que no se responde desde la web"
+  ],
   "loop.unused": [
      "No he podido tener en cuenta {value}, así que lo he dejado todo como estaba.",
      "Nada de lo que puedo hacer aquí usa {value}, así que no he cambiado nada."

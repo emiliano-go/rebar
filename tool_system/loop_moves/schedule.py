@@ -10,8 +10,6 @@ from .base import Turn, said
 
 def moves(turn: Turn) -> dict[str, Move]:
     def schedule(part, state):
-        if not api_graph_schedule.enabled():
-            return None
         if not re.search(
                 r"\b(?:remind|reminder|reminders|schedule|scheduled|"
                 r"scheduling|calendar|meeting|meetings|appointment|"

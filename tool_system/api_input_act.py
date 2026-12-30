@@ -1,11 +1,10 @@
-"""Let the input head answer record requests (REBAR_INPUT_ACT=1, off until it passes its exam).
+"""Record requests, read by the input head.
 
 Messages it reads as unrelated to the records go on to the rest of the pipeline untouched.
 """
 from __future__ import annotations
 
 import functools
-import os
 import re
 from typing import Any
 
@@ -22,10 +21,6 @@ ACTIONS = {"change": understand.CHANGES, "ask": ("query", "total"), "compute": (
 
 
 _THEIRS = re.compile(r"\b(?:his|her|their|its)\s+|^and\s+(?=how|when|where|what)", re.I)
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_INPUT_ACT", "0").strip() == "1"
 
 
 @functools.lru_cache(maxsize=512)

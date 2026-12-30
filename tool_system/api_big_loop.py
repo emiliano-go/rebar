@@ -245,6 +245,9 @@ def _kind_of(turn: Turn) -> Callable[[str], list[tuple[str, float]]] | None:
 def _check(ctl: Any, obs: Any) -> Any:
     """Before a result is judged: read it off the store again, cite it, and let a refusal pass on."""
     raw = obs.data.get("result")
+    if isinstance(raw, dict) and raw.get("reason") == "access_denied":     # no other organ is asked instead
+        from core_py.rebar_access import AccessDenied
+        raise AccessDenied(raw.get("tool"), raw.get("action"), raw.get("note") or "")
     if isinstance(raw, dict) and "text" not in raw and "parts" not in raw:     # already worded: not the engine's
         verified = ctl._with_evidence(ctl._verify(raw))
         if verified != raw:

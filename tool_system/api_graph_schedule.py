@@ -1,6 +1,6 @@
-"""Serve meetings, reminders and schedule questions over the graph when REBAR_GRAPH_SCHEDULE=1.
+"""Serve meetings, reminders and schedule questions over the graph.
 
-Off by default. Writes go through the owner's existing paths, never a raw archive save:
+Writes go through the owner's existing paths, never a raw archive save:
 a meeting is one `do_create` on the meetings record tool (its policy, journal and undo), and
 a reminder is the engine's own standing-job request followed by its own confirm. Reads use
 the controller's visible-rows load. Times use REBAR_TZ (an IANA name) or the host's zone.
@@ -24,10 +24,6 @@ sched = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal
 _LOCK = threading.Lock()
 _USERS: dict[str, ScheduleTurn] = {}       # by person and chat
 QUESTION_TOOL = "ask_user_question"
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_SCHEDULE", "1").strip() != "0"
 
 
 def _zone() -> tzinfo:
@@ -185,7 +181,7 @@ def handle(text: str, ctl: Any, user: str, offers: bool,
     declares the question tool and the reply asks something), in the chat wire shape.
     """
     trace = trace or NULL_TURN
-    if not enabled() or not text.strip():
+    if not text.strip():
         trace.decision("api_graph_schedule", "gate", "skip", candidates=["handle", "skip"],
                        reason="disabled or empty message")
         return None

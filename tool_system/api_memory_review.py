@@ -16,7 +16,7 @@ review = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.interna
 
 
 def enabled() -> bool:
-    return memory.enabled() and os.environ.get("REBAR_MEMORY_REVIEW", "1").strip() != "0"
+    return os.environ.get("REBAR_MEMORY_REVIEW", "1").strip() != "0"
 
 
 def review_user(root: str, user: str) -> int:

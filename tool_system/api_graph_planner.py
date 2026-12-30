@@ -1,6 +1,6 @@
 """The graph planner for requests that bring tools: every call the request needs, per reply.
 
-REBAR_GRAPH_PLANNER=1 turns it on. It keeps nothing: the calls already made are read back from
+It keeps nothing: the calls already made are read back from
 the messages. When it has nothing (more) to call, the request goes on to the engine.
 """
 from __future__ import annotations
@@ -14,10 +14,6 @@ from api_text import extract_user_text
 from organ.graph.tool_schema import standard
 
 _MODEL: list = []
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_PLANNER", "0").strip() == "1"
 
 
 def _model():
@@ -56,7 +52,7 @@ def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, A
     tools = [t.get("function") or {} for t in req.get("tools") or [] if isinstance(t, dict)]
     tools = [t for t in tools if t.get("name")]
     tools = [t | {"parameters": standard(t.get("parameters") or {})} for t in tools]
-    if not (enabled() or always) or not tools or not messages or messages[-1].get("role") not in ("user", "tool"):
+    if not tools or not messages or messages[-1].get("role") not in ("user", "tool"):
         return None
     from organ.graph.loop_planner import run_turn
     observe = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'observe')

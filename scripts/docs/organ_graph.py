@@ -16,7 +16,7 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MCP = pathlib.Path(os.environ.get("REBAR_MCP_HOME", "/data/agent-work/wt-voice-mcp"))
 BASES = (ROOT, ROOT / "tool_system", MCP)
-# switched off in the public configuration (REBAR_GRAPH_PLANNER, REBAR_INPUT_ACT, REBAR_INPUT_SHADOW)
+# drawn as off: the planner needs tools in the request, the shadow run needs REBAR_INPUT_SHADOW
 OFF = {"organ/graph/loop_planner", "organ/internal/next_step", "organ/internal/observe",
        "organ/graph/act", "organ/graph/understand"}
 # (head or organ, what it does, pattern over the module path); first match wins

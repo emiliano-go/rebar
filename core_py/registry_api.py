@@ -27,6 +27,7 @@ from core_py.code_turn import CodeTurnMixin
 from core_py.conversation_turn import ConversationTurnMixin
 from core_py.shared import BASE_DATE, BUILTIN_SPECS
 from core_py.shared import validate_tool
+from core_py.voice_lines import say
 from core_py import shared as _shared
 from core_py.hooks import TurnContext
 
@@ -594,10 +595,10 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return got
         from core_py.handle_core import _store_could_hold
 
-        note = "asks about your own records, so it is not answered from the web"
+        note = say(None, "refusal.own_records")
         if _store_could_hold(text, self.tools):
             return {**got, "note": got.get("note") or note}
-        return {"status": "abstain", "reason": "no_record", "detail": "nothing in your records mentions that",
+        return {"status": "abstain", "reason": "no_record", "detail": say(None, "refusal.not_in_records"),
                 "note": note}
 
     def loop_lane(self, name, text):
@@ -771,7 +772,6 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                     return {"status": "abstain", "reason": "no_tool",
                             "detail": "no web answer for: %s" % ask}
             elif offer == "mistake":
-                from core_py.voice_lines import say
                 return {"status": "smalltalk",
                         "reply": say(None, "gate.rephrase")}
             return None

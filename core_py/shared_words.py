@@ -180,20 +180,18 @@ def aggregate_plan(text, spec):
     money_f = next((f for f, ty in fields.items() if ty == "money"), None)
     if COMPARE_Q.search(low):
         return {"kind": "unsupported", "reason": "comparison",
-                "note": ("I can total one thing at a time. Ask for each side "
-                         "on its own and I will keep them apart.")}
+                "note": say(None, "refusal.one_total")}
     grouped = GROUP_Q.search(low)
     if grouped:
         field = field_named(spec, grouped.group(1))
         if not field:
             can = sorted(f for f, ty in fields.items() if ty != "money")
             return {"kind": "unsupported", "reason": "no_field",
-                    "note": ("nothing here is kept by %s. I can group by %s."
-                             % (grouped.group(1), ", ".join(can) or "nothing"))}
+                    "note": say(None, "refusal.not_kept_by", field=attest.read("asked", grouped.group(1)),
+                                fields=attest.read("table", ", ".join(can)) or "nothing")}
         if field == money_f:
             return {"kind": "unsupported", "reason": "no_field",
-                    "note": ("%s is the number I add up, so I cannot also "
-                             "group by it." % field)}
+                    "note": say(None, "refusal.is_the_amount", field=attest.read("table", field))}
         show = "sum"
         if AVG_Q.search(low) and money_f:
             show = "average"

@@ -1,11 +1,10 @@
-"""The reasoner's heads for graph memory. REBAR_GRAPH_REASONER=0 turns it off.
+"""The reasoner's heads for graph memory.
 
 One set of heads serves every user. A missing export raises.
 """
 from __future__ import annotations
 
 import datetime
-import os
 
 from model import reader_heads
 from organ.graph.memory_turn import Reasoning
@@ -32,8 +31,6 @@ def _facts(statements):
     return out
 
 
-def reasoning() -> Reasoning | None:
-    if os.environ.get("REBAR_GRAPH_REASONER", "1").strip() == "0":
-        return None
+def reasoning() -> Reasoning:
     return Reasoning(plan=lambda q: _heads().plan(q), facts=_facts,
                      today=lambda: datetime.datetime.now().astimezone().date())
