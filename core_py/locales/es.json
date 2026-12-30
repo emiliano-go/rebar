@@ -1518,6 +1518,30 @@
   "summary.lead": [
    "Estos son los puntos principales, tomados directamente del texto."
   ],
+  "engine.connect_which_file": [
+   "¿qué archivo? Diga: conecte la base de datos <ruta-al-archivo-sqlite>"
+  ],
+  "engine.no_database_connected": [
+   "no hay ninguna base de datos conectada. Diga: conecte la base de datos <ruta-al-archivo-sqlite>"
+  ],
+  "engine.nothing_to_export_yet": [
+   "todavía no hay nada que exportar: pida primero una lista y después el archivo"
+  ],
+  "engine.say_yes_or_no_goal": [
+   "Diga sí para aplicar la meta, o no para dejarla."
+  ],
+  "engine.no_standing_jobs": [
+   "no hay trabajos programados que cancelar"
+  ],
+  "engine.no_job_named": [
+   "no hay ningún trabajo {job} - diga 'list my jobs'"
+  ],
+  "engine.job_limit_reached": [
+   "se alcanzó el límite de trabajos ({max}) - cancele uno primero"
+  ],
+  "engine.confirm_cancel_job": [
+   "¿cancelar {ids} ({jobs})? Responda confirm."
+  ],
   "table.count": [
    "Cantidad"
   ],

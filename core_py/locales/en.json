@@ -1703,6 +1703,30 @@
    "This is the short version, using lines from the text itself.",
    "Here is a summary drawn from the text."
   ],
+  "engine.connect_which_file": [
+   "connect which file? Say: connect database <path-to-sqlite-file>"
+  ],
+  "engine.no_database_connected": [
+   "no database is connected. Say: connect database <path-to-sqlite-file>"
+  ],
+  "engine.nothing_to_export_yet": [
+   "nothing to export yet: ask for a list first, then ask for the file"
+  ],
+  "engine.say_yes_or_no_goal": [
+   "Say yes to apply the goal, or no to leave it."
+  ],
+  "engine.no_standing_jobs": [
+   "no standing jobs to cancel"
+  ],
+  "engine.no_job_named": [
+   "no job {job} - say 'list my jobs'"
+  ],
+  "engine.job_limit_reached": [
+   "job limit reached ({max}) - cancel one first"
+  ],
+  "engine.confirm_cancel_job": [
+   "cancel {ids} ({jobs})? Reply confirm."
+  ],
   "table.count": [
    "Count"
   ],
