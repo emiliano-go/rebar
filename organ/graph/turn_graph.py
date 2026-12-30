@@ -16,7 +16,7 @@ from organ.graph.errors import GraphError
 from organ.internal.ledger import json_value
 from organ.graph.store import EvidenceStore
 
-KINDS = ("request", "evidence", "value", "miss", "change", "reply")
+KINDS = ("request", "call", "evidence", "value", "miss", "change", "reply")
 SUPPORTS = ("evidence", "value", "change")      # what can fulfil a request
 MARKS = ("fulfilled", "waiting", "impossible")
 

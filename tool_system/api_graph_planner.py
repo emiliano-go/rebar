@@ -62,8 +62,11 @@ def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, A
         return None
     # a new request goes to the trained call head; turns that follow tool results stay with the loop
     if os.environ.get("REBAR_CALL_HEAD", "1") == "1" and messages[-1].get("role") == "user":
-        from organ.graph import call_head
-        chosen = call_head.calls(state.requests[-1], tools)
+        from organ.graph import call_head, chat_graph
+        origins: dict[str, str] = {}
+        chosen = call_head.calls(state.requests[-1], tools, chat_graph.build(messages, lambda m: extract_user_text([m]) or ""), origins)
+        if origins:
+            trace.decision("call_head", "past graph", ",".join("%s<-%s" % x for x in sorted(origins.items())), reason="left out of the message")
         trace.decision("call_head", "calls", ",".join(n for n, _ in chosen) or "none",
                        candidates=[t["name"] for t in tools], reason="call head")
         if not chosen:
