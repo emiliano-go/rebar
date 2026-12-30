@@ -530,6 +530,7 @@ impl T5Gen {
         x.broadcast_mul(&sc)?.broadcast_add(&sh)
     }
 
+    /// The score of every token to come next.
     fn decode_step(
         &self,
         token: u32,
@@ -538,7 +539,7 @@ impl T5Gen {
         cross_v: &[Tensor],
         slots: &[LoopSlot],
         conds: &[Vec<f32>],
-    ) -> Result<u32> {
+    ) -> Result<Vec<f32>> {
         let first = past_self.is_empty();
         let past_len = if first {
             0
@@ -616,14 +617,7 @@ impl T5Gen {
             x.to_dtype(DType::F16)?.matmul(&self.lm_head)?.to_dtype(DType::F32)?
         };
         let row = logits.i(0)?;
-        let vals = row.to_vec1::<f32>()?;
-        let mut best = 0usize;
-        for (i, &v) in vals.iter().enumerate() {
-            if v > vals[best] {
-                best = i;
-            }
-        }
-        Ok(best as u32)
+        row.to_vec1::<f32>()
     }
 
     pub fn encode_trace(&self, input_ids: &[u32]) -> Result<Vec<Vec<f32>>> {
@@ -699,6 +693,28 @@ impl T5Gen {
     }
 
     pub fn generate(&self, input_ids: &[u32], loops: usize) -> Result<Vec<u32>> {
+        self.run(input_ids, loops, likeliest)
+    }
+
+    /// New wording: drawn, not the likeliest, so the same request is worded anew. No banned token can
+    /// come out, and a slot only when the request holds it, once.
+    pub fn draw(&self, input_ids: &[u32], loops: usize, how: &Draw, banned: &[bool]) -> Result<Vec<u32>> {
+        let mut rng = Rng(how.seed);
+        let mut left: Vec<u32> = input_ids.iter().copied().filter(|&t| is_slot(t)).collect();
+        self.run(input_ids, loops, |mut scores| {
+            for (i, v) in scores.iter_mut().enumerate() {
+                let t = i as u32;
+                if banned.get(i).copied().unwrap_or(true) && !(is_slot(t) && left.contains(&t)) {
+                    *v = f32::NEG_INFINITY;
+                }
+            }
+            let t = pick(&scores, how, &mut rng);
+            left.retain(|&x| x != t);
+            t
+        })
+    }
+
+    fn run(&self, input_ids: &[u32], loops: usize, mut choose: impl FnMut(Vec<f32>) -> u32) -> Result<Vec<u32>> {
         let enc_out = self.encode(input_ids)?;
         let (ck, cv) = self.cross_cache(&enc_out)?;
         let k = if self.loop_cfg.is_looped() {
@@ -712,12 +728,89 @@ impl T5Gen {
         let mut past: Vec<(Tensor, Tensor)> = Vec::new();
         let mut token: u32 = 0; // decoder_start_token_id = pad = 0
         for _ in 0..self.max_target {
-            token = self.decode_step(token, &mut past, &ck, &cv, &slots, &conds)?;
+            token = choose(self.decode_step(token, &mut past, &ck, &cv, &slots, &conds)?);
             if token == self.eos_id as u32 {
                 break;
             }
             out.push(token);
         }
         Ok(out)
+    }
+}
+
+/// How freely new wording is drawn.
+pub struct Draw {
+    pub temperature: f32,
+    pub top_p: f32,
+    pub seed: u64,
+}
+
+/// `<extra_id_0>` is 32099, `<extra_id_99>` is 32000.
+pub fn is_slot(token: u32) -> bool {
+    (32000..32100).contains(&token)
+}
+
+fn likeliest(scores: Vec<f32>) -> u32 {
+    let mut best = 0usize;
+    for (i, &v) in scores.iter().enumerate() {
+        if v > scores[best] {
+            best = i;
+        }
+    }
+    best as u32
+}
+
+/// SplitMix64: small, and the same everywhere for one seed.
+struct Rng(u64);
+
+impl Rng {
+    fn unit(&mut self) -> f32 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
+    }
+}
+
+/// One of the likeliest tokens that together hold `top_p` of the chance.
+fn pick(scores: &[f32], how: &Draw, rng: &mut Rng) -> u32 {
+    if how.temperature <= 0.0 {
+        return likeliest(scores.to_vec());
+    }
+    let mut order: Vec<usize> = (0..scores.len()).filter(|&i| scores[i].is_finite()).collect();
+    order.sort_unstable_by(|&a, &b| scores[b].total_cmp(&scores[a]));
+    order.truncate(200);
+    let top = scores[order[0]];
+    let mut chance: Vec<f32> = order.iter().map(|&i| ((scores[i] - top) / how.temperature).exp()).collect();
+    let all: f32 = chance.iter().sum();
+    let (mut held, mut n) = (0.0, 0);
+    while n < chance.len() && held < how.top_p * all {
+        held += chance[n];
+        n += 1;
+    }
+    chance.truncate(n.max(1));
+    let mut at = rng.unit() * chance.iter().sum::<f32>();
+    for (c, &i) in chance.iter().zip(&order) {
+        at -= c;
+        if at < 0.0 {
+            return i as u32;
+        }
+    }
+    order[chance.len() - 1] as u32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn draws_differ_by_seed_and_never_leave_the_likeliest() {
+        let scores = [1.0, 5.0, 4.8, f32::NEG_INFINITY, 4.9];
+        let how = |seed| Draw { temperature: 0.9, top_p: 0.9, seed };
+        let got: Vec<u32> = (0..200).map(|s| pick(&scores, &how(s), &mut Rng(s))).collect();
+        assert!(got.iter().all(|t| [1, 2, 4].contains(t)));
+        assert!([1, 2, 4].iter().all(|t| got.contains(t)));
+        assert_eq!(pick(&scores, &Draw { temperature: 0.0, top_p: 1.0, seed: 1 }, &mut Rng(1)), 1);
     }
 }

@@ -6,7 +6,7 @@
 
 use rebar_web::bert::BertQa;
 use rebar_web::spm::T5Tokenizer;
-use rebar_web::t5::T5Gen;
+use rebar_web::t5::{Draw, T5Gen};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::time::Instant;
@@ -99,6 +99,15 @@ fn main() {
                 std::process::exit(4);
             }
             (_, Err(e)) => {
+                eprintln!("web_serve: tokenizer load failed: {e}");
+                std::process::exit(5);
+            }
+        }
+    }
+    if tok.is_none() && !args.t5_tokenizer.is_empty() {     // the generative head on its own
+        match T5Tokenizer::from_json(&args.t5_tokenizer) {
+            Ok(t) => tok = Some(t),
+            Err(e) => {
                 eprintln!("web_serve: tokenizer load failed: {e}");
                 std::process::exit(5);
             }
@@ -213,13 +222,36 @@ fn main() {
                             .and_then(|v| v.as_u64())
                             .map(|x| x as usize)
                             .unwrap_or_else(|| model.default_loops());
-                        let ids = tok.encode(source, model.max_input);
+                        // with a seed: new wording, drawn. Without: the likeliest, as before
+                        let seed = req.get("seed").and_then(|v| v.as_u64());
+                        let number = |name: &str, or: f64| {
+                            req.get(name).and_then(|v| v.as_f64()).unwrap_or(or) as f32
+                        };
+                        let ids = match seed {
+                            Some(_) => tok.encode_slots(source, model.max_input),
+                            None => tok.encode(source, model.max_input),
+                        };
                         let ids_u: Vec<u32> = ids.iter().map(|&x| x as u32).collect();
-                        match model.generate(&ids_u, loops) {
+                        let made = match seed {
+                            Some(seed) => {
+                                let how = Draw {
+                                    temperature: number("temperature", 0.8),
+                                    top_p: number("top_p", 0.9),
+                                    seed,
+                                };
+                                model.draw(&ids_u, loops, &how, &tok.banned())
+                            }
+                            None => model.generate(&ids_u, loops),
+                        };
+                        match made {
                             Ok(out_ids) => {
                                 let out_i: Vec<i32> =
                                     out_ids.iter().map(|&x| x as i32).collect();
-                                json!({"id": id, "text": tok.decode(&out_i),
+                                let text = match seed {
+                                    Some(_) => tok.decode_slots(&out_i),
+                                    None => tok.decode(&out_i),
+                                };
+                                json!({"id": id, "text": text,
                                     "ids": out_i, "loops": loops,
                                     "ms": t.elapsed().as_secs_f64() * 1000.0})
                             }

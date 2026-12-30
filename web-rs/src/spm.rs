@@ -139,6 +139,42 @@ impl T5Tokenizer {
         ids
     }
 
+    /// As `encode`, with `<extra_id_N>` kept as the one token it is.
+    pub fn encode_slots(&self, text: &str, max_len: usize) -> Vec<i32> {
+        let (mut ids, mut rest) = (Vec::new(), text);
+        while let Some((before, slot, after)) = next_slot(rest) {
+            ids.extend(self.encode(before, usize::MAX).into_iter().filter(|&i| i != self.eos_id));
+            ids.push(32099 - slot);
+            rest = after;
+        }
+        ids.extend(self.encode(rest, usize::MAX).into_iter().filter(|&i| i != self.eos_id));
+        ids.truncate(max_len.saturating_sub(1));
+        ids.push(self.eos_id);
+        ids
+    }
+
+    /// As `decode`, with the slots written out.
+    pub fn decode_slots(&self, ids: &[i32]) -> String {
+        let mut s = String::new();
+        for &id in ids {
+            if (32000..32100).contains(&id) {
+                s.push_str(&format!(" <extra_id_{}>", 32099 - id));
+            } else if id > 2 && (id as usize) < self.inv.len() {
+                s.push_str(&self.inv[id as usize]);
+            }
+        }
+        s.replace('▁', " ").split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    /// What new wording may not hold: figures (they come in through slots), slots, unknown and padding.
+    pub fn banned(&self) -> Vec<bool> {
+        self.inv
+            .iter()
+            .enumerate()
+            .map(|(i, piece)| i == 0 || i == 2 || i >= 32000 || piece.chars().any(char::is_numeric))
+            .collect()
+    }
+
     pub fn decode(&self, ids: &[i32]) -> String {
         let mut s = String::new();
         for &id in ids {
@@ -151,5 +187,32 @@ impl T5Tokenizer {
             s.push_str(&self.inv[id as usize]);
         }
         s.replace('▁', " ").trim().to_string()
+    }
+}
+
+/// The text before the first slot, its number, and the text after it.
+fn next_slot(text: &str) -> Option<(&str, i32, &str)> {
+    let mut from = 0;
+    while let Some(at) = text[from..].find("<extra_id_").map(|i| i + from) {
+        let tail = &text[at + 10..];
+        if let Some(end) = tail.find('>') {
+            if let Ok(n @ 0..=99) = tail[..end].parse::<i32>() {
+                return Some((&text[..at], n, &tail[end + 1..]));
+            }
+        }
+        from = at + 10;
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_slot;
+
+    #[test]
+    fn a_slot_is_found_and_others_are_text() {
+        assert_eq!(next_slot("a <extra_id_3> b"), Some(("a ", 3, " b")));
+        assert_eq!(next_slot("a <extra_id_x> b <extra_id_0>"), Some(("a <extra_id_x> b ", 0, "")));
+        assert_eq!(next_slot("<extra_id_100>"), None);
     }
 }
