@@ -22,7 +22,6 @@ import rebar_ops  # noqa: E402  (own module, after the path is set)
 import time
 from api_core import (
     FILE_HANDLE_RE,
-    IDEM,
     METRICS,
     WHY_RE,
     _content_chunks,
@@ -167,9 +166,6 @@ class TurnRoutes:
                 "evidence": evidence,
                 "receipt": receipt,
             }
-            if self._idem:
-                IDEM.put(self._idem, 200, "application/json",
-                         json.dumps(payload).encode())
             return self._json(200, payload)
         # SSE stream: the headers and the role delta left before the
         # pipeline ran; the reasoning deltas carried the live trace. What

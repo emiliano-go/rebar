@@ -55,8 +55,9 @@ def test_no_review_while_a_correction_waits_for_yes(tmp_path, monkeypatch):
     import api_memory_review
 
     path = _saved(tmp_path, "I live in Leeds", "I now live in York")
-    waiting = types.SimpleNamespace(pending=object())
+    waiting = types.SimpleNamespace()
     monkeypatch.setitem(api_graph_memory._USERS, str(path), waiting)
+    monkeypatch.setitem(api_graph_memory._WAITING, "default\x1fone chat", object())
     assert api_memory_review.review_user(str(tmp_path), "default") == 0
     assert api_graph_memory._USERS[str(path)] is waiting
 

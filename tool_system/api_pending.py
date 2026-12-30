@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+import conversation_state
 from core_py.shared import DROP_PENDING, pure_confirm, pure_decline
 
 _ASIDE = re.compile(r"\s*(?:help|status|what(?:'s| is) pending|which one)\b", re.IGNORECASE)
@@ -22,13 +23,14 @@ def waits(ctl, user: str, chat: str) -> bool:
     import api_graph_memory
     import api_graph_schedule
     import api_input_act
-    return bool(api_input_act._PENDING.get((user, chat)) or api_graph_business._WAITING.get(user)
-                or any(t.pending for t in api_graph_memory._turns(user))
-                or any(t.pending or t.cancelling for t in api_graph_schedule._turns(user))
+    talk = conversation_state.slot(user, chat)
+    return bool(api_input_act._PENDING.get((user, chat)) or api_graph_business._WAITING.get(talk)
+                or api_graph_memory._WAITING.get(talk)
+                or any(t.pending or t.cancelling for t in api_graph_schedule._turns(talk))
                 or ctl.pending)
 
 
-def new_turn(user: str, text: str) -> None:
+def new_turn(user: str, chat: str, text: str) -> None:
     """Call first on every chat turn: unless it is a bare answer, nothing stays waiting here."""
     if is_answer(text) or _ASIDE.match(text):
         return
@@ -36,10 +38,11 @@ def new_turn(user: str, text: str) -> None:
     import api_graph_memory
     import api_graph_schedule
     import api_input_act
-    api_graph_business.drop(user)
-    api_graph_memory.drop(user)
-    api_graph_schedule.drop(user)
-    api_input_act.drop(user)
+    talk = conversation_state.slot(user, chat)
+    api_graph_business.drop(talk)
+    api_graph_memory.drop(talk)
+    api_graph_schedule.drop(talk)
+    api_input_act.drop(user, chat)
 
 
 def answered_elsewhere(ctl, text: str, user: str, chat: str) -> None:

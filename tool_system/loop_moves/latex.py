@@ -24,17 +24,14 @@ def moves(turn: Turn) -> dict[str, Move]:
         from organ.latex import turn as latex_turn
         if not turn.from_user or not latex_turn.asks(part):
             return None
-        from api_core import FILE_HANDLE_RE, verified_file_handles
-        uploads = os.path.join(str(turn.ctl.data), ".uploads")
-        files, refused, temporary = verified_file_handles(part, uploads)
-        temporary = list(temporary)
+        if turn.refused:
+            return None                 # the received move says why
+        uploads, temporary = os.path.join(str(turn.ctl.data), ".uploads"), []
         try:
-            if refused:
-                return Obs("failed", "; ".join("%s: %s" % pair for pair in refused[:3]), data={"trace": "LaTeX: refused"})
             pictures = latex_turn.pictures(turn.images, uploads)
-            temporary += pictures
-            paths = [path for _, path in files] + pictures
-            source = None if paths else latex_turn.body(FILE_HANDLE_RE.sub("", part).strip())
+            temporary = pictures
+            paths = [path for _, path in turn.files] + pictures
+            source = None if paths else latex_turn.body(part.strip())
             if not paths and source is None:
                 return None
             from organ.latex.organ import run

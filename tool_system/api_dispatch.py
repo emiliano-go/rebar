@@ -798,18 +798,20 @@ class DispatchRoutes:
         stream = req.get("stream") is True
         # A retried mutating call must not write twice: with a key the caller
         # gets the first answer back verbatim, and no second turn runs.
-        self._idem = (self.headers.get("Idempotency-Key") or "").strip()[:120]
-        if self._idem:
+        said = (self.headers.get("Idempotency-Key") or "").strip()[:120]
+        if said:
             # the key names one client's retry, so it is scoped to who sent
             # it: two users reusing "retry-1" must not replay each other
-            self._idem = "%s\x00%s\x00%s" % (
-                self._auth_user(), self._requested_org or "", self._idem)
-        if self._idem and not stream:
-            hit = IDEM.get(self._idem)
+            key = "%s\x00%s\x00%s" % (self._auth_user(), self._requested_org or "", said)
+            try:
+                hit = IDEM.claim(key, "stream" if stream else "json")
+            except rebar_ops.KeyReused as exc:
+                return self._json(409, {"error": {"type": "idempotency_error", "message": str(exc)}})
             if hit is not None:
                 status, ctype, body = hit
                 METRICS.inc("rebar_idempotent_total")
                 return self._raw(status, body, ctype)
+            self._idem = key        # ours: kept where the answer leaves, given up where the request ends
         # shape check above guarantees None or a string; a null means the
         # client did not choose, so the served model is named, not echoed null
         model = req.get("model") or MODEL_ID
@@ -862,8 +864,16 @@ class DispatchRoutes:
                     data = b"data: [DONE]\n\n"
                 else:
                     data = b"data: " + json.dumps(obj).encode() + b"\n\n"
-                self.wfile.write(b"%x\r\n" % len(data) + data + b"\r\n")
-                self.wfile.flush()
+                if self._idem:
+                    self._sent.append(data)
+                try:
+                    if not self._gone:
+                        self.wfile.write(b"%x\r\n" % len(data) + data + b"\r\n")
+                        self.wfile.flush()
+                except OSError:
+                    if not self._idem:
+                        raise
+                    self._gone = True       # the caller left; its retry gets the whole answer
 
             sse = _chunk
             sse({"id": cid_holder[0], "object": "chat.completion.chunk",
@@ -884,15 +894,15 @@ class DispatchRoutes:
         messages = req.get("messages") or [{}]
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
         import api_pending
+        chat = self._loop_session(req)
         if messages[-1].get("role") == "user":  # any new message, pictures included
-            api_pending.new_turn(self._auth_user(), extract_user_text(messages) if plain_user else "")
+            api_pending.new_turn(self._auth_user(), chat, extract_user_text(messages) if plain_user else "")
         import api_input_shadow
         if api_input_shadow.enabled() and plain_user:
             api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
                 cid_holder[0] + ":shadow", path=path, model=model, stream=False))
         # Every chat turn is one loop: the organs are its moves.
         import api_big_loop
-        chat = self._loop_session(req)
         reply = api_big_loop.turn(req, self._turn_ctl(), self._auth_user(), gtrace, chat=chat)
         asked = extract_user_text(messages)
         pipeline = (reply["send"] or {}).get("finish")
@@ -905,8 +915,10 @@ class DispatchRoutes:
                                      events=sent["events"])
         api_pending.answered_elsewhere(self._turn_ctl(), asked, self._auth_user(), chat)
         _say("in", asked)
+        events = [{"step": "you", "text": asked}] + [
+            {"step": s.move, "verdict": s.status} for s in reply.get("steps", ()) if s.status != "pass"]
         return self._mcp_reply(
             cid_holder[0], created_holder[0], model,
-            sent["reply"] if sent is not None else
-            {"content": reply["content"], "tool_calls": reply["tool_calls"], "trace": reply["trace"]},
+            {"events": events, **(sent["reply"] if sent is not None else
+             {"content": reply["content"], "tool_calls": reply["tool_calls"], "trace": reply["trace"]})},
             sse, stream, len(asked.encode("utf-8", "replace")))

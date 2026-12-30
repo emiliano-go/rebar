@@ -26,6 +26,6 @@ def moves(turn: Turn) -> dict[str, Move]:
             got.data["store"] = True        # held to what the message states
         return got
 
-    return {"confirm": Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(turn.user)),
+    return {"confirm": Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(turn.user, turn.chat)),
             "input": Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p)),
-                          snapshot=lambda: api_input_act.snapshot(turn.user))}
+                          snapshot=lambda: api_input_act.snapshot(turn.user, turn.chat))}

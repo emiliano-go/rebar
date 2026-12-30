@@ -12,7 +12,7 @@ class Ctl:
     def __init__(self, answer):
         self.answer, self.asked = answer, []
 
-    def documents_answer(self, q, judged=(), kept=()):
+    def documents_answer(self, q, judged=(), kept=(), tables=()):
         self.asked.append(q)
         return {"answer": self.answer, "judged": [], "new": 0, "kept": [], "status": None, "why": None}
 

@@ -7,6 +7,7 @@ the controller's visible-rows load. Times use REBAR_TZ (an IANA name) or the hos
 """
 from __future__ import annotations
 
+import conversation_state
 import json
 import re
 import os
@@ -21,7 +22,7 @@ from organ.graph.trace import NULL_TURN
 sched = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'schedule')
 
 _LOCK = threading.Lock()
-_USERS: dict[str, ScheduleTurn] = {}
+_USERS: dict[str, ScheduleTurn] = {}       # by person and chat
 QUESTION_TOOL = "ask_user_question"
 
 
@@ -172,6 +173,7 @@ def _question_call(question: dict[str, Any]) -> dict[str, Any]:
 def _turn_for(user: str, tz: tzinfo) -> ScheduleTurn:
     if user not in _USERS:
         _USERS[user] = ScheduleTurn(store=None, clock=lambda: datetime.now(tz), tz=tz)
+        conversation_state.bounded(_USERS)
     return _USERS[user]
 
 

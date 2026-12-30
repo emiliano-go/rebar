@@ -300,12 +300,18 @@ def _npy_bytes(arr) -> bytes:
 
 
 def _run(root: str) -> None:
+    """Every queued job once. One that failed stays queued for the next `start`; it is not tried
+    again at once, which would keep a processor busy for as long as the server runs."""
     d = _dirs(root)
-    while True:
-        jobs = sorted(f for f in os.listdir(d["jobs"]) if f.endswith(".json"))
-        if not jobs:
-            break
+    tried: set[str] = set()
+    while os.path.isdir(d["jobs"]):
+        with _LOCK:     # with `start`: a job queued now is seen here or starts a worker of its own
+            jobs = sorted(f for f in os.listdir(d["jobs"]) if f.endswith(".json") and f not in tried)
+            if not jobs:
+                _WORKERS.pop(root, None)
+                return
         for job in jobs:
+            tried.add(job)
             key = job[:-5]
             try:
                 with open(os.path.join(d["jobs"], job)) as fh:
@@ -338,12 +344,13 @@ def _run(root: str) -> None:
                         if len(batch) >= 32:
                             flush_batch()
                     flush_batch()
-                    if batch_no == 0:
-                        raise ConceptError("no text in " + spec["name"])
                     zf.writestr("name.npy", _npy_bytes(np.array(spec["name"])))
                     zf.writestr("batch_sizes.npy",
                                 _npy_bytes(np.array(batch_sizes, np.int64)))
-                os.replace(tmp, os.path.join(d["vectors"], key + ".npz"))
+                if batch_no:
+                    os.replace(tmp, os.path.join(d["vectors"], key + ".npz"))
+                else:                       # read to its end and no text in it: done, with nothing to find
+                    os.remove(tmp)
                 if not os.path.exists(os.path.join(d["jobs"], job)):
                     _drop(d, key)           # forgotten while it was being embedded
                     continue
@@ -354,11 +361,14 @@ def _run(root: str) -> None:
                 if os.path.exists(fail):
                     os.remove(fail)
             except Exception as exc:   # a failure is recorded and printed; the job stays queued
+                if not os.path.isdir(d["jobs"]):
+                    break                   # the workspace is gone, and its queue with it
                 msg = f"{type(exc).__name__}: {exc}"
                 _LAST_ERROR[root] = msg
                 sys.stderr.write(f"rebar concept index failed on {job}: {msg}\n")
                 with open(os.path.join(d["failures"], key + ".json"), "w") as fh:
                     json.dump({"job": job, "error": msg, "at": time.time()}, fh)
+    sys.stderr.write(f"rebar concept index: {root} is gone, its worker ends\n")
     with _LOCK:
         _WORKERS.pop(root, None)
 
@@ -387,7 +397,7 @@ def drain(root: str, timeout: float = 3600.0) -> dict:
     end = time.time() + timeout
     while time.time() < end:
         s = status(root)
-        if s["pending"] == 0 and not s["running"]:
+        if not s["running"]:        # what failed stays queued: `pending` says how many
             return s
         time.sleep(0.5)
     return status(root)

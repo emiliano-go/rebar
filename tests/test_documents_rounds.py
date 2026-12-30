@@ -14,7 +14,7 @@ class Ctl:
     def __init__(self, batches, answer_in=None):
         self.batches, self.answer_in, self.seen = batches, answer_in, []
 
-    def documents_answer(self, q, judged=(), kept=()):
+    def documents_answer(self, q, judged=(), kept=(), tables=()):
         self.seen.append(list(judged))
         n = len(self.seen)
         new = 1 if n <= self.batches else 0

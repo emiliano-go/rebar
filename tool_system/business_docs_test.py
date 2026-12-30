@@ -195,7 +195,7 @@ gate("a join supplies the region column",
      and "| USD | South | 200.00 | 1 |" in t, t[:240])
 r, t = ask(ctl_join, "Total sales?")
 gate("a newer unreachable file does not hide an older answer",
-     "550.00" in t and "Source: join-orders.csv" in t, t[:240])
+     "550.00" in t and "join-orders.csv (3 records)" in t, t[:240])
 
 # --- 6. currency conversion and mixed-currency totals --------------------
 r, t = ask(ctl, "What are the total sales in EUR?")
@@ -320,7 +320,7 @@ gate("'now by region' keeps the metric and the conversion",
      "| Region |" in t and "In EUR" in t, t[:220])
 r, t = ask(ctl, "where did you get that?")
 gate("'where did you get that?' cites the last data answer",
-     "Source" in t and "orders.csv" in t, t[:200])
+     "orders.csv (6 records)" in t, t[:200])
 r, t = ask(ctl, "export that as CSV")
 gate("multi-turn export writes the last table",
      r.get("downloads") and "records" in t, t[:200])

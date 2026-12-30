@@ -6,11 +6,12 @@ import datetime
 import os
 import re
 
+import conversation_state
 from core_py.shared import pure_confirm, pure_decline
 from core_py.voice_lines import say
 business = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'business')
 
-_WAITING: dict[str, business.Plan] = {}  # user -> the change that asked for a yes
+_WAITING: dict[str, business.Plan] = {}  # person and chat -> the change that asked for a yes
 _NO = re.compile(r"\s*(?:nope|cancel|stop|don't)[.!]?\s*$", re.IGNORECASE)
 
 
@@ -19,7 +20,7 @@ def enabled() -> bool:
 
 
 def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
-    """`ctl` is this user's record controller; `said` is the reply just above this message
+    """`user` names the person and the chat; `ctl` is the record controller; `said` is the reply just above this message
     when the client sends the conversation. Called on every plain turn, so any other message
     drops a waiting plan."""
     if plan := _WAITING.pop(user, None):
@@ -33,6 +34,7 @@ def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
         return None
     if isinstance(got, business.Plan):
         _WAITING[user] = got
+        conversation_state.bounded(_WAITING)
         return {"text": got.intro, "status": "pending_confirm"}
     return {"text": got, "status": "done"}
 

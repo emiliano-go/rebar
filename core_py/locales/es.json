@@ -2202,6 +2202,206 @@
   "jobs.digest": ["resumen de la mañana"],
   "act.field_now": ["{name} es {value}"],
   "facts.already": ["{what} ya es {old}. Di sí para cambiarlo a {new}, o no para dejarlo."],
+  "table.cite": [
+   "Fuente: {name} ({n} {noun}).",
+   "De {name} ({n} {noun}).",
+   "Leído en {name} ({n} {noun})."
+  ],
+  "table.units": [
+   "{units} unidades en {n} {noun}.",
+   "{n} {noun} suman {units} unidades en total.",
+   "{units} unidades en los {n} {noun} del archivo."
+  ],
+  "table.holds": [
+   "Estos datos tienen {n} {noun}.",
+   "Aquí hay {n} {noun} archivados.",
+   "El archivo lleva {n} {noun}."
+  ],
+  "table.one_record": [
+   "Registro {id}:\n{line}",
+   "La fila {id}:\n{line}",
+   "Aquí está {id}:\n{line}"
+  ],
+  "table.first_of": [
+   "{id} (el primero de {n} con ese id)"
+  ],
+  "table.no_field": [
+   "Estos datos no tienen el campo {field}, así que no puedo {do} {what}. Tienen: {fields}. No voy a inventar una cifra."
+  ],
+  "table.no_group": [
+   "Estos datos no tienen la columna {field} para agrupar, así que no puedo responder eso tal cual. Tienen: {fields}."
+  ],
+  "table.or": [
+   "o"
+  ],
+  "table.record": {
+   "one": [
+    "registro"
+   ],
+   "other": [
+    "registros"
+   ]
+  },
+  "table.empty": [
+   "{name} no tiene registros."
+  ],
+  "table.summary": [
+   "{name} tiene {n} {noun} con los campos: {fields}.\nPrimer registro: {line}"
+  ],
+  "table.xml_empty": [
+   "{name} es un documento XML <{root}> sin registros repetidos."
+  ],
+  "table.xml_summary": [
+   "{name} tiene {n} {noun} <{tag}> bajo <{root}>, con los campos: {fields}.\nPrimer registro: {line}."
+  ],
+  "table.text": {
+   "one": [
+    "{name} tiene {n} línea ({size} bytes). Primeras líneas:\n```text\n{lines}\n```"
+   ],
+   "other": [
+    "{name} tiene {n} líneas ({size} bytes). Primeras líneas:\n```text\n{lines}\n```"
+   ]
+  },
+  "table.issues": [
+   "Calidad de los datos:"
+  ],
+  "table.nothing": [
+   "{name} no tiene registros, así que no hay de dónde responder."
+  ],
+  "table.not_overdue": [
+   "Ningún registro está vencido al {day}."
+  ],
+  "table.by_count": [
+   "Cuenta por moneda"
+  ],
+  "table.currency": [
+   "Moneda"
+  ],
+  "table.orders": [
+   "Pedidos"
+  ],
+  "table.none": [
+   "(ninguna)"
+  ],
+  "table.total_value": [
+   "Valor total de pedidos"
+  ],
+  "table.value": [
+   "Valor del pedido"
+  ],
+  "table.highest": [
+   "Mayor valor de pedido"
+  ],
+  "table.lowest": [
+   "Menor valor de pedido"
+  ],
+  "table.record_head": [
+   "Registro"
+  ],
+  "table.due": [
+   "Vencimiento"
+  ],
+  "table.overdue": [
+   "Días de retraso"
+  ],
+  "table.ahead": [
+   "aún no vence"
+  ],
+  "table.tax": [
+   "Impuesto"
+  ],
+  "table.discount": [
+   "Descuento"
+  ],
+  "table.margin": [
+   "Margen"
+  ],
+  "table.net": [
+   "Total neto"
+  ],
+  "table.average": [
+   "Media de {what}"
+  ],
+  "table.order_value_of": [
+   "valor del pedido (quantity x unit_price)"
+  ],
+  "table.unit_price": [
+   "precio unitario"
+  ],
+  "table.quantity": [
+   "cantidad"
+  ],
+  "table.product": [
+   "Producto"
+  ],
+  "table.units_sold": [
+   "Unidades vendidas"
+  ],
+  "table.note_sold": [
+   "Ordenado por unidades vendidas en cada moneda (de más a menos); en empate, primero el mayor valor y luego el nombre. Las monedas nunca se suman."
+  ],
+  "table.note_due": [
+   "Los días de retraso cuentan desde hoy ({day}); 'aún no vence' es que la fecha no ha llegado."
+  ],
+  "table.note_due_asked": [
+   "Los días de retraso cuentan desde el día que preguntaste ({day}); 'aún no vence' es que la fecha no ha llegado."
+  ],
+  "table.note_unread": {
+   "one": [
+    "{n} registro no tenía fecha legible y no se muestra."
+   ],
+   "other": [
+    "{n} registros no tenían fecha legible y no se muestran."
+   ]
+  },
+  "table.note_gross_unit": [
+   "Sumado como cantidad x {price} por registro."
+  ],
+  "table.note_gross": [
+   "Suma de la columna {price} por registro."
+  ],
+  "table.note_net_unit": [
+   "Neto = quantity x unit_price, menos descuento, más impuesto por registro."
+  ],
+  "table.note_net": [
+   "Neto = {price}, menos descuento, más impuesto por registro."
+  ],
+  "table.note_tax": [
+   "Impuesto sumado por registro, sobre el valor con descuento."
+  ],
+  "table.note_discount": [
+   "Descuento sumado por registro."
+  ],
+  "table.note_margin": [
+   "Margen = el valor con descuento menos el coste, sumado por registro."
+  ],
+  "table.note_rate": [
+   "Una columna de descuento o impuesto con valores de hasta 1 se lee como tasa, y un valor mayor como dinero."
+  ],
+  "table.note_cost": [
+   "El coste se lee por registro; se multiplica por la cantidad solo si es un precio por unidad."
+  ],
+  "table.note_plain": [
+   "Esta cifra no incluye descuento ni impuesto; pide el total neto para incluirlos."
+  ],
+  "table.note_apart": [
+   "Las monedas se agrupan y nunca se suman entre sí."
+  ],
+  "table.note_mean": [
+   "Promedio: {what}, la media de los valores por registro."
+  ],
+  "table.note_mean_apart": [
+   "Las monedas se dan por separado y nunca se suman, así que no hay una media única."
+  ],
+  "table.note_all_in": [
+   "Todos los registros están en {currency}."
+  ],
+  "table.note_grouped": [
+   "Agrupado por {dims}; la media es por grupo."
+  ],
+  "table.and": [
+   "y"
+  ],
   "loop.unused": [
      "No he podido tener en cuenta {value}, así que lo he dejado todo como estaba.",
      "Nada de lo que puedo hacer aquí usa {value}, así que no he cambiado nada."

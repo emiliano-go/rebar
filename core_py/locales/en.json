@@ -2397,6 +2397,206 @@
   "jobs.digest": ["morning digest"],
   "act.field_now": ["{name} is {value}"],
   "facts.already": ["{what} is already {old}. Say yes to change it to {new}, or no to keep it."],
+  "table.cite": [
+   "Source: {name} ({n} {noun}).",
+   "From {name} ({n} {noun}).",
+   "Read in {name} ({n} {noun})."
+  ],
+  "table.units": [
+   "{units} units across {n} {noun}.",
+   "{n} {noun} hold {units} units in all.",
+   "{units} units in the {n} {noun} kept here."
+  ],
+  "table.holds": [
+   "This data holds {n} {noun}.",
+   "{n} {noun} are kept here.",
+   "The file carries {n} {noun}."
+  ],
+  "table.one_record": [
+   "Record {id}:\n{line}",
+   "The {id} row:\n{line}",
+   "Here is {id}:\n{line}"
+  ],
+  "table.first_of": [
+   "{id} (first of {n} with that id)"
+  ],
+  "table.no_field": [
+   "This data has no {field} field, so I can't {do} {what} from it. It holds: {fields}. I won't guess a figure."
+  ],
+  "table.no_group": [
+   "This data has no {field} column to group by, so I can't answer that as asked. It holds: {fields}."
+  ],
+  "table.or": [
+   "or"
+  ],
+  "table.record": {
+   "one": [
+    "record"
+   ],
+   "other": [
+    "records"
+   ]
+  },
+  "table.empty": [
+   "{name} holds no records."
+  ],
+  "table.summary": [
+   "{name} holds {n} {noun} with fields: {fields}.\nFirst record: {line}"
+  ],
+  "table.xml_empty": [
+   "{name} is an XML document <{root}> with no repeated records."
+  ],
+  "table.xml_summary": [
+   "{name} holds {n} <{tag}> {noun} under <{root}>, with fields: {fields}.\nFirst record: {line}."
+  ],
+  "table.text": {
+   "one": [
+    "{name} holds {n} line ({size} bytes). First lines:\n```text\n{lines}\n```"
+   ],
+   "other": [
+    "{name} holds {n} lines ({size} bytes). First lines:\n```text\n{lines}\n```"
+   ]
+  },
+  "table.issues": [
+   "Data quality:"
+  ],
+  "table.nothing": [
+   "{name} holds no records, so there is nothing to answer from."
+  ],
+  "table.not_overdue": [
+   "No record is overdue as of {day}."
+  ],
+  "table.by_count": [
+   "Count by currency"
+  ],
+  "table.currency": [
+   "Currency"
+  ],
+  "table.orders": [
+   "Orders"
+  ],
+  "table.none": [
+   "(none)"
+  ],
+  "table.total_value": [
+   "Total order value"
+  ],
+  "table.value": [
+   "Order value"
+  ],
+  "table.highest": [
+   "Highest order value"
+  ],
+  "table.lowest": [
+   "Lowest order value"
+  ],
+  "table.record_head": [
+   "Record"
+  ],
+  "table.due": [
+   "Due date"
+  ],
+  "table.overdue": [
+   "Days overdue"
+  ],
+  "table.ahead": [
+   "not yet due"
+  ],
+  "table.tax": [
+   "Tax"
+  ],
+  "table.discount": [
+   "Discount"
+  ],
+  "table.margin": [
+   "Margin"
+  ],
+  "table.net": [
+   "Net total"
+  ],
+  "table.average": [
+   "Average {what}"
+  ],
+  "table.order_value_of": [
+   "order value (quantity x unit_price)"
+  ],
+  "table.unit_price": [
+   "unit price"
+  ],
+  "table.quantity": [
+   "quantity"
+  ],
+  "table.product": [
+   "Product"
+  ],
+  "table.units_sold": [
+   "Units sold"
+  ],
+  "table.note_sold": [
+   "Ranked by units sold within each currency (highest first); ties go to the higher order value, then the product name. Currencies are never added together."
+  ],
+  "table.note_due": [
+   "Days overdue counts from today ({day}) past the due date; 'not yet due' means the date is still ahead."
+  ],
+  "table.note_due_asked": [
+   "Days overdue counts from the day you asked about ({day}) past the due date; 'not yet due' means the date is still ahead."
+  ],
+  "table.note_unread": {
+   "one": [
+    "{n} record had no readable due date and is not shown."
+   ],
+   "other": [
+    "{n} records had no readable due date and are not shown."
+   ]
+  },
+  "table.note_gross_unit": [
+   "Summed as quantity x {price} per record."
+  ],
+  "table.note_gross": [
+   "Summed the {price} column per record."
+  ],
+  "table.note_net_unit": [
+   "Net = quantity x unit_price, minus discount, plus tax per record."
+  ],
+  "table.note_net": [
+   "Net = {price}, minus discount, plus tax per record."
+  ],
+  "table.note_tax": [
+   "Tax summed per record, on the discounted line value."
+  ],
+  "table.note_discount": [
+   "Discount summed per record."
+  ],
+  "table.note_margin": [
+   "Margin = the discounted line value minus cost, summed per record."
+  ],
+  "table.note_rate": [
+   "A discount/tax column whose values are all at most one is read as a rate, a larger value as money."
+  ],
+  "table.note_cost": [
+   "Cost is read per record; it is multiplied by quantity only when it is a per-unit price column."
+  ],
+  "table.note_plain": [
+   "Discount and tax are not applied to this figure; ask for the net total to include them."
+  ],
+  "table.note_apart": [
+   "Currencies are grouped and never added together."
+  ],
+  "table.note_mean": [
+   "Averaged: {what}, the mean of the per-record values."
+  ],
+  "table.note_mean_apart": [
+   "Currencies are reported separately and never added together, so there is no single combined average."
+  ],
+  "table.note_all_in": [
+   "All records are in {currency}."
+  ],
+  "table.note_grouped": [
+   "Grouped by {dims}; the average is per group."
+  ],
+  "table.and": [
+   "and"
+  ],
   "loop.unused": [
      "I couldn't take {value} into account, so I left everything as it was.",
      "Nothing I can do here uses {value}, so I changed nothing."

@@ -27,7 +27,7 @@ NOT_MINE = ("no_action", "no_value", "no_subject", "nonexistent", "no_record", "
 def release(obs: Obs) -> Obs:
     """A refusal of the words leaves the request to the other moves."""
     raw = obs.data.get("result")
-    if not (isinstance(raw, dict) and raw.get("status") == "abstain" and raw.get("reason") in NOT_MINE):
+    if not (isinstance(raw, dict) and raw.get("status") == "abstain" and raw.get("reason") in NOT_MINE and not raw.get("own_file")):
         return obs
     return Obs("missing", obs.text, obs.value, {**obs.data, "released": True})
 
@@ -63,6 +63,7 @@ class Turn:
         raw_asked = extract_user_text(self.original)
         self.raw_asked = raw_asked
         self.asked = ctl._strip_polite_wrapper(raw_asked)
+        self.files, self.refused = req.get("files") or [], req.get("files_refused") or []
         self.images = extract_user_images(self.original)
         # a picture shown earlier in this chat can still be asked about
         self.shown = self.images or next((got for at in range(len(self.original) - 1, max(-1, len(self.original) - 1 - 2 * LOOK_BACK), -1)
@@ -72,6 +73,7 @@ class Turn:
         # a picture or a tool result coming back is not a plain message
         self.plain = self.from_user and not self.images
         self.chat = conversation_state.name(ctl)       # given once, where the turn comes in
+        self.talk = conversation_state.slot(user, self.chat)
 
     def messages(self, part: str) -> list[dict]:
         if part == self.asked and part == self.raw_asked:

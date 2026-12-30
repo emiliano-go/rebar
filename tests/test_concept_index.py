@@ -82,3 +82,33 @@ def test_streaming_source_covers_the_whole_file_and_appendix(tmp_path):
     assert "Map appendix paragraph." in joined
     assert len(pieces) > 2
     assert all(len(piece) <= concept.CHUNK for piece in pieces)
+
+
+def test_a_document_without_text_is_done_and_finds_nothing(tmp_path):
+    root = str(tmp_path / "index")
+    concept.enqueue(root, [write(tmp_path, "empty.csv", ""), write(tmp_path, "a.txt", "one")])
+    got = concept.drain(root, 20)
+    assert (got["pending"], got["done"], got["failed"]) == (0, 2, 0) and found(root) == ["one"]
+
+
+def test_a_job_that_fails_is_tried_once_and_waits_for_the_next_start(tmp_path, monkeypatch):
+    root, tries = str(tmp_path / "index"), []
+
+    def broken(path, appendix=None):
+        tries.append(path)
+        raise OSError("unreadable")
+    monkeypatch.setattr(concept, "_iter_source_chunks", broken)
+    concept.enqueue(root, [write(tmp_path, "a.txt", "one")])
+    got = concept.drain(root, 20)
+    assert len(tries) == 1 and got["pending"] == got["failed"] == 1 and not got["running"]
+    concept.start(root); concept.drain(root, 20)
+    assert len(tries) == 2
+
+
+def test_the_worker_ends_with_its_folder(tmp_path, monkeypatch, capsys):
+    import shutil
+    root = str(tmp_path / "index")
+    monkeypatch.setattr(concept, "_iter_source_chunks", lambda *a: iter([shutil.rmtree(root) or "text"]))
+    concept.enqueue(root, [write(tmp_path, "a.txt", "one")])
+    concept._WORKERS[root].join(20) if root in concept._WORKERS else None
+    assert root not in concept._WORKERS and "is gone" in capsys.readouterr().err

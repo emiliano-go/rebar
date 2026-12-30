@@ -167,7 +167,36 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         if not nested:          # a turn inside a turn is the same conversation
             import conversation_state
             conversation_state.enter(ctl, user, chat)
-        return _turn_held(req, ctl, user, trace, chat)
+        req, staged_files = _handed_over(req, ctl)
+        try:
+            return _turn_held(req, ctl, user, trace, chat)
+        finally:
+            for path in staged_files:
+                os.unlink(path)
+            if staged_files:
+                ctl.take_files([])
+
+
+def _handed_over(req: dict[str, Any], ctl: Any) -> tuple[dict[str, Any], list[str]]:
+    """The files the last message names, checked against their digest and taken in before any move
+    runs; the message goes on without their paths. Files an engine turn was given are in already."""
+    from api_core import FILE_HANDLE_RE, verified_file_handles
+    from api_text import extract_user_text
+
+    messages = req.get("messages") or []
+    last = messages[-1] if messages else {}
+    if last.get("role") != "user" or not FILE_HANDLE_RE.search(extract_user_text(messages) or ""):
+        return req, []
+    files, refused, staged = verified_file_handles(extract_user_text(messages), os.path.join(str(ctl.data), ".uploads"))
+    if files:
+        ctl.take_files(files)
+
+    def bare(content: Any) -> Any:
+        if isinstance(content, str):
+            return FILE_HANDLE_RE.sub("", content).strip()
+        return [{**p, "text": bare(p["text"])} if isinstance(p, dict) and isinstance(p.get("text"), str) else p for p in content]
+    return {**req, "messages": [*messages[:-1], {**last, "content": bare(last["content"])}],
+            "files": files, "files_refused": refused}, staged
 
 
 def _turn_held(req: dict[str, Any], ctl: Any, user: str, trace: Any, chat: str) -> dict[str, Any]:
@@ -338,4 +367,4 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                        reason="part %d %s" % (step.part, step.action))
     return {"content": content, "tool_calls": result.data.get("tool_calls"), "move": result.move,
             "trace": result.data.get("trace") or result.move, "send": send,
-            "result": result.data.get("result"), "status": result.status}
+            "result": result.data.get("result"), "status": result.status, "steps": result.state.steps}

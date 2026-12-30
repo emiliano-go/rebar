@@ -11,7 +11,7 @@ def moves(turn: Turn) -> dict[str, Move]:
     def linked(part, state):
         if not api_graph_reason.enabled():
             return None
-        return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace, linked_only=True), "Plan")
+        return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace, linked_only=True, talk=turn.talk), "Plan")
 
     def math(part, state):
         if turn.plain:
@@ -26,13 +26,13 @@ def moves(turn: Turn) -> dict[str, Move]:
                                  "result": got})
             return None
         if api_graph_math.enabled():
-            got = api_graph_math.handle(part, turn.user)
+            got = api_graph_math.handle(part, turn.talk)
             if got is not None:
                 return said(got, "Math")
         return None
 
     def reason(part, state):
-        return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace), "Math")
+        return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace, talk=turn.talk), "Math")
 
     def plan(part, state):
         got = turn.ctl.loop_lane("plan", part)

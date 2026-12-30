@@ -150,7 +150,7 @@ class Client:
         for setting in ("REBAR_MCP_METHOD_ALLOW", "REBAR_MCP_ATTR_ALLOW"):
             allowed = [n for n in env.get(setting, "").split(",") if n]
             env[setting] = ",".join(allowed + [
-                "converse", "stage_open", "staged_call", "stage_savepoint", "stage_rollback", "stage_changes",
+                "converse", "take_files", "stage_open", "staged_call", "stage_savepoint", "stage_rollback", "stage_changes",
                 "stage_commit", "stage_discard", "web_turn_begin", "web_turn_end", "answer_value", "web_allowed", "documents_answer", "loop_lane", "judge_answer", "web_look", "warm_models", "_code_commands_look_like",
                 "_strip_polite_wrapper", "_prepare_referents"])
         return env, home

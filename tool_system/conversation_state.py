@@ -22,6 +22,17 @@ def name(ctl: Any) -> str:
     return (getattr(ctl, "_talk", None) or ("", ""))[1]
 
 
+def slot(user: str, chat: str) -> str:
+    """The key under which an organ keeps what it asked."""
+    return "%s\x1f%s" % (user, chat)
+
+
+def bounded(table: dict) -> None:
+    """Conversations are never closed: the ones that spoke longest ago go first."""
+    while len(table) > MOST:
+        del table[next(iter(table))]
+
+
 def swap(held: dict, names: tuple, away: Any, was: tuple | None, now: tuple) -> None:
     """Put away what `was` left among `names` in `held`, and bring back what `now` had left."""
     if was is None or was == now:       # what was there before any conversation is the first one's

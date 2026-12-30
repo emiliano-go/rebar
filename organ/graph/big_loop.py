@@ -72,6 +72,8 @@ class State:
     graph: TurnGraph = field(default_factory=TurnGraph)
     unask: Callable[[], None] | None = None     # cancels what the last question armed
     wanted: dict = field(default_factory=dict)  # part -> a search a move left to the web move
+    own_file: set = field(default_factory=set)  # parts that are about a file the person handed over
+    tables: list = field(default_factory=list)  # read as tables, and they lack what was asked
     documents_failed: bool = False              # a document question was refused by the documents
     attempt: int = 1                            # which try this is, for the move now running
     tries: dict = field(default_factory=dict)   # (part, move) -> tries that reported something
@@ -527,11 +529,11 @@ def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: St
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it. Once
             # the question went outside, it was not about the user's own data, so a miss
-            # worded about that data is not the reply
+            # worded about that data is not the reply. Their own table, read and lacking it, is
             if several:
                 return Result("pass", "", "", state)
             if state.misses:
-                move, obs = next((m for m in state.misses if m[1].data.get("looked")), state.misses[0])
+                move, obs = max(state.misses, key=lambda m: (bool(m[1].data.get("lacks")), bool(m[1].data.get("looked"))))
                 return Result(obs.status, obs.text, move, state, obs.data)
             # everything that answered was rolled back: none of it is said
             return Result("failed" if state.moves else "pass", CANNOT if state.moves else "", "", state)

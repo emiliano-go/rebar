@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from organ.graph.big_loop import Move
 
 ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
-          "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
+          "received", "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
     "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
     "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "documents"),
@@ -22,7 +22,7 @@ FOR = {
     "read": ("document_commands", "documents", "summarize"),
     "cannot": ("decline",),
 }
-LAST = ("route", "who")         # what nothing answered: the refusal in words
+LAST = ("read_back", "route", "who")         # what nothing answered: the refusal in words
 SAVES = ("change", "read")       # taking in documents writes them down
 ASKS = ("ask", "lookup", "compute", "clock")
 SURE = 0.6                      # below this the second kind is offered too, and nothing is saved unasked

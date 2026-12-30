@@ -55,7 +55,7 @@ def _records(ctl: Any) -> list:
     return out
 
 
-def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
+def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False, talk: str = ""
            ) -> dict[str, Any] | None:
     """`linked_only`: just a request whose later steps use an earlier result."""
     from api_pending import is_answer
@@ -66,7 +66,7 @@ def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
         return None
     import api_graph_math
 
-    last = api_graph_math._LAST.get(user)
+    last = api_graph_math._LAST.get(talk or user)
     if last is not None:  # a follow-up to the previous sum reuses its problem
         math_organ = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'math_organ')
 

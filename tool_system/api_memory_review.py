@@ -23,8 +23,7 @@ def review_user(root: str, user: str) -> int:
     """Apply one review pass to a user's statements. Returns how many were retired."""
     with memory._LOCK:
         path = memory._path(root, user)
-        turn = memory._USERS.get(str(path))
-        if not path.exists() or (turn is not None and turn.pending is not None):
+        if not path.exists() or memory.waits(user):
             return 0  # reloading now would drop a correction that waits for yes or no
         rows = json.loads(path.read_text())
         live = [(r["id"], r["text"]) for r in rows

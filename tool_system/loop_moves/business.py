@@ -13,7 +13,7 @@ def moves(turn: Turn) -> dict[str, Move]:
     def business(part, state):
         if not api_graph_business.enabled():
             return None
-        return said(api_graph_business.handle(part, turn.user, turn.ctl, turn.before(part)), "Business")
+        return said(api_graph_business.handle(part, turn.talk, turn.ctl, turn.before(part)), "Business")
 
     def figure(part, state):
         if len(state.parts) < 2:
@@ -22,5 +22,5 @@ def moves(turn: Turn) -> dict[str, Move]:
         return None if got is None else Obs("done", got.text, value=str(got.value), data={"trace": "Records: done"})
 
     return {"business": Move("business", business, writes=lambda p: True,
-                             snapshot=lambda: api_graph_business.snapshot(turn.user)),
+                             snapshot=lambda: api_graph_business.snapshot(turn.talk)),
             "figure": Move("figure", figure)}

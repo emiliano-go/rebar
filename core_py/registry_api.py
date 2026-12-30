@@ -529,13 +529,16 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             else:
                 self.__dict__.pop(a, None)
 
-    def documents_answer(self, question, judged=(), kept=()):
+    def documents_answer(self, question, judged=(), kept=(), tables=()):
         """One round of reading the loaded documents for the documents move of the big loop. Reads
         only. `judged` holds the passage ids of earlier rounds. Returns plain data, as it crosses to
-        a tool server: the answer or None, the ids now judged, how many were new, and why."""
+        a tool server: the answer or None, the ids now judged, how many were new, and why.
+        `tables` were read as tables and do not hold what was asked: a row of one is no answer."""
         from core_py.handle_gates import _docs_first_open_answer
         reading = {"judged": set(judged), "new": 0, "kept": list(kept)}
         answer = _docs_first_open_answer(self, question, reading)
+        if answer and answer.get("source") in tables:
+            answer = None
         attest.read("document", reading.get("read"))
         return {"answer": answer, "judged": sorted(reading["judged"]), "new": reading["new"], "kept": reading["kept"],
                 "status": reading.get("status"), "why": reading.get("why")}
@@ -613,6 +616,17 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return neg
         if len(checked) > 2 and checked[1]:
             text = checked[1]
+        if name == "received":
+            fresh = getattr(self, "_received_sources", None)
+            self._tables_lack = None
+            got = (fresh and self._docs_command(text, text.lower().strip())) or self._docs_file_business(text)
+            lack, self._tables_lack = self._tables_lack, None
+            got = got or lack
+            if got and (got.get("refused") or got.get("status") != "done") and not got.get("file_read"):
+                return {**got, "tables": [os.path.basename(f) for f in self._docs_data_files()]}
+            return got
+        if name == "read_back":         # nothing else was asked of what was handed over: what it holds
+            return self._docs_read_received() if getattr(self, "_received_sources", None) else None
         if name == "document_commands":
             return self._docs_command(text, text.lower().strip())
         if name == "summarize":

@@ -7,12 +7,12 @@ from .base import Turn
 
 # cheapest and surest first
 PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
-         "confirm", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
+         "confirm", "received", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
          "web_offer", "stock", "askback", "definition",
          "conversation", "assistant", "heard", "decline", "records",
          "input",        # next after records: what records cannot use is read by the trained head
          "learn", "memory", "schedule", "figure")
-ENGINE_PLAIN = ("vision", "documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models_a", "models", "route",
+ENGINE_PLAIN = ("vision", "documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models_a", "models", "read_back", "route",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
 _MODULES = (referents, pre, compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)
 _ENGINE_MODULES = (documents, engine_lanes, web, vision)

@@ -20,6 +20,7 @@ from api_core import (
     METRICS,
     _BodyTooLarge,
     _INFLIGHT,
+    IDEM,
     _OPENAI_ERROR_CODES,
     _OPENAI_ERROR_TYPES,
     _ORG_PATH_RE)  # noqa: E402
@@ -53,7 +54,9 @@ class HttpRoutes(CqRoutes):
         self._code = 0
         self._rid = "%08x" % random.getrandbits(32)
         self._tool = None
-        self._idem = ""
+        self._idem = ""         # the key this request claimed, if any
+        self._sent = []         # what a keyed stream has said so far
+        self._gone = False      # the caller of a keyed stream hung up
         self._req_user = None
         self._principal = None   # who this request is, once authenticated
         self._auth_error = None  # a store/config failure to report as itself
@@ -80,6 +83,8 @@ class HttpRoutes(CqRoutes):
                 # or close when it cannot be drained safely.
                 if not self._discard_body():
                     self.close_connection = True
+            if self._idem:
+                IDEM.release(self._idem)
             _INFLIGHT[0] -= 1
             locale_scope.reset(self._locale_token)
             if self._code:
@@ -175,6 +180,8 @@ class HttpRoutes(CqRoutes):
         body = json.dumps(obj).encode()
         headers = dict(headers or {})
         ctype = headers.pop("Content-Type", "application/json")
+        if getattr(self, "_idem", "") and code == 200:      # before it is sent: a lost connection is what a key is for
+            IDEM.keep(self._idem, code, ctype, body)
         for name, value in self._cors_headers().items():
             headers.setdefault(name, value)
         self._private_cache(headers)
@@ -263,7 +270,7 @@ class HttpRoutes(CqRoutes):
         finish = "tool_calls" if calls else "stop"
         if not stream:
             msg = {"role": "assistant", "content": out,
-                   "reasoning_content": reasoning}
+                   "trace": got.get("events") or [], "reasoning_content": reasoning}
             if calls:
                 msg["tool_calls"] = calls
             return self._json(200, {
@@ -308,6 +315,11 @@ class HttpRoutes(CqRoutes):
         """
         if sse is not None:
             sse("[DONE]")
+        if self._idem:
+            IDEM.keep(self._idem, 200, "text/event-stream", b"".join(self._sent))
+        if self._gone:
+            self._sse = False
+            return None
         self.wfile.write(b"0\r\n\r\n")
         self.wfile.flush()
         self._sse = False
@@ -430,8 +442,7 @@ class HttpRoutes(CqRoutes):
         try:
             req = json.loads(raw or b"{}",
                              parse_constant=reject_json_constant)
-        except Exception as e:
-            _fell_back()
+        except (ValueError, RecursionError) as e:       # what was sent, not a fault of ours
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
         if not isinstance(req, dict):

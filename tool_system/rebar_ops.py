@@ -154,53 +154,62 @@ class RateLimiter:
             return len(self._buckets)
 
 
-class Idempotency:
-    """Remember an answer by key, so a retry does not write twice.
+class KeyReused(Exception):
+    """This key's turn already ran, and its answer cannot be given again in the form asked for."""
 
-    Bounded and time limited on purpose: this is a retry shield, not a cache.
-    Ten minutes covers a client reconnect loop; anything older is a new
-    intent and must be executed again.
+
+class Idempotency:
+    """One key, one turn, one answer (proofs/RebarOnce.lean).
+
+    The first request with a key claims it before anything runs; the same key again waits for that
+    turn and gets its bytes back. A turn that ends without an answer gives the key up. Ten minutes
+    covers a client's reconnect loop; anything older is a new intent. Answers are held up to `room`
+    bytes in all, the oldest going first.
     """
 
-    def __init__(self, ttl=600.0, cap=256):
-        self.ttl = float(ttl)
-        self.cap = int(cap)
-        self._lock = threading.Lock()
-        self._seen = {}
+    def __init__(self, ttl=600.0, cap=256, room=32 * 1024 * 1024, wait=180.0):
+        self.ttl, self.cap, self.room, self.wait = float(ttl), int(cap), int(room), float(wait)
+        self._change = threading.Condition()
+        self._seen = {}         # key -> (expiry, form, answer); no answer while its turn runs
 
-    def get(self, key):
-        if not key:
-            return None
-        now = time.time()
-        with self._lock:
-            item = self._seen.get(key)
-            if not item:
-                return None
-            expiry, status, ctype, body = item
-            if expiry < now:
-                self._seen.pop(key, None)
-                return None
-            return status, ctype, body
+    def claim(self, key, form):
+        """None: the key is the caller's, who must `keep` or `release`. Else the answer to repeat."""
+        end = time.time() + self.wait
+        with self._change:
+            while True:
+                held = self._seen.get(key)
+                if held is not None and held[2] is not None and held[0] < time.time():
+                    held = None
+                if held is None:
+                    self._seen[key] = (time.time() + self.ttl, form, None)
+                    return None
+                if held[1] != form:
+                    raise KeyReused("this key was first used with another response form")
+                if held[2] is not None:
+                    return held[2]
+                if not self._change.wait(max(0.0, end - time.time())) and time.time() >= end:
+                    raise KeyReused("the first request with this key is still running")
 
-    def put(self, key, status, ctype, body):
-        if not key:
-            return
-        # A replayed answer is held in memory: a handful of large ones would
-        # undo the point of the cap. Above this size the retry simply runs
-        # again, which is honest - the shield is for ordinary turns.
-        if body is not None and len(body) > 256 * 1024:
-            return
-        now = time.time()
-        with self._lock:
-            for k in [k for k, v in self._seen.items() if v[0] < now]:
-                self._seen.pop(k, None)
-            while len(self._seen) >= self.cap:
-                oldest = min(self._seen, key=lambda k: self._seen[k][0])
-                self._seen.pop(oldest, None)
-            self._seen[key] = (now + self.ttl, status, ctype, body)
+    def keep(self, key, status, ctype, body):
+        with self._change:
+            now = time.time()
+            self._seen[key] = (now + self.ttl, self._seen[key][1], (status, ctype, body))
+            done = sorted((v[0], k) for k, v in self._seen.items() if v[2] is not None)
+            size = sum(len(self._seen[k][2][2]) for _, k in done)
+            for at, k in done:
+                if k != key and (at < now or len(self._seen) > self.cap or size > self.room):
+                    size -= len(self._seen.pop(k)[2][2])
+            self._change.notify_all()
+
+    def release(self, key):
+        """Give up a key whose turn ended without an answer; one that was answered stays."""
+        with self._change:
+            if key in self._seen and self._seen[key][2] is None:
+                del self._seen[key]
+            self._change.notify_all()
 
     def count(self):
-        with self._lock:
+        with self._change:
             return len(self._seen)
 
 

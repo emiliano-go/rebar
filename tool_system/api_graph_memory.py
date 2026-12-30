@@ -5,6 +5,7 @@ raises, it does not switch to another path.
 """
 from __future__ import annotations
 
+import conversation_state
 import json
 import os
 import re
@@ -27,7 +28,8 @@ _LOCK = threading.Lock()
 _READER: Any = None
 #: Chosen on the tuning half of tests/data/recall_hard.tsv.
 MIN_MARGIN = 5.0
-_USERS: dict[str, MemoryTurn] = {}
+_USERS: dict[str, MemoryTurn] = {}         # by person: the statements
+_WAITING: dict[str, Any] = {}              # by person and chat: the correction that waits for a yes
 CHIT_CHAT = "chit_chat"
 
 
@@ -104,7 +106,7 @@ def _said(records: list[dict]) -> list[Statement]:
             for r in records if r.get("title") and r.get("value")]
 
 
-def handle(text: str, root: str, user: str, trace: TurnTrace | None = None, facts: list[dict] = ()
+def handle(text: str, root: str, user: str, trace: TurnTrace | None = None, facts: list[dict] = (), talk: str = ""
            ) -> dict[str, Any] | None:
     """The reply for a memory turn, or None when the message is not a memory turn."""
     trace = trace or NULL_TURN
@@ -123,7 +125,14 @@ def handle(text: str, root: str, user: str, trace: TurnTrace | None = None, fact
         turn = _turn_for(path)
         turn.memory.beside = _said(facts)
         before = turn.dump()
-        reply = turn.handle(text, trace=trace)
+        turn.pending = _WAITING.pop(talk or user, None)
+        try:
+            reply = turn.handle(text, trace=trace)
+        finally:
+            asks, turn.pending = turn.pending, None
+        if asks is not None:
+            _WAITING[talk or user] = asks
+            conversation_state.bounded(_WAITING)
         after = turn.dump()
         trace.event("api_graph_memory", "persist", changed=after != before)
         if after != before:
@@ -148,18 +157,25 @@ def _turns(user: str) -> list:
     return [turn for k, turn in _USERS.items() if Path(k).parent.name == user]
 
 
-def snapshot(user: str):
+def snapshot(user: str, talk: str):
     """What each organ turn of this user holds now; the returned call puts it back."""
+    asked = _WAITING.get(talk)
     held = [(turn, dict(vars(turn))) for turn in _turns(user)]
 
     def restore() -> None:
         for turn, was in held:
             turn.__dict__.clear()
             turn.__dict__.update(was)
+        _WAITING.pop(talk, None)
+        if asked is not None:
+            _WAITING[talk] = asked
     return restore
 
 
-def drop(user: str) -> None:
-    for key, turn in list(_USERS.items()):
-        if Path(key).parent.name == user:
-            turn.pending = None
+def drop(talk: str) -> None:
+    _WAITING.pop(talk, None)
+
+
+def waits(user: str) -> bool:
+    """Whether a correction is open in any chat of this person."""
+    return any(k.partition("\x1f")[0] == user for k in _WAITING)

@@ -862,13 +862,18 @@ def seeded_fuzz():
 # ------------------------------------------------------------- K. resources
 def resources():
     gate("K1 the server drained after the storm", srv.wait_drained(30), srv.health())
-    threads = srv.threads()
-    gate("K2 threads are back near the idle count",
-        0 <= threads <= 12, (threads, "started with", STARTED_HEALTH))
-    health = srv.health()
-    growth = (float(health.get("rss_mb") or 0)
-              - float(STARTED_HEALTH.get("rss_mb") or 0))
-    gate("K3 RSS growth stays bounded", growth < 100, (growth, health.get("rss_mb")))
+    # models load on first use, once; what must not grow is the same work done again
+    def storm():
+        for i in range(3):
+            for text in ("remember that my kite is k%d", "what is my kite, %d?", "what is %d%% of 50", "hello %d"):
+                http(PORT, "POST", "/v1/chat/completions", chat(text % i), auth(), timeout=180)
+        srv.wait_drained(30)
+        return srv.threads(), float(srv.health().get("rss_mb") or 0)
+    storm()
+    threads, rss = storm()
+    again, grown = storm()
+    gate("K2 threads do not grow when work repeats", 0 < again <= threads + 2, (threads, again))
+    gate("K3 memory does not grow when work repeats", 0 < grown < rss + 30, (rss, grown))
     code, _body, _ = http(PORT, "POST", "/v1/chat/completions", chat("still alive"), auth())
     gate("K4 the server still answers after everything", code == 200, code)
     log = srv.log_text()

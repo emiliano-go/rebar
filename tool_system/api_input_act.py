@@ -9,6 +9,7 @@ import os
 import re
 from typing import Any
 
+import conversation_state
 from api_input_shadow import loaded
 from api_text import extract_user_text
 from organ.graph import act, fact_statement, understand
@@ -144,19 +145,20 @@ def _outcome(statuses: list[str]) -> dict[str, Any]:
     return {"status": "missing", "read_miss": True}
 
 
-def snapshot(user: str):
-    """What is waiting on this user now; the returned call puts it back."""
-    held = {k: v for k, v in _PENDING.items() if k[0] == user}
-    last = {k: v for k, v in _LAST.items() if k[0] == user}
+def snapshot(user: str, chat: str):
+    """What is waiting in this chat now; the returned call puts it back."""
+    key = (user, chat)
+    held = [(table, table.get(key)) for table in (_PENDING, _LAST)]
 
     def restore() -> None:
-        drop(user)
-        _PENDING.update(held)
-        _LAST.update(last)
+        drop(user, chat)
+        for table, was in held:
+            if was is not None:
+                table[key] = was
     return restore
 
 
-def drop(user: str) -> None:
+def drop(user: str, chat: str) -> None:
     for table in (_PENDING, _LAST):
-        for key in [k for k in table if k[0] == user]:
-            del table[key]
+        table.pop((user, chat), None)
+        conversation_state.bounded(table)

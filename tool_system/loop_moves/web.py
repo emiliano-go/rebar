@@ -66,6 +66,8 @@ def moves(turn: Turn) -> dict[str, Move]:
             text = "Web: waiting for the documents, round %d" % state.attempt
             return Obs("missing", text, data={"trace": text, "refused": True, "more": True})
         query = state.wanted.pop(state.part, None)
+        if state.part in state.own_file and not scope.asked_out(part):
+            return None             # their file was read: the web cannot know what it lacks
         if not may_leave(part):
             return None
         # their own records were read and hold nothing: that question stays here unless they ask

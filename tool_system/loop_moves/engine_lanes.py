@@ -29,8 +29,29 @@ def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
     return Move(name, run, writes=(lambda p: True) if writes else (lambda p: False))
 
 
+def _received(turn: Turn, name: str) -> Move:
+    """What was handed over is read before anything outside is asked. A refusal about it is the
+    answer: the web cannot know what the person's own file lacks."""
+    def run(part, state):
+        if turn.refused:
+            return Obs("failed", "; ".join("%s: %s" % pair for pair in turn.refused[:3]), data={"trace": "Received: refused"})
+        got = turn.ctl.loop_lane(name, part)
+        if not got:
+            return None
+        from api_core import render
+        if got.get("tables"):           # there is prose beside them, which may still say it
+            state.tables = got["tables"]
+            state.own_file.add(state.part)
+            return Obs("missing", str(render(got)), data={"trace": "Received: not in the tables", "lacks": True, "result": {**got, "own_file": True}})
+        status = "done" if got.get("status") == "done" and not got.get("refused") else "failed"
+        state.own_file.add(state.part)
+        return Obs(status, str(render(got)), data={"trace": "Received: %s" % got.get("status"), "result": {**got, "own_file": True}})
+    return Move(name, run, writes=lambda p: bool(turn.files))
+
+
 def moves(turn: Turn) -> dict[str, Move]:
-    return {"shell": _lane(turn, "shell", "Shell", writes=True), "code": _lane(turn, "code", "Code"),
+    return {"received": _received(turn, "received"), "read_back": _received(turn, "read_back"),
+            "shell": _lane(turn, "shell", "Shell", writes=True), "code": _lane(turn, "code", "Code"),
             "document_commands": _lane(turn, "document_commands", "Documents", writes=True, rescue=True),
             "research": _lane(turn, "research", "Research"),
             "summarize": _lane(turn, "summarize", "Summarize"),
