@@ -312,11 +312,17 @@ MAX_DEPTH = 2          # descriptions inside descriptions
 def _lacks(stated: reading.Reading, obs: Obs, changes: list) -> list[str]:
     """What a store did or showed without: only results over the user's records are held to it."""
     got = obs.data.get("result")
-    pending = isinstance(got, dict) and got.get("status") == "pending_confirm"
-    if not obs.data.get("store") or not (obs.status == "done" or pending):
-        return []
+    got = got if isinstance(got, dict) else {}
+    pending = got.get("status") in ("pending_confirm", "confirm")
+    if not (obs.data.get("store") or changes) or not (obs.status == "done" or pending):
+        return []       # a refusal or a question has not claimed to have done it
     proposed = got.get("changes") if pending else None
-    return reading.unused(stated, obs.text, [*changes, proposed] if proposed else changes)
+    lacks = reading.unused(stated, obs.text, [*changes, proposed] if proposed else changes,
+                           tuple(len(v) for v in got.values() if isinstance(v, list)))
+    asked = obs.data.get("asked")       # a lookup that lists rows none of which mention it
+    if asked and asked.rstrip("s") not in obs.text.lower():
+        lacks.append(asked)
+    return lacks
 
 
 def _known(obs: Obs, owns: bool, changes: list) -> tuple[str, str] | None:
