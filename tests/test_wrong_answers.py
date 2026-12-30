@@ -56,3 +56,13 @@ def test_the_stores_own_words_and_dates_are_not_a_subject():
     ctl = SimpleNamespace(_read=lambda _n: rows, tools={"meetings": {"name": "meetings", "nouns": {"generic": ["appointment"]}}})
     for text in ("when is my next appointment", "show my tomorrow"):
         assert act.act(ctl, Request("meetings", "query", sure=1, text=text), MEETINGS).status == "done"
+
+
+def test_the_forget_signal_is_never_run_as_words():
+    from core_py.shared import DROP_PENDING
+    from tool_system import api_big_loop
+
+    ctl = SimpleNamespace(pending={"a": 1}, plan=[1])
+    got = api_big_loop.turn({"messages": [{"role": "user", "content": DROP_PENDING}]}, ctl, "u",
+                            SimpleNamespace(turn_id="t"))
+    assert got["move"] == "drop_pending" and ctl.pending is None and ctl.plan is None

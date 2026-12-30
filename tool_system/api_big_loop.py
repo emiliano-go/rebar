@@ -184,8 +184,13 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     """One chat turn. Returns {"content", "tool_calls", "move",
     "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
     from api_text import extract_user_text
+    from core_py.shared import DROP_PENDING
 
     original_request = extract_user_text(req.get("messages") or [{}])
+    if original_request == DROP_PENDING:    # a signal, not words: forget what was being asked
+        ctl.pending = ctl.plan = None
+        return {"content": "", "tool_calls": None, "move": "drop_pending", "trace": "drop_pending",
+                "send": None, "result": None, "status": "done"}
     request = original_request
     ask_request = request
     # past turns come in as readings inside the loop: each thing an open reference could mean is
