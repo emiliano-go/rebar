@@ -50,7 +50,8 @@ def test_a_crash_names_the_organ_and_the_turn_says_one_line_without_the_request(
     api_big_loop.record(str(tmp_path), "a private question?", "crashed: ValueError: x", caught.value.graph,
                         loop=caught.value.loop, turn="t1", ms=3.0)
     line = json.loads((tmp_path / "turn_graphs.jsonl").read_text())
-    assert line["loop"][0]["outcome"] == "crashed" and line["loop"][0]["error"] == "ValueError"
+    ran = [e for e in line["loop"] if e.get("move") == "math"]      # after what was read off the words
+    assert ran[0]["outcome"] == "crashed" and ran[0]["error"] == "ValueError"
     said = capsys.readouterr().err
     assert "rebar error crash move=math" in said
     assert "turn=t1 status=crashed" in said and "crashed=math" in said and "private" not in said

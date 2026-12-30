@@ -266,6 +266,7 @@ _IN_AMOUNT = re.compile(
 _AFTER = re.compile(
     rf"\b(day after tomorrow|tomorrow|today|tonight|yesterday)\b")
 _EVERY_WEEKDAY = re.compile(rf"\bevery ({_DAY_ALT})s?\b")
+_ON_WEEKDAYS = re.compile(rf"\b(?:on )?({'|'.join(WEEKDAYS)})s\b")     # "on tuesdays" repeats
 _NEXT_WEEKDAY = re.compile(rf"\bnext ({_DAY_ALT})\b")
 _THIS_WEEKDAY = re.compile(rf"\b(?:this |on )?({_DAY_ALT})\b")
 _EVERY_MONTHLY = re.compile(rf"\bevery month on the (\d{{1,2}}){_ORD}\b")
@@ -319,7 +320,7 @@ def read_when(text: str, now: datetime) -> Reading:
         n = int(m.group(1))
         repeat, day = f"monthly:{n}", next_day_of_month(n, today)
         work = _blank(work, m)
-    m = _EVERY_WEEKDAY.search(work)
+    m = _EVERY_WEEKDAY.search(work) or _ON_WEEKDAYS.search(work)
     if m and repeat is None:
         n = _WEEKDAY_NUMBER[m.group(1)]
         repeat, day = f"weekly:{n}", next_on_or_after_weekday(n, today)

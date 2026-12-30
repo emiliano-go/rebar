@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, fields
-from decimal import ROUND_HALF_UP, Decimal, localcontext
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal, localcontext
 from fractions import Fraction
 
 from core_py.voice_lines import say
@@ -384,6 +384,27 @@ def _follow(low: str, last: Problem | None) -> Problem | None:
     return None
 
 
+_ROUND = re.compile(r"\bround(?:ed)?\s+(?:off\s+|up\s+|down\s+)?(-?[\d,]*\.?\d+)(?:\s+(up|down))?\s*(?:to\s+(?:the\s+)?(?:nearest\s+)?"
+                    r"(?:(\d+)\s+(?:decimal|place|dp|digit)|(whole|integer|ten|hundred|thousand|\d+)))?")
+
+
+def _rounded(low: str) -> Solved | None:
+    """A number rounded to places or to the nearest ten, hundred, whole; halves go away from zero."""
+    m = _ROUND.search(low)
+    if m is None:
+        return None
+    way = "up" if "up" in (m[2] or m[0].split()[1]) else "down" if "down" in (m[2] or m[0].split()[1]) else ""
+    value = Decimal(m[1].replace(",", ""))
+    unit = Decimal(1).scaleb(-int(m[3])) if m[3] else Decimal(
+        {"ten": 10, "hundred": 100, "thousand": 1000, "whole": 1, "integer": 1, None: 1}.get(m[4]) or int(m[4]))
+    if not unit:
+        return None
+    mode = {"up": ROUND_CEILING, "down": ROUND_FLOOR, "": ROUND_HALF_UP}[way]
+    out = (value / unit).quantize(Decimal(1), rounding=mode) * unit
+    shown = f"{out:,f}"
+    return Solved(shown, "done", [f"{m[1]} to the nearest {unit:f} = {shown}"])
+
+
 def solve(text: str, last: Problem | None = None) -> Solved | None:
     """The worked answer, a named missing quantity, or None when this is not ours."""
     low = text.lower()
@@ -393,6 +414,8 @@ def solve(text: str, last: Problem | None = None) -> Solved | None:
     if dated is not None:
         answer, working = dated
         return Solved(f"{answer}\n\n" + "\n".join(working), "done", working)
+    if (rounded := _rounded(low)) is not None:
+        return rounded
     converted = units.convert(text)
     if converted is not None:
         status, answer, working = converted

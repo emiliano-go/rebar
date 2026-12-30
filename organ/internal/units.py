@@ -131,6 +131,8 @@ def convert(text: str) -> tuple[str, str, list[str]] | None:
     source = after[0] if after else mentions[-1]
     target = mentions[1] if source is mentions[0] else mentions[0]
     src, dst = source[2], target[2]
+    if {_measure(src), _measure(dst)} == {"volume", _measure("oz")}:   # ounces of a volume are fluid
+        src, dst = ("floz" if u == "oz" else u for u in (src, dst))
     if _measure(src) != _measure(dst):
         return ("missing", say(None, "units.cannot", from_unit=_label(src), to_unit=_label(dst)), [])
     amount = raw.rstrip("0").rstrip(".") if "." in raw else raw

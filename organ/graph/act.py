@@ -90,7 +90,8 @@ def _asked_about(records: list, request: Request, tool: Tool, wanted: dict, spec
     """Narrowed by the day read from the words; none when they ask about a thing no record mentions."""
     for name, day in request.when.items():
         if tool.fields.get(name) == "date":
-            records = [r for r in records if str(r.get(name, ""))[:10] == day[:10]]
+            last = request.until.get(name, day)[:10]
+            records = [r for r in records if day[:10] <= str(r.get(name) or "")[:10] <= last]
     if wanted:
         return records
     known = {tool.name, tool.name.rstrip("s"), *tool.fields, *_vocabulary(spec)}
@@ -107,6 +108,9 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
     if request.ask:
         return Reply(say("act.unsure", kind=tool.name), "ask")
     fields, bad = typed(request, tool)
+    if bad and request.choices.get(bad):
+        return Reply(say("act.which_time", said=request.values[bad],
+                         items=voice.join_words_or(list(request.choices[bad]))), "ask")
     if bad:
         return Reply(say("act.unreadable", what=bad, said=request.values[bad]), "ask")
     name = main_field(tool)

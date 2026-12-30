@@ -73,5 +73,6 @@ def test_units_convert_by_table_and_refuse_different_measures():
         "100 Fahrenheit is 37.7778 Celsius")
     assert solve("212 F to C").text.startswith("212 Fahrenheit is 100 Celsius")
     assert solve("26 miles in km").status == "done"
-    assert solve("How many ounces are in 2 cups?").status == "missing"  # weight and volume
+    assert solve("How many ounces are in 2 cups?").text.startswith("2 cups is 16 fl oz")
+    assert solve("How many pounds are in 2 cups?").status == "missing"  # weight and volume
     assert solve("I ran 5 km in 30 minutes") is None  # two numbers: not a conversion

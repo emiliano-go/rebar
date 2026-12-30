@@ -10,6 +10,7 @@ def moves(turn: Turn) -> dict[str, Move]:
     def assistant(part, state):
         if not api_graph_assistant.enabled():
             return None
-        return said(api_graph_assistant.handle(turn.messages(part), trace=turn.trace), "Assistant")
+        got = api_graph_assistant.handle(turn.messages(part), trace=turn.trace)
+        return said({**got, "status": "done"}, "Assistant: %s" % got["status"]) if got else None
 
     return {"assistant": Move("assistant", assistant)}

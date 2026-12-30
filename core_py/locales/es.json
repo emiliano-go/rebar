@@ -1747,6 +1747,9 @@
   "act.unsure": [
    "Creo que va de {kind}, pero no sé qué quieres que haga. ¿Puedes decirlo de otra forma?"
   ],
+  "act.which_time": [
+   "¿\"{said}\" es {items}? Dime cuál."
+  ],
   "act.unreadable": [
    "No he podido leer \"{said}\" como {what}. ¿Me lo repites?"
   ],

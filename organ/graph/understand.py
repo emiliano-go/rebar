@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 from organ.internal import goals
-from organ.internal.timex import read_when
+from organ.internal.timex import Period, read_period, read_when
 
 ENCODER = "intfloat/e5-small-v2"
 MODEL = Path(__file__).resolve().parents[2] / "models" / "understand" / "input.pt"
@@ -46,6 +46,8 @@ class Request:
     sure: float = 0.0
     text: str = ""           # the words this request was read from
     when: dict[str, str] = field(default_factory=dict)  # date/time values as ISO, by code
+    until: dict[str, str] = field(default_factory=dict)  # the last day, when a period was asked about
+    choices: dict[str, tuple[str, ...]] = field(default_factory=dict)  # what an unclear time can mean
     referred: str = ""       # the field filled from an earlier mention
 
     @property
@@ -148,17 +150,45 @@ def understand(model, text: str, tools: Sequence[Tool], now: datetime | None = N
         b = a + int(end[i][a:a + 12].argmax())
         out.values[name] = text[int(offsets[i][a][0]):int(offsets[i][b][1])]
     moment = now or datetime.now().astimezone()
-    for name, value in out.values.items():
-        kind = tool.fields[name]
+    _read_times(out, tool, moment)
+    return out
+
+
+def _read_times(out: Request, tool: Tool, moment: datetime) -> None:
+    """The dates and times of a request, read by code. Its own words first, then with the word
+    before them ("in" 2 hours); something new also takes what the whole message says."""
+    whole = read_when(out.text, moment) if out.action == "create" else None
+    for name, kind in tool.fields.items():
         if kind not in ("date", "time"):
             continue
-        if kind == "time" and value.strip().isdigit():
-            value = "at " + value.strip()       # a bare hour in a time slot is one
-        read = read_when(value, moment)
-        stamp = read.day if kind == "date" else read.start
-        if stamp is not None and read.problem is None:
-            out.when[name] = stamp.isoformat()
-    return out
+        value = out.values.get(name, "").strip()
+        if not value:
+            stamp = whole and not whole.problem and (whole.start if kind == "time" else whole.day_stated and whole.day)
+            if stamp and name in ("date", "due", "time"):
+                out.when[name] = out.values[name] = stamp.isoformat()
+            continue
+        if kind == "time" and value.isdigit():
+            value = "at " + value       # a bare hour in a time slot is one
+        before = re.search(r"(\w+)\s+" + re.escape(value), out.text)
+        for words in (value, before and before.group(0), "in " + value):     # "for 10 minutes"
+            read = read_when(words, moment) if words else None
+            stamp = read and (read.day if kind == "date" else read.start)
+            if stamp and read.problem is None:
+                out.when[name] = stamp.isoformat()
+                break
+            if read and read.problem and read.problem.candidates:
+                out.choices[name] = read.problem.candidates
+        if name not in out.when and kind == "date" and out.action in ("query", "total"):
+            period = read_period(value, moment)
+            if isinstance(period, Period):
+                out.when[name] = period.start.isoformat()
+                out.until[name] = period.end.isoformat()
+    if whole and whole.repeat:
+        slot = next((n for n, k in tool.fields.items() if k == "value@repeat"), "")
+        if slot:
+            out.values[slot] = out.values.get(slot) or whole.repeat
+        else:
+            out.sure = 0.0      # it repeats and this store cannot hold that: not to be half saved
 
 
 def resolve(request: Request, tool: Tool, recent: Sequence[tuple[str, str]]) -> Request:

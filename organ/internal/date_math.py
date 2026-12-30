@@ -3,15 +3,46 @@ number of days before or after another. Dates are read as ISO (2027-03-15) or as
 Nothing here is a model: the answer is the calendar's."""
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import re
+
+from organ.internal import timex
 
 _ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 _MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
            "october", "november", "december")
 _WORDED = re.compile(r"\b(" + "|".join(_MONTHS) + r")\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b",
                      re.IGNORECASE)
-_DAYS = re.compile(r"\b(\d{1,4})\s+(?:more\s+)?days?\b", re.IGNORECASE)
+_SPAN = re.compile(r"\b(\d{1,4}|an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:more\s+)?"
+                   r"(day|week|month|year)s?\b", re.IGNORECASE)
+_NUMBERS = {w: n for n, w in enumerate(("one", "two", "three", "four", "five", "six", "seven", "eight",
+                                        "nine", "ten"), 1)} | {"a": 1, "an": 1}
+#: Days with a name and a fixed place in the calendar.
+_NAMED = {"christmas eve": (12, 24), "christmas": (12, 25), "xmas": (12, 25), "new year's eve": (12, 31),
+          "new years eve": (12, 31), "new year": (1, 1), "valentine": (2, 14), "halloween": (10, 31)}
+
+
+def _shift(day: dt.date, amount: int, unit: str) -> dt.date:
+    """That many days, weeks, months or years away; the 31st becomes the month's last day."""
+    if unit in ("day", "week"):
+        return day + dt.timedelta(days=amount * (7 if unit == "week" else 1))
+    months = day.month - 1 + amount * (12 if unit == "year" else 1)
+    year, month = day.year + months // 12, months % 12 + 1
+    return dt.date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def _stated(text: str, now: dt.datetime) -> list[dt.date]:
+    """The dates in the text: written in full, named, or in everyday words ("4 march", "friday")."""
+    found = [d for _, d in dates(text)]
+    if found:
+        return found
+    low = text.lower().replace("\u2019", "'")
+    for name, (month, day) in _NAMED.items():
+        if re.search(r"\b" + name + r"\b", low):
+            return [timex.next_month_day(month, day, now.date())]
+    read = timex.read_when(_SPAN.sub(" ", text), now)
+    return [read.day] if read.day and read.day_stated and read.problem is None else []
 
 
 def dates(text: str) -> list[tuple[int, dt.date]]:
@@ -31,27 +62,31 @@ def dates(text: str) -> list[tuple[int, dt.date]]:
     return sorted(found)
 
 
-def solve(text: str) -> tuple[str, list[str]] | None:
+def solve(text: str, now: dt.datetime | None = None) -> tuple[str, list[str]] | None:
     """(answer, working) for a calendar question, or None when this is not one."""
+    now = now or dt.datetime.now().astimezone()
     low = text.lower()
-    found = dates(text)
+    found = _stated(text, now)
     if not found:
         return None
     if re.search(r"\bday of the week\b|\bwhat weekday\b", low) and len(found) == 1:
-        day = found[0][1]
-        name = day.strftime("%A")
-        return name, [f"{day.isoformat()} is a {name}."]
-    if re.search(r"\bhow many days\b", low) and len(found) >= 2:
-        a, b = found[0][1], found[1][1]
+        name = found[0].strftime("%A")
+        return name, [f"{found[0].isoformat()} is a {name}."]
+    counted = re.search(r"\bhow (?:many (day|week)s|(long))\b", low)
+    if counted and (len(found) >= 2 or re.search(r"\b(?:until|till|til|since)\b", low)):
+        a, b = (found[0], found[1]) if len(found) >= 2 else (now.date(), found[0])
         n = abs((b - a).days)
-        return f"{n} days", [f"{b.isoformat()} - {a.isoformat()} = {n} days."]
-    offset = _DAYS.search(text)
-    if offset and found and re.search(r"\bwhat (?:date|day)\b", low):
-        k = int(offset[1])
-        base = found[0][1]
-        if re.search(r"\b(before|earlier|ago)\b", low):
-            k = -k
-        out = base + dt.timedelta(days=k)
-        return out.isoformat(), [f"{base.isoformat()} {'+' if k >= 0 else '-'} {abs(k)} days "
-                                 f"= {out.isoformat()}."]
+        working = [f"{b.isoformat()} - {a.isoformat()} = {n} days."]
+        if counted[1] == "week":
+            weeks, left = divmod(n, 7)
+            return f"{weeks} weeks" + (f" and {left} days" if left else ""), working
+        return f"{n} days", working
+    span = _SPAN.search(text)
+    way = re.search(r"\b(before|earlier|ago|after|from|later|past)\b", low)
+    if span and way and not counted and not re.search(r"\b(i|my|we|our)\b", low):    # not about records
+        amount = _NUMBERS.get(span[1].lower()) or int(span[1])
+        sign = -1 if way[1] in ("before", "earlier", "ago") else 1
+        out = _shift(found[0], sign * amount, span[2].lower())
+        return (f"{out.strftime('%A')} {out.day} {out.strftime('%B %Y')}",
+                [f"{found[0].isoformat()} {'+' if sign > 0 else '-'} {span[0]} = {out.isoformat()}."])
     return None

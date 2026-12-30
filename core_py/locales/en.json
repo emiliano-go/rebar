@@ -1939,6 +1939,9 @@
   "act.unsure": [
    "I think this is about {kind}, but I'm not sure what you want done. Could you say it another way?"
   ],
+  "act.which_time": [
+   "Is \"{said}\" {items}? Tell me which one."
+  ],
   "act.unreadable": [
    "I couldn't read \"{said}\" as the {what}. Could you give it again?"
   ],
