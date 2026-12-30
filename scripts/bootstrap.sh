@@ -87,6 +87,9 @@ if command -v cargo >/dev/null 2>&1; then
   cargo build --release --quiet --manifest-path decoder-rs/Cargo.toml \
     && ok "decoder-rs built (CQ, pointer-copy, vision and grammar ABI)" \
     || die "decoder-rs build failed"
+  cargo build --release --quiet --manifest-path tokenizer-rs/Cargo.toml \
+    && ok "tokenizer-rs built (compact mmap tokenizers)" \
+    || die "tokenizer-rs build failed"
 else
   say "no cargo on PATH: install Rust (https://rustup.rs); the Rust organ is required to serve documents"
 fi

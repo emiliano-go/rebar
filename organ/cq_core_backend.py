@@ -72,10 +72,13 @@ class HfTokenizerAdapter:
         sep_id: Optional[int] = None,
     ):
         if isinstance(tokenizer_or_path, (str, Path)):
-            from tokenizers import Tokenizer  # optional dependency
-
             self.tokenizer_path: Optional[Path] = Path(tokenizer_or_path)
-            self._tok = Tokenizer.from_file(str(self.tokenizer_path))
+            if os.environ.get("REBAR_LEGACY_TOKENIZER") == "1":
+                from tokenizers import Tokenizer  # dev-only A/B fallback
+                self._tok = Tokenizer.from_file(str(self.tokenizer_path))
+            else:
+                from model.rust_tokenizer import CompactTokenizer
+                self._tok = CompactTokenizer.from_file(self.tokenizer_path)
         else:
             self.tokenizer_path = None
             self._tok = tokenizer_or_path

@@ -113,3 +113,6 @@ jobs:
       - name: organ-rs tests
         working-directory: organ-rs
         run: cargo test
+      - name: tokenizer-rs tests
+        working-directory: tokenizer-rs
+        run: cargo test

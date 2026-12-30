@@ -47,6 +47,7 @@ models/*/*.rbcq
 /htr-rs/target/
 /htr-rs/models/
 /encoder-rs/target/
+/tokenizer-rs/target/
 
 # Rust-format model copies written by scripts/export_*; large, never tracked.
 /models_rust_new/

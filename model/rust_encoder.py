@@ -21,9 +21,9 @@ from pathlib import Path
 
 import numpy as np
 from safetensors.numpy import load_file
-from tokenizers import Tokenizer
 
 from model.qa import MAX_ANSWER_TOKENS, QAError, SpanAnswer
+from model.rust_tokenizer import CompactTokenizer
 
 _ROOT = Path(__file__).resolve().parents[1]
 #: the encoder library (encoder-rs); its ONNX Runtime comes from REBAR_ORT_LIBRARY or the wheel
@@ -114,7 +114,11 @@ class Encoder:
         self.width = int(meta["width"])
         self.lib = _library()
         self.handle = _session(self.lib, model, self.width)
-        self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        if os.environ.get("REBAR_LEGACY_TOKENIZER") == "1":
+            from tokenizers import Tokenizer  # dev-only A/B fallback
+            self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        else:
+            self.tokenizer = CompactTokenizer.from_file(folder / "tokenizer.json")
         self.tokenizer.no_padding()
         self.tokenizer.enable_truncation(max_length, strategy="only_second")
         head = folder / "head.safetensors"
