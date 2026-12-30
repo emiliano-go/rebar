@@ -25,6 +25,8 @@ Set `REBAR_API_PORT` to change the port. For single-user local development witho
 | `POST` | `/v1/rebar/rerank` | Bearer | Multi-channel + discriminative passage reranking |
 | `POST` | `/v1/rebar/vision` | Bearer | `SigLIP 2` zero-shot classification, `left`/`center`/`right` spatial grid, and verify-first Tesseract OCR |
 
+The `/v1/rebar/ask`, `/rerank`, `/verify` and `/route-tool` routes need the loaded CQ model. When it is not loaded they answer `503` with `{"error": {"message": "...", "type": "model_unavailable"}}` naming what is missing; there is no word-overlap substitute. `/v1/rebar/capabilities` still answers `200` with `"loaded": false`.
+
 For the full generated route table (including memory, records, pipelines, and OIDC/SCIM routes), see [HTTP API Reference](../reference/api.md) and [`openapi.json`](../reference/openapi.json).
 
 ## Authentication
