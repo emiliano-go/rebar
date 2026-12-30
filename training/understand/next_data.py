@@ -24,7 +24,7 @@ TOPICS = [*KEEPS, "a flat that is being renovated", "a sports team", "a small sh
 HELD = HELD_KEEPS | {"recipes", "a building site"}      # never trained on: the exam's
 SORTS = ("saved", "found", "read", "worked out", "changed", "removed", "called")
 FIELDS = [("title", "amount"), ("title", "day", "time"), ("title", "day"), ("title", "count"), ("title", "place", "day"), ("title", "person", "day"),
-          ("title", "amount", "day"), ("title", "status")]
+          ("title", "amount", "day"), ("title", "note")]
 NUMBERS = [("title", "amount"), ("title", "count"), ("title", "amount", "day")]
 NEEDS = {"change": ["saved", "changed"], "undo": ["saved", "changed"], "again": [s for s in SORTS if s not in ("changed", "removed")], "more": ["saved", "found", "read", "called"], "work": ["saved", "found", "worked out"]}
 
@@ -126,7 +126,8 @@ def make(job) -> list[dict]:
     got = g.lines(g.chat("You write what a person TYPES TO their assistant in the middle of a chat, in plain English. One message per line, no numbering, never answer.",
                          "So far, oldest first:\n" + "\n".join(f"- {s}" for s in told) + f"\n{about}Write 8 very different next messages in which "
                          f"the person {meaning.NEXT[label]}. People do not repeat what was just done; they point back at it or leave it out. "
-                         f"Write them {rng.choice([style, style, 'in 2 to 5 words'])}. Name concrete things where something new is said, no placeholders."))
+                         f"Write them {rng.choice([style, style, 'short, as typed on a phone in a hurry, but a whole thought'])}. "
+                         + ("Each says the new value itself. " if label == "change" else "") + "Name concrete things where something new is said, no placeholders."))
     out = []
     for text in dict.fromkeys(got):
         if not 2 <= len(text) <= 200 or re.search(r"[\[\]{}<>]", text):

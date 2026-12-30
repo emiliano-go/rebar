@@ -152,3 +152,9 @@ def test_the_head_is_trained_on_the_lines_it_will_read():
     called = next_data.past("called", {"verb": "get", "kind": "hive", "title": "Clover", "count": 3})
     chat = [_user("a"), *_chat(("get_hive", {"name": "Clover"}, {"count": 3}))[1:3], _user("b")]
     assert called.line == chat_graph.steps(chat_graph.whole(chat, [], _text))[0].line
+
+
+def test_every_field_the_data_talks_about_is_in_the_line():
+    from training.understand import next_data
+    for fields in next_data.FIELDS:
+        assert all(f in next_data.past("saved", dict.fromkeys(fields, "x")).line for f in fields)
