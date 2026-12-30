@@ -3,6 +3,10 @@ an earlier one, on the past graph, and the loop asks it again in the place named
 
 Who reads such a message is not decided here: `Reader` is what big_loop.run is given. Here is what a
 reader may choose from (`earlier`), and what the loop does with its choice.
+
+Proof: proofs/RebarElsewhere.lean models `earlier`, the place filter (`only`: no move that saves runs
+there) and `again`; tests/test_elsewhere.py::test_the_same_in_lean runs both on the same random chats.
+Not modelled there: `reader` and the step head that chooses the question.
 """
 from __future__ import annotations
 
