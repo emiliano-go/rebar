@@ -22,7 +22,7 @@ from typing import Any, NamedTuple
 
 import numpy as np
 
-from organ.graph import chat_graph, state_text
+from organ.graph import chat_graph, links, state_text
 from organ.graph.state_text import StateText
 from organ.graph.turn_graph import TurnGraph
 
@@ -378,20 +378,40 @@ def model() -> StepHead:
 
 def plan(graph: TurnGraph, tools: list[dict], head: Any = None, seen: Callable[[str, str], None] = lambda what, why: None) -> Outcome:
     """The steps to give out now. `graph`: the chat with the request in hand as its last turn; it is
-    not changed. Every round reads the graph with what the rounds before added to it."""
+    not changed. Every round reads the turns the request hangs on (links.py) with what the rounds
+    before added; the whole chat is read only when something is found nowhere in those."""
     head = head or model()
-    graph = TurnGraph(graph.commits)
-    now = max(n["turn"] for n in graph.nodes().values())
-    request = [i for i, n in graph.requests().items() if n["turn"] == now][-1]
+    nodes = graph.nodes()
+    now = max(n["turn"] for n in nodes.values())
+    request = [i for i, n in nodes.items() if n["kind"] == "request" and n["turn"] == now][-1]
+    near = links.linked(graph, tools)
+    read = links.view(graph, near)
+    more = len({n["turn"] for n in nodes.values()}) > len(near) + 1
+    added: list[tuple[str, dict]] = []      # what the rounds put on the graph
+
+    def put(kind: str, data: dict) -> None:
+        added.append((kind, data))
+        _put(read, now, request, kind, data)
+
+    def whole() -> TurnGraph:
+        out = TurnGraph(graph.commits)
+        for kind, data in added:
+            _put(out, now, request, kind, data)
+        return out
+
     by_name = {t["name"]: t for t in tools}
     steps: list[Step] = []
     looked: set[str] = set()                # tools already found lacking: once each
     while len(steps) < MOST:
-        name = head.next(graph, tools)
+        name = head.next(read, tools)
+        if name == ASK and more:            # nobody is asked for what an earlier turn may hold
+            name = head.next(whole(), tools)
         seen("step", name)
         if name in (FINISH, ASK):
             return Outcome(steps, "wait" if steps else name)
-        args, origins, lacks = head.values(graph, by_name[name])
+        args, origins, lacks = head.values(read, by_name[name])
+        if lacks and more:
+            args, origins, lacks = head.values(whole(), by_name[name])
         if lacks:
             seen("lacks", "%s: %s" % (name, ", ".join(lacks)))
             if steps:                       # the steps given out may bring it
@@ -399,17 +419,17 @@ def plan(graph: TurnGraph, tools: list[dict], head: Any = None, seen: Callable[[
             if name in looked:
                 return Outcome([], ASK, (name, tuple(lacks)))
             looked.add(name)
-            _put(graph, now, request, "miss", {"needs": ", ".join(x.replace(".", " ") for x in lacks), "tool": name, "status": "missing"})
+            put("miss", {"needs": ", ".join(x.replace(".", " ") for x in lacks), "tool": name, "status": "missing"})
             continue
-        if _done(graph, now, name, args):   # the same again would change nothing
+        if _done(read, now, name, args):    # the same again would change nothing
             return Outcome(steps, "wait" if steps else FINISH)
         steps.append(Step(name, args, origins))
-        _put(graph, now, request, "call", {"tool": name, "args": args})
+        put("call", {"tool": name, "args": args})
     return Outcome(steps, "wait")
 
 
 def _put(graph: TurnGraph, turn: int, request: str, kind: str, data: dict) -> None:
-    ident = "n%d" % (len(graph.nodes(live_only=False)) + 1)
+    ident = "s%d" % (len(graph.nodes(live_only=False)) + 1)
     graph.commit("step", [["node", {"id": ident, "kind": kind, "data": data, "for": request, "parents": [], "turn": turn, "of": "", "was": ident}]])
 
 
