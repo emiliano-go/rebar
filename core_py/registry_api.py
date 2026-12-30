@@ -582,6 +582,19 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         from organ.graph.judge import judge
         return judge(question, reply)
 
+    def _own_records_note(self, text, got):
+        """"No tool" for a question about their own records says so, and that the web is not asked."""
+        if not (isinstance(got, dict) and got.get("status") == "abstain" and got.get("reason") == "no_tool"
+                and self._personal_ask(text) and self._surface("web").get("may_answer_personal") is not True):
+            return got
+        from core_py.handle_core import _store_could_hold
+
+        note = "asks about your own records, so it is not answered from the web"
+        if _store_could_hold(text, self.tools):
+            return {**got, "note": got.get("note") or note}
+        return {"status": "abstain", "reason": "no_record", "detail": "nothing in your records mentions that",
+                "note": note}
+
     def loop_lane(self, name, text):
         """One of the engine's jobs as a move of the big loop, or None when it is not that job.
         The same screens the engine puts before them apply; a pending question is the engine's."""
@@ -759,7 +772,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         if name == "followup":
             return self._elaboration_turn(text)
         if name == "route":
-            return self._execute_route(text, text.lower().strip(), text)
+            return self._own_records_note(text, self._execute_route(text, text.lower().strip(), text))
         if name == "claim":
             claim_verify = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'claim_verify')
             return claim_verify.verify(self, text)

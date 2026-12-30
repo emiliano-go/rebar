@@ -5,20 +5,6 @@ from organ.graph.big_loop import Move, Obs
 
 from .base import Turn, status_of
 
-def _own_records(ctl, part: str, got: dict) -> dict:
-    """"No tool" for a question about their own records says so, and that the web is not asked."""
-    if not (got.get("status") == "abstain" and got.get("reason") == "no_tool"
-            and ctl._personal_ask(part) and ctl._surface("web").get("may_answer_personal") is not True):
-        return got
-    from core_py.handle_core import _store_could_hold
-
-    note = "asks about your own records, so it is not answered from the web"
-    if _store_could_hold(part, ctl.tools):
-        return {**got, "note": got.get("note") or note}
-    return {"status": "abstain", "reason": "no_record", "detail": "nothing in your records mentions that",
-            "note": note}
-
-
 def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
           writes: bool = False, rescue: bool = False) -> Move:
     def run(part, state):
@@ -35,8 +21,6 @@ def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
         if got.get("wants"):                       # a search the engine allows: the web move's to make
             state.wanted[state.part] = got["wants"]
             return Obs("missing", "", data={"trace": "%s: search" % label, "wants": "web"})
-        if name == "route":
-            got = _own_records(turn.ctl, part, got)
         from api_core import render
         return Obs(status_of(got.get("status")), str(render(got)),
                    data={"trace": "%s: %s" % (label, got.get("status")),

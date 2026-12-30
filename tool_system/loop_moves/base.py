@@ -58,8 +58,7 @@ class Turn:
         self.original = req.get("messages") or [{}]
         raw_asked = extract_user_text(self.original)
         self.raw_asked = raw_asked
-        self.asked = (ctl._strip_polite_wrapper(raw_asked)
-                      if hasattr(ctl, "_strip_polite_wrapper") else raw_asked)
+        self.asked = ctl._strip_polite_wrapper(raw_asked)
         self.images = extract_user_images(self.original)
         self.from_user = self.original[-1].get("role") == "user"
         # a picture or a tool result coming back is not a plain message

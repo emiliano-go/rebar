@@ -162,27 +162,24 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
 
 
 def _prepare(ctl: Any, staged: Any, text: str) -> str:
-    if hasattr(ctl, "_strip_polite_wrapper"):
-        text = ctl._strip_polite_wrapper(text)
-    return staged._prepare_referents(text) if hasattr(ctl, "_prepare_referents") else text
+    return staged._prepare_referents(ctl._strip_polite_wrapper(text))
 
 
-def _pick(req: dict[str, Any]):
+def _pick(turn: Turn):
     """The kind of a plain message chooses its moves; a picture or a tool's result has its own order."""
-    turn = Turn(req, None, "", None)
     if not turn.plain:
         return None
     from loop_moves import kinds
     from organ.graph import message_kind
 
-    before = next((said for said, _ in reversed(_turns(list(req.get("messages") or [])))), "")
+    before = next((said for said, _ in reversed(_turns(list(turn.original)))), "")
     return kinds.picker(lambda part: message_kind.ranked(part, before))
 
 
 def _check(ctl: Any, obs: Any) -> Any:
     """Before a result is judged: read it off the store again, cite it, and let a refusal pass on."""
     raw = obs.data.get("result")
-    if isinstance(raw, dict) and hasattr(ctl, "_verify") and "parts" not in raw:
+    if isinstance(raw, dict) and "text" not in raw and "parts" not in raw:     # already worded: not the engine's
         verified = ctl._with_evidence(ctl._verify(raw))
         if verified != raw:
             from api_core import render
@@ -225,7 +222,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                                   readings=lambda part: context.meanings(part, earlier),
                                   prepare=lambda text: _prepare(ctl, staged, text),
                                   check=lambda obs: _check(staged, obs),
-                                  pick=_pick(req))
+                                  pick=_pick(Turn(req, staged, user, trace)))
             request = result.state.request
         except Exception as exc:
             from core_py import rebar_access
