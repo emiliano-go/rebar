@@ -72,9 +72,11 @@ def moves(turn: Turn) -> dict[str, Move]:
         # their own records were read and hold nothing: that question stays here unless they ask
         if any(o.data.get("read_miss") for _, o in state.misses) and not scope.asked_out(part):
             return None
-        # a question nothing answered, or whose answer was rolled back: search, if it may
+        # a question about the world (the documents had their turn before this move), or one that
+        # nothing answered or whose answer was rolled back: search, if it may
         if query is None and part.rstrip().endswith("?") and turn.ctl.web_allowed(part) \
-                and (state.misses or state.graph.rejected(part) or getattr(state, "documents_failed", False)):
+                and (state.kind == "lookup" or state.misses or state.graph.rejected(part)
+                     or getattr(state, "documents_failed", False)):
             query = part
         if query is None:
             return None
