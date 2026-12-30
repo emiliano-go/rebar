@@ -1,5 +1,5 @@
 """Task recipes, reasoning turns, notifications, brief and usage accounting."""
-from core_py.loud import fell_back as _fell_back
+from core_py.loud import failed as _failed, fell_back as _fell_back
 import datetime
 
 import contextlib
@@ -168,9 +168,8 @@ def _run_task_recipe(ctl, task, now):
             import dashboard_connections as dc
             feed = dc.feed(ctl.data, refresh=True)
             return {"status": "done", "connections": len(feed.get("connections") or [])}
-        except Exception as exc:
-            _fell_back()
-            return {"status": "failed", "reason": str(exc)}
+        except Exception:
+            return {"status": "failed", "reason": _failed()}
     pipe = _task_pipeline(ctl, task)
     if pipe is None:
         return {"status": "failed", "reason": "task pipeline not found"}
@@ -180,18 +179,15 @@ def _run_task_recipe(ctl, task, now):
         # worker dies between the write and its checkpoint: a retry resumes
         # the same run and reconciles the pending intent from the journal.
         return pl.run_pipeline(ctl, pipe, gate=gate, key=key)
-    except Exception as exc:
-        _fell_back()
-        return {"status": "failed", "reason": str(exc)}
+    except Exception:
+        return {"status": "failed", "reason": _failed()}
 
 def _safe_run_task_recipe(ctl, task, now):
     """Run one recipe; a broken task must not end the whole tick."""
     try:
         result = _run_task_recipe(ctl, task, now)
-    except Exception as exc:
-        _fell_back()
-        return {"status": "failed",
-                "reason": "%s: %s" % (type(exc).__name__, exc)}
+    except Exception:
+        return {"status": "failed", "reason": _failed()}
     if not isinstance(result, dict):
         return {"status": "failed", "reason": "recipe returned no result"}
     return result

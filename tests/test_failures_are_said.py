@@ -134,8 +134,31 @@ def test_broken_registry_is_raised(tmp_path, monkeypatch):
 
 
 def test_a_turn_that_got_nowhere_is_not_done(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(os.environ["REBAR_MCP_HOME"])
     from rebar_mcp_server.engine_tool_ctl import ToolCtl
     import api_big_loop
     monkeypatch.setattr(api_big_loop, "_unsourced", lambda text, changes, move: "nothing accounts for it" if "milk" in text else "")
     reply = ToolCtl(user="u", data=str(tmp_path)).turn("add milk to my shopping list")
     assert reply["status"] == "failed", reply
+
+
+def test_one_broken_task_fails_alone(tmp_path, monkeypatch):
+    import datetime
+    from core_py import loud
+    from rebartools import tool_ctl
+    import proactive as pa
+    ctl = tool_ctl.ToolCtl(user="u", data=str(tmp_path))
+    ctl._settings_save({"rebar_proactive_mode": "act"})
+    bad, good = [pa.save_task(ctl, {"name": n, "recipe": {"kind": "brief"},
+                                    "trigger": {"type": "time", "schedule": {"every": "day", "at": "09:00"}}}) for n in ("bad", "good")]
+    noted = []
+    monkeypatch.setattr(loud.observe, "record", lambda name, what, **_: noted.append(what["error"]))
+
+    def run(_ctl, task, _now):
+        if task["id"] == bad["id"]:
+            raise RuntimeError("boom")
+        return {"status": "done"}
+    monkeypatch.setattr(pa, "_run_task_recipe", run)
+    got = pa.tick(ctl, now=datetime.datetime(2026, 12, 14, 10, 0, tzinfo=datetime.timezone.utc))
+    said = {a["id"]: a["status"] for a in got["actions"]}
+    assert said == {bad["id"]: "failed", good["id"]: "done"} and "RuntimeError" in noted

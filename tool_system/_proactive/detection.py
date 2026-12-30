@@ -1,5 +1,5 @@
 """Outbox delivery, pattern detection, suggestion cards and tick state application."""
-from core_py.loud import fell_back as _fell_back
+from core_py.loud import failed as _failed, fell_back as _fell_back
 import datetime
 
 import hashlib
@@ -42,10 +42,10 @@ def _deliver_outbox(ctl, engine, now=None, limit=50):
                     _save_store(ctl, store)
             engine.outbox_done(row["id"], row["lease_token"], now=now)
             delivered += 1
-        except Exception as exc:  # noqa: BLE001 - delivery retries
+        except Exception:  # noqa: BLE001 - delivery retries
             # the row keeps the error text and is retried; a failed record of
             # that error raises from the store
-            engine.outbox_fail(row["id"], row["lease_token"], str(exc),
+            engine.outbox_fail(row["id"], row["lease_token"], _failed(),
                                now=now)
     return delivered
 

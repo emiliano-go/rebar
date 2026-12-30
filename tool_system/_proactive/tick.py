@@ -1,5 +1,5 @@
 """The locked tick loop, quiet-hours and trigger validation, task persistence."""
-from core_py.loud import fell_back as _fell_back
+from core_py.loud import failed as _failed, fell_back as _fell_back
 import datetime
 
 import json
@@ -74,9 +74,10 @@ def _tick_locked(ctl, specs, now, mode):
             pending = None
         try:
             due = pl.is_due(pipe, st.get("last_run"), now)
-        except Exception:
-            _fell_back()
-            due = False
+        except Exception:       # its schedule cannot be read: this one fails, the others go on
+            actions.append({"id": pid, "pipeline": st["pipeline"], "action": mode,
+                            "status": "failed", "reason": _failed()})
+            continue
         if not due and pending:
             # a paused run whose harness result has arrived is not due by the
             # schedule, but it still has to be resumed
@@ -86,9 +87,8 @@ def _tick_locked(ctl, specs, now, mode):
         if mode == "prepare":
             try:
                 verdict = pl.validate_pipeline(pipe, specs=specs)
-            except Exception as e:
-                _fell_back()
-                verdict = {"valid": False, "violations": [str(e)]}
+            except Exception:
+                verdict = {"valid": False, "violations": [_failed()]}
             actions.append({"id": pid, "pipeline": st["pipeline"],
                             "action": "prepared", "valid": verdict["valid"],
                             "violations": verdict["violations"]})
@@ -142,8 +142,8 @@ def _tick_locked(ctl, specs, now, mode):
         try:
             result = pl.run_pipeline(ctl, pipe, specs=specs, results=prior,
                                      gate=gate, key=key)
-        except Exception as e:
-            result = {"status": "failed", "reason": str(e)}
+        except Exception:
+            result = {"status": "failed", "reason": _failed()}
         finally:
             # An unfinished run (failed or paused for the harness) keeps its
             # ledger run open for the resume; its flock must not stay held.
