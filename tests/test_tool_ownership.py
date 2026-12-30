@@ -102,4 +102,4 @@ def test_a_turn_round_trips_through_the_mcp_server():
     assert proc is not None and proc.poll() is None
     assert proc.pid != os.getpid(), "the engine must be another process"
     listed = ctl.turn("what is on my shopping list")
-    assert listed.get("count") == 1, listed
+    assert "milk" in listed["text"].lower()
