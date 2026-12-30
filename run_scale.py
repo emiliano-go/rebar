@@ -38,7 +38,7 @@ def main():
         timed_out = False
         try:
             signal.setitimer(signal.ITIMER_REAL, args.timeout)
-            r = c.handle(q)
+            r = c.turn(q)
             signal.setitimer(signal.ITIMER_REAL, 0)
         except QTimeout:
             signal.setitimer(signal.ITIMER_REAL, 0)

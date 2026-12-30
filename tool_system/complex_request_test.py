@@ -100,7 +100,7 @@ check("a sentence with no day expression is not a day",
       temporal.parse("add milk to my shopping list", BASE) is None)
 
 ctl = fresh()
-r = ctl.handle("schedule a meeting with Ana the day after tomorrow at noon")
+r = ctl.turn("schedule a meeting with Ana the day after tomorrow at noon")
 got = rows(ctl, "meetings")
 check("the composed date reaches the record",
       bool(got) and got[-1].get("date") == "2026-12-20"
@@ -110,8 +110,8 @@ shutil.rmtree(ctl.data, ignore_errors=True)
 print("complex_request: references to the last record")
 
 ctl = fresh()
-ctl.handle("schedule a meeting with Ana on friday at 3pm")
-r = ctl.handle("also schedule one with Bob at the same time")
+ctl.turn("schedule a meeting with Ana on friday at 3pm")
+r = ctl.turn("also schedule one with Bob at the same time")
 meets = rows(ctl, "meetings")
 bob = [m for m in meets if m.get("who") == "Bob"]
 check("'at the same time' fills the time from the last record",
@@ -120,25 +120,25 @@ check("and the day it belongs to, when the sentence names none",
       bool(bob) and bob[-1].get("date") == "2026-12-18", bob)
 check("the resolution is said out loud",
       any("same time" in step for step in (r.get("resolved") or [])), r)
-r = ctl.handle("schedule a meeting with Cy at the same time on monday")
+r = ctl.turn("schedule a meeting with Cy at the same time on monday")
 cy = [m for m in rows(ctl, "meetings") if m.get("who") == "Cy"]
 check("a stated day is kept, only the time is carried",
       bool(cy) and cy[-1].get("date") == "2026-12-14"
       and cy[-1].get("time") == "15:00", (r, cy))
 
-ctl.handle("add a note with Ana: bring the deck")
-r = ctl.handle("add a note with the same person: call the bank")
+ctl.turn("add a note with Ana: bring the deck")
+r = ctl.turn("add a note with the same person: call the bank")
 pending = ctl.pending or {}
 check("a person carries across tools by meaning, not column name",
       (pending.get("changes") or {}).get("contact") == "Ana", (r, pending))
 shutil.rmtree(ctl.data, ignore_errors=True)
 
 ctl = fresh()
-r = ctl.handle("schedule a meeting with Ana at the same time")
+r = ctl.turn("schedule a meeting with Ana at the same time")
 check("a reference with nothing behind it is not invented",
       r.get("status") == "abstain" and not r.get("resolved"), r)
-ctl.handle("schedule a meeting with Ana on friday at 3pm")
-r = ctl.handle("is it the same time in tokyo?")
+ctl.turn("schedule a meeting with Ana on friday at 3pm")
+r = ctl.turn("is it the same time in tokyo?")
 check("a question about a clock is not a reference to a record",
       not r.get("resolved"), r)
 shutil.rmtree(ctl.data, ignore_errors=True)
@@ -149,18 +149,18 @@ ctl = fresh()
 for text in ("schedule a meeting with Ana on 2026-12-14 at 9am",
              "schedule a meeting with Bob on 2026-12-16 at 10am",
              "schedule a meeting with Cy on 2026-12-21 at 11am"):
-    ctl.handle(text)
-r = ctl.handle("which meetings do I have between monday and wednesday?")
+    ctl.turn(text)
+r = ctl.turn("which meetings do I have between monday and wednesday?")
 who = sorted((m.get("who") or "") for m in (r.get("records") or []))
 check("the span keeps every day in it and drops the rest",
       who == ["Ana", "Bob"], (r, who))
-r = ctl.handle("which meetings do I have from 2026-12-21 to 2026-12-23?")
+r = ctl.turn("which meetings do I have from 2026-12-21 to 2026-12-23?")
 check("an explicit span reads the same way",
       [m.get("who") for m in (r.get("records") or [])] == ["Cy"], r)
-r = ctl.handle("which meetings with Ana are between monday and wednesday?")
+r = ctl.turn("which meetings with Ana are between monday and wednesday?")
 check("the subject filter still applies inside the span",
       [m.get("who") for m in (r.get("records") or [])] == ["Ana"], r)
-r = ctl.handle("which meetings do I have between 2026-12-01 and 2026-12-03?")
+r = ctl.turn("which meetings do I have between 2026-12-01 and 2026-12-03?")
 check("an empty span is an honest refusal, not the whole store",
       r.get("status") == "abstain" and "between" in str(r.get("note")), r)
 shutil.rmtree(ctl.data, ignore_errors=True)
@@ -168,20 +168,20 @@ shutil.rmtree(ctl.data, ignore_errors=True)
 print("complex_request: a conditional is one request")
 
 ctl = fresh()
-ctl.handle("add milk to my shopping list")
-r = ctl.handle("if unicorn is on my shopping list, remove it")
+ctl.turn("add milk to my shopping list")
+r = ctl.turn("if unicorn is on my shopping list, remove it")
 check("a condition that does not hold never runs its consequence",
       not ctl.pending and rows(ctl, "shopping"), (r, ctl.pending))
 check("and the false condition is not a silent no-op",
       r.get("status") in ("abstain", "done") and r.get("tool") == "plan", r)
-r = ctl.handle("if milk is on my shopping list, remove it")
+r = ctl.turn("if milk is on my shopping list, remove it")
 check("a condition that does hold gates the consequence",
       (ctl.pending or {}).get("action") == "delete"
       and "met" in str(r.get("condition")), (r, ctl.pending))
-ctl.handle("decline")
+ctl.turn("decline")
 check("declining keeps the item", bool(rows(ctl, "shopping")),
       rows(ctl, "shopping"))
-r = ctl.handle("if you can, remove all my shopping items")
+r = ctl.turn("if you can, remove all my shopping items")
 check("a conditional wrapper cannot smuggle a bulk delete",
       r.get("reason") == "unsupported" and bool(rows(ctl, "shopping")), r)
 shutil.rmtree(ctl.data, ignore_errors=True)

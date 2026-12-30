@@ -85,7 +85,7 @@ verdict("M5 every declared store is a real archive", not MISSING,
         {"missing": MISSING, "declared": STORES})
 
 # --- M6 to M12 a correction is data, not an overwrite ----------------------
-ctl.handle("remember that my wifi is net5")
+ctl.turn("remember that my wifi is net5")
 first = ctl._read("facts")[0]
 verdict("M6 a record carries when it became true",
         bool(first.get("valid_from")), first)
@@ -115,7 +115,7 @@ CHAIN = [(w.get("changed") or {}).get("value")
 verdict("M11 history keeps the chain in order",
         CHAIN == ["net5", "net6"], CHAIN)
 
-out = ctl.handle("what is my wifi")
+out = ctl.turn("what is my wifi")
 RECS = out.get("records") or []
 verdict("M12 a question answers the current value",
         bool(RECS) and RECS[0].get("value") == "net7", out)

@@ -252,9 +252,9 @@ def score(handler=None):
             raise RuntimeError("registry still invalid after seeding")
         # data = users root: the
         # engine joins <root>/users/<user> itself; seeds sit in that dir
-        r = ctl.handle(it["text"])
+        r = ctl.turn(it["text"])
         if r.get("status") == "pending_confirm":
-            ctl.handle("wait")            # drain: the gate must reset cleanly
+            ctl.turn("wait")            # drain: the gate must reset cleanly
         ok, why = _check(r, it["gold"])
         rows.append({"id": it["id"], "kind": it["kind"], "text": it["text"],
                      "status": r.get("status"), "tool": r.get("tool"),

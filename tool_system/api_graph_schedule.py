@@ -76,10 +76,10 @@ class ControllerStore:
             return stored
         if archive == sched.JOBS:
             # the engine asks for the standing job and holds it until its own confirm
-            asked = self._ctl.handle(reminder_sentence(record, self._tz))
+            asked = self._ctl.turn(reminder_sentence(record, self._tz))
             if (asked or {}).get("status") != "pending_confirm":
                 raise sched.ScheduleError("engine_refused")
-            done = self._ctl.handle("confirm")
+            done = self._ctl.turn("confirm")
             if (done or {}).get("status") != "done":
                 raise sched.ScheduleError("engine_refused")
             return dict(record, id=str(done.get("id") or ""))
@@ -98,10 +98,10 @@ class ControllerStore:
                 raise sched.ScheduleError("engine_refused")
             return
         if archive == sched.JOBS:
-            asked = self._ctl.handle(f"cancel reminder {row.get('id', '')}")
+            asked = self._ctl.turn(f"cancel reminder {row.get('id', '')}")
             if (asked or {}).get("status") != "pending_confirm":
                 raise sched.ScheduleError("engine_refused")
-            done = self._ctl.handle("confirm")
+            done = self._ctl.turn("confirm")
             if (done or {}).get("status") != "done":
                 raise sched.ScheduleError("engine_refused")
             return

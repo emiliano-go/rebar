@@ -116,7 +116,7 @@ def main(argv=None):
         for i, it in enumerate(items):
             started = time.time()
             try:
-                r = ctl.handle(prompt_for(it))
+                r = ctl.turn(prompt_for(it))
                 status = r.get("status") if isinstance(r, dict) else None
                 reason = r.get("reason") if isinstance(r, dict) else None
                 pred_text = L.extract_pred(r)

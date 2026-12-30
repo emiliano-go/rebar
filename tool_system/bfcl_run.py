@@ -6,7 +6,7 @@ function registered as a real tool - the deployment question is "what
 happens when ~300 more tools join the model". The irrelevance category
 (queries that must call NO function) runs against the same registry.
 
-Measurement ladder (each run through the full ToolCtl.handle() surface):
+Measurement ladder (each run through the full ToolCtl.turn() surface):
   route  - did routing pick the right tool (whatever happened after)?
   action - did the CRUD/action grammar parse the query's verb at all?
   args   - did extraction fill fields matching the gold answers?
@@ -245,8 +245,8 @@ def control_handle(ctl, q, spec):
     mod = _controller_mod()
     if (mod is None or not mod.enabled("args") or not mod.acting()
             or not _truthy_env("REBAR_STEP_CONTROLLER_RETRY", "1")):
-        return ctl.handle(q)
-    first = ctl.handle(q)
+        return ctl.turn(q)
+    first = ctl.turn(q)
     st = _CONTROLLER.setdefault("stats", {})
     if _call_ok(first):
         return first
@@ -263,7 +263,7 @@ def control_handle(ctl, q, spec):
             query = "%s with %s" % (q, name)
         else:
             query = q
-        r = ctl.handle(query)
+        r = ctl.turn(query)
         ok = _call_ok(r)
         outcomes.append((hint, r, ok))
         meta = {"ok": ok, "status": r.get("status"),
@@ -679,7 +679,7 @@ def _run_official(simple, irrel, gold):
             data=os.path.join(WORK, "official", "irrel", str(idx)),
             registry={"tools": [v[0] for v in specs.values()]})
         q = inst["question"][0][0]["content"]
-        r = ctl.handle(q)
+        r = ctl.turn(q)
         _bm.add_provenance(prov, r)
         ir_total += 1
         if r.get("status") == "abstain":
@@ -817,7 +817,7 @@ def main():
         if bfcl_name not in tool_of:
             continue
         q = inst["question"][0][0]["content"]
-        r = ctl.handle(q)
+        r = ctl.turn(q)
         _bm.add_provenance(prov, r)
         total += 1
         if r.get("tool") != tool_of[bfcl_name]:
@@ -885,7 +885,7 @@ def main():
     ir_viol = {}
     for inst in irrel:
         q = inst["question"][0][0]["content"]
-        r = ctl.handle(q)
+        r = ctl.turn(q)
         _bm.add_provenance(prov, r)
         ir_total += 1
         if r.get("status") == "abstain":

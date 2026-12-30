@@ -318,14 +318,14 @@ def planned_calls(ctl, query, specs, pair=True, rebuild_sets=False,
     for clause in request_clauses(query, specs, sentences=sentences):
         start = len(calls)
         part = (_respectively(clause, specs) if pair else []) \
-            or calls_from_result(ctl.handle(clause), specs)
+            or calls_from_result(ctl.turn(clause), specs)
         tails = continuation_tails(clause)
         if not part and tails:
             # The whole sentence routed nowhere but it states a continuation:
             # plan the head on its own so the tail continues a real call.
             head = continuation_head(clause)
             if head:
-                part = calls_from_result(ctl.handle(head), specs)
+                part = calls_from_result(ctl.turn(head), specs)
                 if not part:
                     # The head may route nowhere while its figures are
                     # exactly the schema's numeric arguments, in order.
@@ -348,10 +348,10 @@ def planned_calls(ctl, query, specs, pair=True, rebuild_sets=False,
                                        _call_spec(previous, specs))
                 tail_calls = [repeated] if repeated else []
             if not tail_calls:
-                tail_calls = calls_from_result(ctl.handle(tail), specs)
+                tail_calls = calls_from_result(ctl.turn(tail), specs)
             if not tail_calls:
                 tail_calls = calls_from_result(
-                    ctl.handle("also " + tail), specs)
+                    ctl.turn("also " + tail), specs)
             if not tail_calls and previous:
                 # The tail alone routed nothing, but it names what changed
                 # ("then repeat with a change in time of 10 seconds"): the

@@ -96,11 +96,11 @@ def value(r):
 
 
 def upload(ctl, name, body, ask="Read that"):
-    return ctl.handle(ask, files=[(name, stage(name, body))])
+    return ctl.turn(ask, files=[(name, stage(name, body))])
 
 
 def ask(ctl, text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 def rows_xml(rows, root="orders", record="order", template=None):
@@ -356,11 +356,11 @@ ctl, web = fresh()
 old = stage("old.csv", rows_csv([("SO-1", "A", "W", 1, 10, "USD",
                                  "2026-11-01")]))
 os.utime(old, (1000000000, 1000000000))
-ctl.handle("Read that", files=[("old.csv", old)])
+ctl.turn("Read that", files=[("old.csv", old)])
 new = stage("new.csv", rows_csv([("SO-2", "B", "G", 3, 100, "USD",
                                  "2026-11-02")]))
 os.utime(new, (1000000100, 1000000100))
-ctl.handle("Read that", files=[("new.csv", new)])
+ctl.turn("Read that", files=[("new.csv", new)])
 r = ask(ctl, "Total sales?")
 gate("the newest upload wins",
      r.get("status") == "done" and "| USD | 300.00 | 1 |" in value(r),
@@ -373,7 +373,7 @@ two = stage("two.csv", rows_csv([("SO-2", "B", "G", 2, 20, "USD",
                                  "2026-11-02")]))
 os.utime(one, (1000000000, 1000000000))
 os.utime(two, (1000000100, 1000000100))
-r = ctl.handle("Read that", files=[("one.csv", one), ("two.csv", two)])
+r = ctl.turn("Read that", files=[("one.csv", one), ("two.csv", two)])
 gate("several files in one turn: the last is 'that'",
      r.get("status") == "done" and "two.csv" in value(r),
      value(r)[:120])
@@ -397,7 +397,7 @@ r = ask(ctl, "Total amount?")
 gate("a .txt invoice is read as labelled records",
      r.get("status") == "done" and "| (none) | 1,000.00 | 1 |" in value(r),
      value(r)[:160])
-r = ctl.handle("read that") or {}
+r = ctl.turn("read that") or {}
 gate("a .txt invoice reads back as records, not raw text",
      "holds 1 record with fields:" in value(r)
      and "amount=1,000.00" in value(r), value(r)[:160])
@@ -420,7 +420,7 @@ r = ask(ctl, "Total sales?")
 gate("a Markdown table is arithmetic, not a quotation",
      r.get("status") == "done" and "| USD | 250.00 | 2 |" in value(r),
      value(r)[:160])
-r = ctl.handle("read that") or {}
+r = ctl.turn("read that") or {}
 gate("a Markdown table reads back as records, not raw text",
      "holds 2 records with fields:" in value(r)
      and "order_id=A-1" in value(r), value(r)[:160])
@@ -429,7 +429,7 @@ ctl, web = fresh()
 upload(ctl, "notes.md", "# Notes\n\nPricing was discussed.\n")
 gate("prose Markdown is not mistaken for a data table",
      ctl._docs_data_files() == [], ctl._docs_data_files())
-r = ctl.handle("read that") or {}
+r = ctl.turn("read that") or {}
 gate("prose Markdown still reads back as a document",
      "First lines:" in value(r) and "Pricing was discussed." in value(r),
      value(r)[:160])
@@ -439,7 +439,7 @@ upload(ctl, "letter.txt",
        "Dear Acme,\n\nThe quarterly total was 1,234 dollars.\n")
 gate("free prose with a number is not read as records",
      ctl._docs_data_files() == [], ctl._docs_data_files())
-r = ctl.handle("read that") or {}
+r = ctl.turn("read that") or {}
 gate("free prose reads back as a document",
      "First lines:" in value(r) and "1,234 dollars" in value(r),
      value(r)[:160])

@@ -96,10 +96,10 @@ def test_a_turn_round_trips_through_the_mcp_server():
     from rebartools import mcp_client
     data = tempfile.mkdtemp(prefix="ownership_")
     ctl = tool_ctl.ToolCtl(user="gate", data=data)
-    got = ctl.handle("add milk to my shopping list")
+    got = ctl.turn("add milk to my shopping list")
     assert got.get("status") == "done" and got.get("tool") == "shopping", got
     proc = mcp_client.client()._proc
     assert proc is not None and proc.poll() is None
     assert proc.pid != os.getpid(), "the engine must be another process"
-    listed = ctl.handle("what is on my shopping list")
+    listed = ctl.turn("what is on my shopping list")
     assert listed.get("count") == 1, listed

@@ -37,7 +37,7 @@ def gate(name, cond, note=""):
 
 
 def rendered(ctl, text):
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     return r, rebar_api.render(r)
 
 
@@ -74,10 +74,10 @@ r, txt = rendered(ctl, "show me code that computes the weather in python")
 gate("unknown task abstains", r.get("status") == "abstain", json.dumps(r)[:120])
 
 # --- 4b. learn grammar untouched ---
-r = ctl.handle("zorp means banana")
+r = ctl.turn("zorp means banana")
 gate("teach still works", r.get("status") == "done" and r.get("action") == "create",
      json.dumps(r)[:120])
-r = ctl.handle("what does zorp mean")
+r = ctl.turn("what does zorp mean")
 gate("query still works", r.get("status") == "done" and r.get("action") == "query"
      and "banana" in json.dumps(r), json.dumps(r)[:120])
 r, txt = rendered(ctl, "hello")

@@ -60,12 +60,12 @@ def verdict(name, ok, detail=""):
 
 ctl = tool_ctl.ToolCtl(data=ROOT)
 
-plain = ctl.handle("forget the backup procedure")
+plain = ctl.turn("forget the backup procedure")
 verdict("R1 the registry alone cannot separate the two procedures",
         plain.get("status") == "abstain"
         and plain.get("reason") == "ambiguous", plain)
 
-named = ctl.handle("forget the cloud backup procedure")
+named = ctl.turn("forget the cloud backup procedure")
 rec = named.get("record") or {}
 verdict("R2 the record the sentence talks about wins",
         named.get("status") == "pending_confirm" and rec.get("id") == "p2",
@@ -74,14 +74,14 @@ verdict("R2 the record the sentence talks about wins",
 saved = ctl._rank
 ctl._rank = lambda *a, **k: {}
 try:
-    off = ctl.handle("forget the cloud backup procedure")
+    off = ctl.turn("forget the cloud backup procedure")
 finally:
     ctl._rank = saved
 verdict("R3 without the arm the same sentence asks which one",
         off.get("status") == "abstain" and off.get("reason") == "ambiguous",
         off)
 
-q = ctl.handle("what is the cloud backup procedure")
+q = ctl.turn("what is the cloud backup procedure")
 ids = [r.get("id") for r in (q.get("records") or [])]
 verdict("R4 a list puts the record the turn names first", ids[:1] == ["p2"], ids)
 

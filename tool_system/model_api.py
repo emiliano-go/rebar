@@ -128,7 +128,7 @@ class ModelAPI:
         if org:
             return self.for_org(org).ask(text, session_id=session_id,
                                          files=files)
-        return self._ctl.handle(str(text), session_id=session_id,
+        return self._ctl.turn(str(text), session_id=session_id,
                                 files=files)
 
     def turn(self, messages, session_id=None, org=None):

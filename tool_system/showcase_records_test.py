@@ -48,18 +48,18 @@ def store(sub):
 
 
 def render(ctl, text):
-    return rebar_api.render(ctl.handle(text))
+    return rebar_api.render(ctl.turn(text))
 
 
 # --- 1. an on-hand quantity says which list it came from ------------------
 ctl = store("onhand")
 render(ctl, "add 2 tea to my shopping list")
-r = ctl.handle("how many tea do i have")
+r = ctl.turn("how many tea do i have")
 gate("on-hand with a quantity names the shopping list",
      r.get("on_hand_reply") == "You have 2 tea on your shopping list.",
      r.get("on_hand_reply"))
 render(ctl, "add milk to my shopping list")
-r = ctl.handle("how much milk do i have")
+r = ctl.turn("how much milk do i have")
 gate("on-hand without a quantity keeps saying the list",
      "on your shopping list" in (r.get("on_hand_reply") or "")
      and "no quantity" in (r.get("on_hand_reply") or ""),
@@ -67,8 +67,8 @@ gate("on-hand without a quantity keeps saying the list",
 
 # --- 2. an exact duplicate create is said, not written twice --------------
 ctl = store("dupes")
-ctl.handle("add a contact for Pablo in Montevideo")
-second = ctl.handle("add a contact for Pablo in Montevideo")
+ctl.turn("add a contact for Pablo in Montevideo")
+second = ctl.turn("add a contact for Pablo in Montevideo")
 gate("the same contact twice is a duplicate",
      second.get("duplicate") is True and len(ctl._load("contacts")) == 1,
      (second.get("duplicate"), len(ctl._load("contacts"))))
@@ -76,39 +76,39 @@ second_txt = render(ctl, "add a contact for Pablo in Montevideo")
 gate("the duplicate answer says it was already saved",
      "already" in second_txt.lower() and "Pablo" in second_txt,
      second_txt)
-third = ctl.handle("add a contact for Pablo in Berlin")
+third = ctl.turn("add a contact for Pablo in Berlin")
 gate("a changed field still creates a distinct record",
      third.get("status") == "done" and not third.get("duplicate")
      and len(ctl._load("contacts")) == 2,
      (third.get("status"), third.get("duplicate"),
       len(ctl._load("contacts"))))
-ctl.handle("add a contact for Ana Silva")
-again = ctl.handle("add a contact for Ana Silva")
+ctl.turn("add a contact for Ana Silva")
+again = ctl.turn("add a contact for Ana Silva")
 gate("a same full name twice is a duplicate",
      again.get("duplicate") is True, again.get("duplicate"))
-other = ctl.handle("add a contact for Ana Costa")
+other = ctl.turn("add a contact for Ana Costa")
 gate("a different last name is a distinct person",
      other.get("status") == "done" and not other.get("duplicate")
      and {"ana silva", "ana costa"} <= {r.get("title")
                                        for r in ctl._load("contacts")},
      ctl._load("contacts"))
-ctl.handle("schedule a meeting with Mia on tuesday at 9am")
-dup_meeting = ctl.handle("schedule a meeting with Mia on tuesday at 9am")
+ctl.turn("schedule a meeting with Mia on tuesday at 9am")
+dup_meeting = ctl.turn("schedule a meeting with Mia on tuesday at 9am")
 gate("the same meeting twice is a duplicate",
      dup_meeting.get("duplicate") is True
      and len(ctl._load("meetings")) == 1,
      (dup_meeting.get("duplicate"), len(ctl._load("meetings"))))
-ctl.handle("schedule a meeting with Mia on tuesday at 10am")
+ctl.turn("schedule a meeting with Mia on tuesday at 10am")
 gate("a meeting at another time is distinct",
      len(ctl._load("meetings")) == 2, len(ctl._load("meetings")))
 
 # --- 3. a fact reads as a sentence, not "topic: value" --------------------
 ctl = store("facts")
-ctl.handle("remember that my motto is ship it")
+ctl.turn("remember that my motto is ship it")
 txt = render(ctl, "what is my motto")
 gate("a fact answers as a sentence with a capitalised value",
      txt.strip() == "Your motto is Ship It.", txt)
-ctl.handle("remember that my dentist is Dr. House")
+ctl.turn("remember that my dentist is Dr. House")
 txt = render(ctl, "what is my dentist")
 gate("a value with its own capitals keeps them",
      txt.strip() == "Your dentist is Dr. House.", txt)
@@ -117,7 +117,7 @@ gate("a value with its own capitals keeps them",
 ctl = store("trips")
 for line in ("add a trip to Paris", "add a trip to Rome",
              "add a trip to Tokyo in Tokyo"):
-    ctl.handle(line)
+    ctl.turn(line)
 txt = render(ctl, "what trips do i have")
 gate("a trip without a stored city shows its title as the city",
      "| Paris |" in txt and "| Rome |" in txt, txt)
@@ -200,11 +200,11 @@ with open(p_xml, "w") as fh:
 <order><order_id>SO-2</order_id><customer>Beta</customer><product>B</product><quantity>1</quantity><unit_price>20.00</unit_price><currency>USD</currency><ordered_at>2026-11-02</ordered_at></order>
 </orders>
 """)
-read = ctl.handle("Read that", files=[("orders.xml", p_xml)])
+read = ctl.turn("Read that", files=[("orders.xml", p_xml)])
 gate("the data file is filed", read.get("status") == "done",
      rebar_api.render(read)[:120])
-ctl.handle("i spent 25 dollars on lunch on monday")
-ctl.handle("i spent 30 dollars on coffee on tuesday")
+ctl.turn("i spent 25 dollars on lunch on monday")
+ctl.turn("i spent 30 dollars on coffee on tuesday")
 txt = render(ctl, "how much did i spend in total")
 gate("a spend total answers from the ledger, not the uploaded file",
      "USD 55.00" in txt and "Total order value" not in txt, txt)

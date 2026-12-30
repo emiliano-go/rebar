@@ -87,7 +87,7 @@ W(REPO, "src/e.py",
   "def stray(z):\n    return missing(z)  # FIXME bound this\n")
 
 # ---------- 1. diff summary ----------
-r = rebar_pr.handle("what changed", REPO)
+r = rebar_pr.turn("what changed", REPO)
 gate("P1a diff done", r and r["status"] == "done", r)
 files = {e["path"]: e for e in (r or {}).get("files", [])}
 gate("P1b four files vs HEAD",
@@ -113,7 +113,7 @@ gate("P2d renderer", "Changed vs HEAD" in txt and "chg_fn" in txt
      and "deleted" in txt, txt[:200])
 
 # ---------- 2. diff-scoped review: the discipline gates ----------
-r = rebar_pr.handle("review my changes", REPO)
+r = rebar_pr.turn("review my changes", REPO)
 gate("P3a review done", r and r["status"] == "done"
      and r["action"] == "review", r)
 fs = (r or {}).get("findings", [])
@@ -139,16 +139,16 @@ gate("P3f whole-file review still sees F401",
 # ---------- 3. clean diff after commit ----------
 git(REPO, "add", "-A")
 git(REPO, "commit", "-q", "-m", "v2")
-r = rebar_pr.handle("review my changes", REPO)
+r = rebar_pr.turn("review my changes", REPO)
 gate("P4 clean after commit",
      r["status"] == "done" and r.get("clean") is True
      and r.get("changed_files") == 0, r)
-r = rebar_pr.handle("what changed", REPO)
+r = rebar_pr.turn("what changed", REPO)
 gate("P4b nothing vs HEAD",
      r["totals"]["files"] == 0 and "clean" in rebar_api.render(r), r)
 
 # committed range: HEAD~1 brings the v2 change back into scope
-r = rebar_pr.handle("what changed since HEAD~1", REPO)
+r = rebar_pr.turn("what changed since HEAD~1", REPO)
 files = {e["path"]: e for e in r["files"]}
 gate("P5 since HEAD~1",
      r["status"] == "done" and "src/a.py" in files
@@ -157,7 +157,7 @@ gate("P5 since HEAD~1",
      and files["src/c.py"]["status"] == "D", [r.get("totals"), files])
 
 # ---------- 4. triage ----------
-r = rebar_pr.handle("what needs review", REPO)
+r = rebar_pr.turn("what needs review", REPO)
 gate("P6a triage done", r and r["status"] == "done"
      and r["action"] == "triage" and r["scanned"] >= 3, r)
 paths = [f["path"] for f in (r or {}).get("files", [])]
@@ -171,7 +171,7 @@ gate("P6d renderer risk", "risk" in rebar_api.render(r).lower()
      and "src/b.py" in rebar_api.render(r))
 
 # ---------- 5. todos ----------
-r = rebar_pr.handle("todo list", REPO)
+r = rebar_pr.turn("todo list", REPO)
 gate("P7a todos done", r and r["status"] == "done"
      and r["action"] == "todos", r)
 items = (r or {}).get("items", [])
@@ -196,56 +196,56 @@ gate("P8c renderer", "def chg_fn" in rebar_api.render(r))
 # ---------- 7. ToolCtl end-to-end ----------
 DATA = tempfile.mkdtemp(prefix="lcpr_data_")
 ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
-r = ctl.handle("read the documents in " + REPO)
+r = ctl.turn("read the documents in " + REPO)
 gate("P9a archive loaded", r["status"] == "done"
      and r.get("tool") == "docs", r)
-r = ctl.handle("what changed")
+r = ctl.turn("what changed")
 gate("P9b e2e diff", r.get("tool") == "pr"
      and r.get("action") == "diff", r)
-r = ctl.handle("review my changes")
+r = ctl.turn("review my changes")
 gate("P9c e2e diff review", r.get("tool") == "pr"
      and r.get("action") == "review", r)
-r = ctl.handle("what needs review")
+r = ctl.turn("what needs review")
 gate("P9d e2e triage", r.get("tool") == "pr"
      and r.get("action") == "triage", r)
-r = ctl.handle("todo list")
+r = ctl.turn("todo list")
 gate("P9e e2e todos", r.get("tool") == "pr"
      and r.get("action") == "todos", r)
-r = ctl.handle("outline a.py")
+r = ctl.turn("outline a.py")
 gate("P9f e2e outline", r.get("tool") == "outline", r)
 
 # ---------- 8. no-hijack guards ----------
 gate("P10a docs-diff question not hijacked",
-     rebar_pr.handle("what changed between the plans", REPO) is None)
+     rebar_pr.turn("what changed between the plans", REPO) is None)
 gate("P10b reminder not hijacked",
-     rebar_pr.handle("remind me to call the dentist", REPO) is None)
+     rebar_pr.turn("remind me to call the dentist", REPO) is None)
 gate("P10c shopping not hijacked",
-     rebar_pr.handle("add a todo to my shopping list", REPO) is None)
-r = ctl.handle("remind me to call the dentist tomorrow")
+     rebar_pr.turn("add a todo to my shopping list", REPO) is None)
+r = ctl.turn("remind me to call the dentist tomorrow")
 gate("P10d time-less reminder pends (default time stated)",
      r.get("status") == "pending_confirm"
      and "remind me to call the dentist" in (r.get("note") or "")
      and "09:00" in (r.get("note") or ""), r)
-r = ctl.handle("confirm")
+r = ctl.turn("confirm")
 gate("P10d2 confirm activates the job",
      r.get("status") == "done", r)
-r = ctl.handle("explain the warranty")
+r = ctl.turn("explain the warranty")
 gate("P10e non-file explain falls through to docs",
      r.get("tool") != "outline", r)
-r = ctl.handle("what is my sister's name")
+r = ctl.turn("what is my sister's name")
 gate("P10f facts untouched",
      r.get("tool") != "pr", r)
 
 # ---------- 9. honest abstains ----------
 PLAIN = tempfile.mkdtemp(prefix="lcpr_plain_")
-r = rebar_pr.handle("what changed", PLAIN)
+r = rebar_pr.turn("what changed", PLAIN)
 gate("P11 not a repo -> abstain",
      r and r["status"] == "abstain", r)
-r = rebar_pr.handle("what changed since deadbeef", REPO)
+r = rebar_pr.turn("what changed since deadbeef", REPO)
 gate("P13 bad ref -> abstain with reason",
      r and r["status"] == "abstain" and "deadbeef" in
      r.get("detail", ""), r)
-r = rebar_pr.handle("what changed in %s" % PLAIN, None)
+r = rebar_pr.turn("what changed in %s" % PLAIN, None)
 gate("P12 explicit non-repo path -> abstain",
      r and r["status"] == "abstain" and "not a git repository" in
      r.get("detail", ""), r)

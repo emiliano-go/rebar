@@ -49,13 +49,13 @@ def run(cmd, **kw):
 
 # ---- F0: whole-repo ingest of the flask repository ----
 ctl = ToolCtl(user="u-flask", data=os.path.join(ROOT, "data"))
-r0 = ctl.handle("read the whole repo at %s" % FLASK)
+r0 = ctl.turn("read the whole repo at %s" % FLASK)
 gate("F0a flask repo ingested whole",
      r0.get("status") == "done" and r0.get("files", 0) >= 200,
      "%s files=%s" % (r0.get("status"), r0.get("files")))
 
 # ---- F1: scaffold the flaskr tutorial app, renamed ----
-r1 = ctl.handle("scaffold reviews_app from examples/tutorial renaming "
+r1 = ctl.turn("scaffold reviews_app from examples/tutorial renaming "
                 "blog to reviews everywhere")
 files = r1.get("output") or {}
 gate("F1a scaffold done", r1.get("status") == "done"
@@ -144,7 +144,7 @@ gate("F4b unrenamed auth tests still pass",
 # noun and the test client's HTTP verb; a map renaming it breaks the
 # verb call. The machine renames as instructed (the ledger says so);
 # this gate records the exact failure mode instead of hiding it. ----
-r5 = ctl.handle("scaffold reviews2_app from examples/tutorial "
+r5 = ctl.turn("scaffold reviews2_app from examples/tutorial "
                 "renaming post to review everywhere")
 files5 = r5.get("output") or {}
 conftest = files5.get("reviews2_app/tests/conftest.py", "")

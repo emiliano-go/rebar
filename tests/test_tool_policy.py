@@ -41,15 +41,15 @@ def _ctl(policy=None, **kw):
 
 def test_spec_is_enforced_over_mcp():
     ctl = _ctl({"rules": {"alice": {"deny": ["shopping:create"]}}})
-    r = ctl.handle("add milk to my shopping list")
+    r = ctl.turn("add milk to my shopping list")
     assert r.get("status") == "abstain" and r.get("reason") == "access_denied", r
-    assert ctl.handle("what is on my shopping list").get("status") == "done"
+    assert ctl.turn("what is on my shopping list").get("status") == "done"
 
 
 def test_policy_object_crosses_via_to_spec():
     ctl = _ctl(rebar_access.RulePolicy(
         {"alice": {"deny": ["shopping:create"]}}))
-    r = ctl.handle("add milk to my shopping list")
+    r = ctl.turn("add milk to my shopping list")
     assert r.get("status") == "abstain" and r.get("reason") == "access_denied", r
 
 

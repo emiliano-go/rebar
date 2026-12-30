@@ -280,9 +280,9 @@ class PostRoutes:
             if not to:
                 return self._json(400, {"error": {"message":
                                                   "say which 'to' name"}})
-            r = c.handle("remember that %s is %s" % (frm, to))
+            r = c.turn("remember that %s is %s" % (frm, to))
             if isinstance(r, dict) and r.get("status") == "pending_confirm":
-                r = c.handle("confirm")
+                r = c.turn("confirm")
             return self._json(200, {"result": r,
                                     "aliases": self._aliases_payload()})
         if str(body.get("kind") or "fact") == "learned":

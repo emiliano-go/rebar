@@ -37,13 +37,13 @@ old = os.environ.pop("REBAR_PROVENANCE", None)
 try:
     with tempfile.TemporaryDirectory() as tmp:
         ctl = ToolCtl(user="prov", data=tmp, registry={"tools": [spec]})
-        r = ctl.handle("make a chosen widget label")
+        r = ctl.turn("make a chosen widget label")
         gate("provenance stays off by default", "provenance" not in r, r)
 
     os.environ["REBAR_PROVENANCE"] = "1"
     with tempfile.TemporaryDirectory() as tmp:
         ctl = ToolCtl(user="prov", data=tmp, registry={"tools": [spec]})
-        r = ctl.handle("make a chosen widget label")
+        r = ctl.turn("make a chosen widget label")
         prov = r.get("provenance") or {}
         gate("tagged result names the doorman and the declared action",
              prov.get("route") == "doorman"
@@ -53,7 +53,7 @@ try:
 
     with tempfile.TemporaryDirectory() as tmp:
         ctl = ToolCtl(user="prov", data=tmp, registry={"tools": [spec]})
-        r = ctl.handle("widget")
+        r = ctl.turn("widget")
         prov = r.get("provenance") or {}
         gate("unaccepted weak evidence keeps the rules action source",
              r.get("status") == "abstain"

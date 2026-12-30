@@ -724,7 +724,7 @@ def bfcl_parity(repo, bfcl_data, limit=0, work=None, model_name="local",
             data=os.path.join(work, "d", str(idx)),
             registry={"tools": [v[0] for v in specs.values()]})
         q = inst["question"][0][0]["content"]
-        r = ctl.handle(q)
+        r = ctl.turn(q)
         routed = r.get("tool") == spec["name"]
         called = bool(routed and r.get("status") == "done"
                       and r.get("action") == "create")

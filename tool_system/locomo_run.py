@@ -146,7 +146,7 @@ def run_conversation(index, conv, qas, work, timeout=None):
             }
             t0 = time.time()
             try:
-                result = ctl.handle(str(qa.get("question") or ""))
+                result = ctl.turn(str(qa.get("question") or ""))
                 row["status"] = result.get("status") if isinstance(result, dict) else None
                 row["reason"] = result.get("reason") if isinstance(result, dict) else None
                 row["tool"] = result.get("tool") if isinstance(result, dict) else None

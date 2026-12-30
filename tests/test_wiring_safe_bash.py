@@ -67,7 +67,7 @@ def workspace(tmp_path):
 
 def _turn(ctl, text, session="s"):
     started = time.perf_counter()
-    result = ctl.handle(text, session_id=session)
+    result = ctl.turn(text, session_id=session)
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     assert isinstance(result, dict), result
     return result, elapsed_ms

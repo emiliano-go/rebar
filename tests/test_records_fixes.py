@@ -355,7 +355,7 @@ class EngineFake:
         self.calls = []
         self.cancel_ok = cancel_ok
 
-    def handle(self, text, **kw):
+    def turn(self, text, **kw):
         self.calls.append(text)
         if text.startswith("cancel reminder"):
             return {"status": "pending_confirm" if self.cancel_ok else "abstain"}

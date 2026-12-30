@@ -43,7 +43,7 @@ CTL = ToolCtl(user="default", data=ROOT)
 #    "to my shopping list, add milk" was split at the comma because the
 #    destination routes to shopping; the first half then abstained with
 #    no_subject and the turn was a partial with no action.
-r = CTL.handle("to my shopping list, add milk")
+r = CTL.turn("to my shopping list, add milk")
 check("a fronted destination is one request",
       r.get("status") == "done" and not r.get("parts"),
       (r.get("status"), r.get("parts")))
@@ -55,15 +55,15 @@ check("and the request it modifies still writes",
 #    delete: it goes through the confirm gate instead of being refused.
 sqlite_store.save_records(CTL.data, "shopping", [
     {"id": "s1", "item": "bread", "qty": 1, "bought": False}])
-r = CTL.handle("reemove bread from my shopping list")
+r = CTL.turn("reemove bread from my shopping list")
 check("a slipped delete verb is still a delete",
       r.get("status") == "pending_confirm" and r.get("action") == "delete",
       (r.get("status"), r.get("action"), r.get("reason")))
-CTL.handle("decline")
+CTL.turn("decline")
 
 # 3. the copula ends a label: "25 dollars on lunch is what i spent" names
 #    lunch, not "lunch is".
-r = CTL.handle("25 dollars on lunch is what i spent")
+r = CTL.turn("25 dollars on lunch is what i spent")
 check("a copula does not leak into the label",
       ((r.get("record") or {}).get("item") or "") == "lunch",
       r.get("record"))
@@ -71,7 +71,7 @@ check("a copula does not leak into the label",
 # 4. a word amount is still an amount after the currency field reads the
 #    currency word: "twenty five dollars" lost its figure and the turn
 #    abstained with no_value.
-r = CTL.handle("i spent twenty five dollars on lunch")
+r = CTL.turn("i spent twenty five dollars on lunch")
 check("a word amount survives the currency field",
       (r.get("record") or {}).get("amount") == 25,
       (r.get("status"), r.get("record"), r.get("reason")))
@@ -108,7 +108,7 @@ HELD = [
      "jam"),
 ]
 for text, tool, action, field, want in HELD:
-    r = CTL.handle(text)
+    r = CTL.turn(text)
     got = field_of(r, field)
     same = (str(got).lower() == str(want).lower()
             or (isinstance(got, (int, float)) and isinstance(want, (int, float))
@@ -117,7 +117,7 @@ for text, tool, action, field, want in HELD:
           r.get("tool") == tool and r.get("action") == action and same,
           (r.get("tool"), r.get("action"), field, got))
     if r.get("status") == "pending_confirm":
-        CTL.handle("decline")
+        CTL.turn("decline")
 
 # surface perturbations of the same request: casing, politeness, spacing,
 # punctuation. The rule is about the phrase, not its typography.
@@ -125,7 +125,7 @@ for text in ("TO MY SHOPPING LIST, ADD MILK",
              "to my shopping list, please add milk",
              "  to my shopping list ,  add milk  ",
              "To my shopping list, add milk."):
-    r = CTL.handle(text)
+    r = CTL.turn(text)
     check("held-out surface: %r" % text,
           r.get("status") == "done"
           and ((r.get("record") or {}).get("item") == "milk"),

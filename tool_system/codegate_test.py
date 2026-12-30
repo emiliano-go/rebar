@@ -83,11 +83,11 @@ if not os.path.isdir(FASTAPI):
     print("SKIP G9+ fastapi fixture absent (/tmp/fastapi) - clone it to run")
     print("CODEGATE-TEST-DONE")
     sys.exit(0)
-r = ctl.handle("read the whole repo at %s" % FASTAPI)
+r = ctl.turn("read the whole repo at %s" % FASTAPI)
 gate("G9 fastapi archive loaded", r.get("status") == "done"
      and r.get("files", 0) > 3000, r.get("files"))
 
-r = ctl.handle("scaffold reviews_app from docs_src/bigger_applications "
+r = ctl.turn("scaffold reviews_app from docs_src/bigger_applications "
                "renaming user to review and users to reviews "
                "and username to reviewer everywhere")
 gate("G10 good scaffold done",
@@ -104,7 +104,7 @@ gate("G14 entry object passes (reviews_app boots in-memory)",
      g.get("entry") is True, g)
 
 # ---- constructed breakage: a map that breaks the imports ----
-r2 = ctl.handle("scaffold broken_app from docs_src/bigger_applications "
+r2 = ctl.turn("scaffold broken_app from docs_src/bigger_applications "
                 "renaming user to review and dependencies to dep2 everywhere")
 gate("G15 broken map still emits (display-only), but gate flags it",
      r2.get("status") == "done" and
@@ -124,8 +124,8 @@ gate("G18 same component as a 'tree': entry import fails (unit mismatch)",
      t["import_smoke"] is False or t["entry"] is False, t)
 
 # ---- frontend tree: js files gate, tree smoke honestly na ----
-r3 = ctl.handle("read the documents in %s" % VITE)
-r3 = ctl.handle("scaffold my_todo from template-react renaming app to todo")
+r3 = ctl.turn("read the documents in %s" % VITE)
+r3 = ctl.turn("scaffold my_todo from template-react renaming app to todo")
 gate("G19 frontend scaffold gate attaches",
      r3.get("status") == "done" and "gate" in r3, r3.get("gate"))
 g3 = r3.get("gate") or {}

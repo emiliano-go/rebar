@@ -37,12 +37,12 @@ ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
 for line in ("i spent 25 dollars on lunch on monday",
              "i spent 12 dollars on lunch on friday",
              "i spent 30 dollars on coffee on tuesday"):
-    r = ctl.handle(line)
+    r = ctl.turn(line)
     gate("row stored: %s" % line, r.get("status") == "done",
          json.dumps(r)[:120])
 
 # --- both sides present -------------------------------------------------
-r = ctl.handle("how much did i spend on coffee compared to lunch")
+r = ctl.turn("how much did i spend on coffee compared to lunch")
 cmp = r.get("compare") or {}
 sides = {s.get("key"): s for s in (cmp.get("a"), cmp.get("b")) if s}
 gate("a comparison answers with both sides",
@@ -68,7 +68,7 @@ gate("no single combined total is printed",
      "67" not in txt, txt)
 
 # --- one side genuinely has no records ----------------------------------
-r2 = ctl.handle("how much did i spend on lunch compared to taxi")
+r2 = ctl.turn("how much did i spend on lunch compared to taxi")
 cmp2 = r2.get("compare") or {}
 sides2 = {s.get("key"): s for s in (cmp2.get("a"), cmp2.get("b")) if s}
 gate("a missing side still answers with the side that exists",
@@ -88,7 +88,7 @@ gate("the missing-side answer prints no combined total",
      "37 vs" not in txt2 and "67" not in txt2, txt2)
 
 # --- a noun the store cannot place at all -------------------------------
-r3 = ctl.handle("how much did i spend on lunch versus parking")
+r3 = ctl.turn("how much did i spend on lunch versus parking")
 cmp3 = r3.get("compare") or {}
 gate("an unplaceable noun is named beside the real side",
      r3.get("status") == "done" and r3.get("aggregate") == "compare"
@@ -96,7 +96,7 @@ gate("an unplaceable noun is named beside the real side",
      json.dumps(r3)[:300])
 
 # --- a comparison over a period has no two sides to split ----------------
-r4 = ctl.handle("how much did i spend compared to last month")
+r4 = ctl.turn("how much did i spend compared to last month")
 gate("a period comparison refuses as comparison",
      r4.get("status") == "abstain" and r4.get("reason") == "comparison",
      json.dumps(r4)[:300])

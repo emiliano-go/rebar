@@ -470,7 +470,7 @@ def mcp_gates():
 
     def work(u):
         for i in range(2):
-            ctls[u].handle("Remember that my mcp%d code is %s"
+            ctls[u].turn("Remember that my mcp%d code is %s"
                            % (i, MARKERS[u][i]), session_id="mcp-shared")
     threads = [threading.Thread(target=work, args=(u,)) for u in USERS]
     for t in threads:
@@ -478,25 +478,25 @@ def mcp_gates():
     for t in threads:
         t.join()
     for u in USERS:
-        r = ctls[u].handle("what is my mcp0 code", session_id="mcp-shared")
+        r = ctls[u].turn("what is my mcp0 code", session_id="mcp-shared")
         text = json.dumps(r, default=str)
         gate("M %s reads only her own MCP turn state" % u,
              MARKERS[u][0] in text and not others(text, u), text[:160])
 
     # Pending is per workspace and per session: two users with the same
     # session id still cannot confirm each other's write.
-    ctls["alice"].handle("Remember that my sister is Maria",
+    ctls["alice"].turn("Remember that my sister is Maria",
                          session_id="mcp-shared")
-    r = ctls["alice"].handle("Remember that my sister is Ana",
+    r = ctls["alice"].turn("Remember that my sister is Ana",
                             session_id="mcp-shared")
     gate("M alice's re-teach pends", r.get("status") == "pending_confirm",
          r.get("status"))
-    r = ctls["bob"].handle("confirm", session_id="mcp-shared")
+    r = ctls["bob"].turn("confirm", session_id="mcp-shared")
     gate("M bob cannot confirm alice's pending", r.get("status") == "abstain",
          r.get("reason", r.get("status")))
     gate("M bob's pending slot stays empty", ctls["bob"].pending is None,
          ctls["bob"].pending)
-    r = ctls["alice"].handle("confirm", session_id="mcp-shared")
+    r = ctls["alice"].turn("confirm", session_id="mcp-shared")
     gate("M alice's own confirm applies", r.get("status") == "done",
          r.get("status"))
 
@@ -507,7 +507,7 @@ def mcp_gates():
     fresh = rebar_api.ctl("carol")
     gate("M a reconnect opens a fresh MCP session", fresh._sid != old,
          (old, fresh._sid))
-    r = fresh.handle("what is my mcp0 code", session_id="mcp-shared")
+    r = fresh.turn("what is my mcp0 code", session_id="mcp-shared")
     text = json.dumps(r, default=str)
     gate("M the reconnected session keeps carol's own state",
          MARKERS["carol"][0] in text and not others(text, "carol"),

@@ -88,29 +88,29 @@ gate("new instance sees the tool", "vinyl" in ctl2.tools)
 gate("tool count grew by exactly one", len(ctl2.tools) == base_n + 1)
 
 # ---- end-to-end CRUD on the new tool ----
-c = ctl.handle("add abbey to my vinyl")
+c = ctl.turn("add abbey to my vinyl")
 gate("create routes to the new tool",
       c.get("status") == "done" and c.get("tool") == "vinyl", c)
-q = ctl.handle("what vinyl do i have")
+q = ctl.turn("what vinyl do i have")
 gate("query lists the record",
       q.get("status") == "done" and any(rec.get("item") == "abbey"
                                         for rec in q.get("records", [])), q)
 
 # ---- chat grammar behind the confirm gate ----
-p = ctl.handle("create a tool called workouts with keywords workout, "
+p = ctl.turn("create a tool called workouts with keywords workout, "
                "training and nouns run, swim")
 gate("chat creation pends", p.get("status") == "pending_confirm", p)
 gate("pending note names the spec",
       "workouts" in p.get("note", "") and "workout" in p.get("note", ""))
-d = ctl.handle("wait, let me think")
+d = ctl.turn("wait, let me think")
 gate("non-confirm declines cleanly", d.get("status") == "declined", d)
 gate("declined registration left no tool", "workouts" not in ctl.tools)
-p2 = ctl.handle("create a tool called workouts with keywords workout, "
+p2 = ctl.turn("create a tool called workouts with keywords workout, "
                 "training and nouns run, swim")
-d2 = ctl.handle("confirm")
+d2 = ctl.turn("confirm")
 gate("confirm registers the chat tool",
       d2.get("status") == "done" and d2.get("tool") == "workouts", d2)
-c2 = ctl.handle("add a run to my workouts")
+c2 = ctl.turn("add a run to my workouts")
 gate("chat-created tool does CRUD",
       c2.get("status") == "done" and c2.get("tool") == "workouts", c2)
 
@@ -174,11 +174,11 @@ gate("unregister nonexistent refused", u2.get("status") == "abstain")
 lf = ctl.unregister_tool("facts")
 gate("locked tool (facts) refuses removal",
       lf.get("status") == "abstain" and "locked" in lf.get("detail", ""), lf)
-p3 = ctl.handle("remove the vinyl tool")
-d3 = ctl.handle("confirm")
+p3 = ctl.turn("remove the vinyl tool")
+d3 = ctl.turn("confirm")
 gate("chat removal confirms then removes",
       d3.get("status") == "done" and "vinyl" not in ctl.tools, d3)
-q2 = ctl.handle("what vinyl do i have")
+q2 = ctl.turn("what vinyl do i have")
 gate("removed tool no longer routes",
      q2.get("status") == "abstain", q2)
 

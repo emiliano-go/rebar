@@ -36,10 +36,10 @@ ctl = ToolCtl(user="default", data=ROOT)
 for txt in ["schedule a meeting with Nina on monday at 10:00",
             "schedule a meeting with Nina on friday at 3pm",
             "schedule a meeting with Leo on monday at 9:00"]:
-    assert ctl.handle(txt).get("status") == "done", txt
+    assert ctl.turn(txt).get("status") == "done", txt
 
 # 1. AND: two conditions, only the record satisfying both returns
-r = ctl.handle("when is my meeting with Nina on monday")
+r = ctl.turn("when is my meeting with Nina on monday")
 check("AND nina+monday filters friday out",
       r.get("status") == "done" and len(r.get("records", [])) == 1
       and r["records"][0].get("who") == "Nina"
@@ -47,12 +47,12 @@ check("AND nina+monday filters friday out",
       str(r.get("records")))
 
 # 2. single condition unchanged: both Nina meetings
-r = ctl.handle("when is my meeting with Nina")
+r = ctl.turn("when is my meeting with Nina")
 check("single condition still broad",
       r.get("status") == "done" and len(r.get("records", [])) == 2)
 
 # 3. joint multi-person question needs a joint record
-r = ctl.handle("when is my meeting with Nina and Leo")
+r = ctl.turn("when is my meeting with Nina and Leo")
 check("joint persons and-filter abstains when no joint record",
       r.get("status") == "abstain" and r.get("reason") == "nonexistent",
       r.get("note", ""))
@@ -60,38 +60,38 @@ recs = ctl._load("meetings")
 recs.append({"id": "m3", "who": "Nina and Leo", "date": WEEK["wednesday"],
              "time": "12:00"})
 sqlite_store.save_records(ctl.data, "meetings", recs)
-r = ctl.handle("when is my meeting with Nina and Leo")
+r = ctl.turn("when is my meeting with Nina and Leo")
 check("joint persons match joint record",
       r.get("status") == "done" and len(r.get("records", [])) == 1
       and r["records"][0].get("who") == "Nina and Leo")
 
 # 4. empty AND filter: abstain + near-miss note
-r = ctl.handle("when is my meeting with Nina on friday at 9:00")
+r = ctl.turn("when is my meeting with Nina on friday at 9:00")
 check("empty filter abstains with note",
       r.get("status") == "abstain" and "closest" in (r.get("note") or ""),
       r.get("note", ""))
 
 # 5. expenses AND + sum
-ctl.handle("i spent 25 dollars on lunch on monday")
-ctl.handle("i spent 12 dollars on lunch on friday")
-ctl.handle("i spent 40 dollars on taxi on monday")
-r = ctl.handle("how much did i spend on lunch on monday")
+ctl.turn("i spent 25 dollars on lunch on monday")
+ctl.turn("i spent 12 dollars on lunch on friday")
+ctl.turn("i spent 40 dollars on taxi on monday")
+r = ctl.turn("how much did i spend on lunch on monday")
 check("expense AND sum only counts the match",
       r.get("status") == "done" and r.get("sum") == 25.0
       and len(r.get("records", [])) == 1, "sum=%s" % r.get("sum"))
 
 # 6. question form never extracts a value (the AND noise guard)
-r = ctl.handle("what is my sister")
+r = ctl.turn("what is my sister")
 check("question form has no value condition",
       r.get("status") == "abstain", str(r.get("reason")))
-ctl.handle("remember that my sister is Nina")
-r = ctl.handle("what is my sister")
+ctl.turn("remember that my sister is Nina")
+r = ctl.turn("what is my sister")
 check("facts query still answers after teach",
       r.get("status") == "done"
       and r["records"][0].get("value") == "Nina")
 
 # 7. mutations unchanged: edit resolution is not AND-tightened
-r = ctl.handle("mark milk as bought")
+r = ctl.turn("mark milk as bought")
 check("edit resolution unaffected",
       r.get("status") in ("abstain", "pending_confirm"))
 
@@ -101,26 +101,26 @@ check("edit resolution unaffected",
 # `with isla` matched nothing and the meeting was written for nobody - in
 # silence, which is worse than refusing, because nobody is told. The anchor is
 # the signal that a token is a person; case only refines it.
-r = ctl.handle("schedule a meeting with isla on thursday at 11:00")
+r = ctl.turn("schedule a meeting with isla on thursday at 11:00")
 meet = ctl._load("meetings")
 check("lower-case name is stored, not dropped",
       r.get("status") == "done"
       and any(m.get("who") == "isla" for m in meet),
       str([m.get("who") for m in meet[-3:]]))
 
-ctl.handle("schedule a coffee with my sister on friday at 3pm")
+ctl.turn("schedule a coffee with my sister on friday at 3pm")
 meet = ctl._load("meetings")
 check("a pronoun after 'with' is not a person",
       not any("sister" in str(m.get("who", "")).lower() for m in meet),
       str([m.get("who") for m in meet[-2:]]))
 
-r = ctl.handle("when is my meeting with isla")
+r = ctl.turn("when is my meeting with isla")
 check("lower-case name filters a question",
       r.get("status") == "done" and bool(r.get("records"))
       and all(x.get("who") == "isla" for x in r["records"]),
       str(r.get("records")))
 
-ctl.handle("schedule a meeting with Priya on wednesday at 10:00")
+ctl.turn("schedule a meeting with Priya on wednesday at 10:00")
 meet = ctl._load("meetings")
 check("capitalised names still bind",
       any(m.get("who") == "Priya" for m in meet),

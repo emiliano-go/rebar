@@ -55,7 +55,7 @@ def gate(name, cond, note=""):
 
 
 def ask(ctl, text):
-    return rebar_api.render(ctl.handle(text))
+    return rebar_api.render(ctl.turn(text))
 
 
 ctl = tool_ctl.ToolCtl(user="showcase-code", data=TMP)
@@ -71,7 +71,7 @@ with open(SAMPLE, "w", encoding="utf-8") as fh:
              "    return os.getcwd()\n")
 
 # ------------------------------------------------- 1. review
-r = ctl.handle("review %s" % SAMPLE)
+r = ctl.turn("review %s" % SAMPLE)
 gate("review reaches the review tool",
      r.get("tool") == "review" and r.get("status") == "done",
      "%s/%s" % (r.get("tool"), r.get("status")))
@@ -140,7 +140,7 @@ gate("a fenced snippet is not fenced twice", text.count("```python") == 1,
      text)
 
 # ------------------------------- 3. Python concept: no bank, honest refusal
-r = ctl.handle("what is a mutable default argument in python")
+r = ctl.turn("what is a mutable default argument in python")
 gate("a concept question with no archive abstains",
      r.get("status") == "abstain", r)
 text = rebar_api.render(r)
@@ -150,7 +150,7 @@ gate("a concept question with no archive recites no bank",
 # A concept whose name is also a record keyword ("list" is shopping's) is
 # still a knowledge question: the record tool found nothing, so it must not
 # own the turn or answer it as a missing record.
-r = ctl.handle("what is a list comprehension in python")
+r = ctl.turn("what is a list comprehension in python")
 gate("a concept with a record-like noun does not reach a record tool",
      r.get("tool") != "shopping" and r.get("status") == "abstain", r)
 gate("a concept with a record-like noun abstains in definition shape",
@@ -176,7 +176,7 @@ if os.path.exists(_ORGAN):
         text = ask(ctl, "what is pathlib in python")
         gate("a concept outside the old five answers from its own doc",
              "pathlib.md" in text, text)
-        r = ctl.handle("what is a zorblax in python")
+        r = ctl.turn("what is a zorblax in python")
         text = rebar_api.render(r)
         gate("an unknown concept refuses", r.get("status") == "abstain", r)
         gate("an unknown concept has no canned entry",
@@ -200,13 +200,13 @@ else:
 # ------------------------------------------------- 5. code steps in a plan
 text = ask(ctl, "show a Python example of a mutable default argument")
 gate("a code example answers with code", "```python" in text, text)
-r = ctl.handle("schedule a meeting with Nina on friday at 2pm then show a "
+r = ctl.turn("schedule a meeting with Nina on friday at 2pm then show a "
                "Python example of a mutable default argument")
 gate("a code step does not repair the plan",
      r.get("action") == "complete", r.get("question") or r.get("plan"))
 gate("the code step's answer is not swallowed",
      "From " in rebar_api.render(r), rebar_api.render(r))
-r = ctl.handle("Show a Python example of a mutable default argument. "
+r = ctl.turn("Show a Python example of a mutable default argument. "
                "Put the code in a fenced block tagged python")
 gate("a fenced-block follow-up step completes",
      r.get("action") == "complete"

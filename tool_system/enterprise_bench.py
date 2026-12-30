@@ -716,7 +716,7 @@ def run_scale(scale, seed):
     pending_mut = None
     for i, (text, exp) in enumerate(tasks):
         t0 = time.perf_counter()
-        r = ctl.handle(text)
+        r = ctl.turn(text)
         res["lat"].append((time.perf_counter() - t0) * 1000.0)
         ph = exp.get("phase")
         # every non-confirm/decline turn must have consumed any pending gate

@@ -61,14 +61,14 @@ def parses(code):
 
 
 # ---- B1: the real fastapi repo as the archive ----
-r0 = ctl.handle("read the whole repo at %s" % FASTAPI)
+r0 = ctl.turn("read the whole repo at %s" % FASTAPI)
 gate("B1 archive loaded", r0.get("status") == "done"
      and r0.get("files", 0) >= 3000, str(r0)[:160])
 
 # ---- I0: raw issue text does not solve by itself ----
 # A plain issue sentence is not a plan; the translation step (the model's
 # reasoning) is structurally required.
-ri0 = ctl.handle("Add a DELETE endpoint for items to the items router.")
+ri0 = ctl.turn("Add a DELETE endpoint for items to the items router.")
 gate("I0 raw issue needs translation",
      (ri0.get("tool") or "") != "plan", str(ri0.get("tool")))
 
@@ -78,7 +78,7 @@ P1 = ("plan reviews_router\n"
       " renaming user to review and users to reviews and username to"
       " reviewer everywhere\n"
       "end")
-r1 = ctl.handle(P1)
+r1 = ctl.turn(P1)
 f1 = r1.get("files") or {}
 rev = f1.get("reviews.py") or ""
 gate("I1a plan compiled fully",
@@ -95,7 +95,7 @@ P2 = ("plan reviews_app renaming user to review and users to reviews"
       " everywhere\n"
       "  scaffold reviews_app from docs_src/bigger_applications\n"
       "end")
-r2 = ctl.handle(P2)
+r2 = ctl.turn(P2)
 f2 = r2.get("files") or {}
 main2 = f2.get("reviews_app/app/main.py") or ""
 gate("I2a app tree produced",
@@ -128,7 +128,7 @@ P3a = ("plan items_delete_direct\n"
        " sql_databases/tutorial001.py renaming hero to item and heroes"
        " to items everywhere\n"
        "end")
-r3a = ctl.handle(P3a)
+r3a = ctl.turn(P3a)
 det3a = " ".join((s.get("detail") or "") for s in (r3a.get("steps") or []))
 gate("I3a direct merge refused honestly",
      r3a.get("status") == "done" and (r3a.get("unresolved") or [])
@@ -145,7 +145,7 @@ P3b = ("plan items_delete_smart\n"
        " to items and read_hero to fetch_item and read_heroes to"
        " fetch_items everywhere\n"
        "end")
-r3b = ctl.handle(P3b)
+r3b = ctl.turn(P3b)
 f3b = r3b.get("files") or {}
 v2 = f3b.get("items_v2.py") or ""
 gate("I3b merge resolves with smart renames",
@@ -169,7 +169,7 @@ P3c = ("plan items_delete_chained renaming hero to item and heroes to "
        "  assemble items_v2.py from bigger_applications/app/routers/"
        "items.py and delete_source.py\n"
        "end")
-r3c = ctl.handle(P3c)
+r3c = ctl.turn(P3c)
 f3c = r3c.get("files") or {}
 v2c = f3c.get("items_v2.py") or ""
 gate("I3c chained two-step resolves fully",
@@ -189,7 +189,7 @@ P4 = ("plan users_partial\n"
       "  generate users_partial.py from body_updates/tutorial002.py"
       " renaming item to user and items to users everywhere\n"
       "end")
-r4 = ctl.handle(P4)
+r4 = ctl.turn(P4)
 f4 = r4.get("files") or {}
 up = f4.get("users_partial.py") or ""
 gate("I4a resolves fully",
@@ -208,7 +208,7 @@ P5 = ("plan rate_limit\n"
       "  generate rate_limit_middleware.py from"
       " docs_src/middleware/tutorial001.py\n"
       "end")
-r5 = ctl.handle(P5)
+r5 = ctl.turn(P5)
 f5 = r5.get("files") or {}
 mw = f5.get("rate_limit_middleware.py") or ""
 gate("I5a step resolves (pattern copy)",

@@ -110,13 +110,13 @@ for phrase in ("search the web for world cup winners",
                "find cheap flights online",
                "look up world cup 2022 online",
                "web search python urllib timeout"):
-    r = ctl.handle(phrase)
+    r = ctl.turn(phrase)
     chk("routes: %s" % phrase,
         r.get("tool") == "web" and r.get("status") == "done"
         and "2022_FIFA" in (r.get("value") or ""))
 
 # --- the query is what the user asked, not the whole sentence
-r = ctl.handle("search the web for world cup winners")
+r = ctl.turn("search the web for world cup winners")
 chk("query extracted, not the phrase",
     r.get("query") == "world cup winners")
 
@@ -141,18 +141,18 @@ for phrase in ("what is the capital of france",
                "who won the world cup",
                "what is the weather in montevideo",
                "tell me a joke"):
-    r = ctl.handle(phrase)
+    r = ctl.turn(phrase)
     chk("no network: %s" % phrase, r.get("tool") != "web")
 chk("no fetch attempted on plain questions", calls == [])
 
 # --- out-of-scope asks refuse with the no_tool reason (wording lives
 #     in rebar_api's friendly map; the model's contract is the reason)
-r = ctl.handle("who won the world cup")
+r = ctl.turn("who won the world cup")
 chk("out-of-scope asks abstain no_tool",
     r.get("status") == "abstain" and r.get("reason") == "no_tool")
 
 # --- unreachable proxy abstains honestly with the reason as detail
-r = ctl.handle("search the web for boom")
+r = ctl.turn("search the web for boom")
 chk("unreachable proxy -> honest abstain",
     r.get("status") == "abstain" and r.get("reason") == "no_tool"
     and "unreachable" in (r.get("detail") or ""))
@@ -162,7 +162,7 @@ after = archive_files()
 chk("no archive writes on lookups", before == after)
 
 # --- tool requests with 'find/search' still route to tools, not web
-r = ctl.handle("search my records for milk")
+r = ctl.turn("search my records for milk")
 chk("records search is not a web search", r.get("tool") != "web")
 
 print("WEBSEARCH-TEST-DONE fail=%d" % fail)

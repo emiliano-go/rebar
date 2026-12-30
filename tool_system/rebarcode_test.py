@@ -207,11 +207,11 @@ w(os.path.join(REV, "clean.js"),
   "function add(a, b) {\n  return a + b;\n}\n")
 
 ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
-r = ctl.handle("read the documents in " + REV)
+r = ctl.turn("read the documents in " + REV)
 gate("R0 archive loaded for review tests",
      r.get("status") == "done" and r.get("tool") == "docs", r)
 
-r = ctl.handle("review bad_code.py")
+r = ctl.turn("review bad_code.py")
 fs = r.get("findings") if r.get("tool") == "review" else None
 codes = [f.get("code") for f in (fs or [])]
 engines = set(f.get("engine") for f in (fs or []))
@@ -228,27 +228,27 @@ gate("R8 counts and totals coherent",
      r.get("total_findings", 0) >= len(fs or [])
      and isinstance(r.get("counts"), dict), r.get("counts"))
 
-r = ctl.handle("review good_code.py")
+r = ctl.turn("review good_code.py")
 gate("R9 clean file reviews clean",
      r.get("tool") == "review" and r.get("clean") is True
      and not r.get("findings"), r)
 
-r = ctl.handle("review broken.js")
+r = ctl.turn("review broken.js")
 gate("R10 js parse failure flagged",
      r.get("tool") == "review" and any(
          f["engine"] == "node" and f["code"] == "parse"
          for f in r.get("findings", [])), r)
-r = ctl.handle("review clean.js")
+r = ctl.turn("review clean.js")
 gate("R11 clean js parses clean",
      r.get("tool") == "review" and r.get("clean") is True, r)
 
-r = ctl.handle("review missing_thing.py")
+r = ctl.turn("review missing_thing.py")
 gate("R12 unresolvable file-shaped target abstains honestly",
      r.get("status") == "abstain" and r.get("reason") == "no_tool", r)
-r = ctl.handle("review the dentist appointment")
+r = ctl.turn("review the dentist appointment")
 gate("R13 non-file phrase falls through",
      r.get("tool") != "review", r)
-r = ctl.handle("review the app")
+r = ctl.turn("review the app")
 gate("R14 whole-tree review runs",
      r.get("tool") == "review" and r.get("ext") == "tree"
      and r.get("total_findings", 0) >= 0
@@ -261,16 +261,16 @@ body = "\n".join("    v%d = v%d + %d" % (i, i - 1, i)
 w(os.path.join(LONG, "verylong.py"),
   "def very_long(x):\n    v0 = x\n%s\n    return v64\n" % body)
 ctl3 = tool_ctl.ToolCtl(user="carol", data=DATA)
-ctl3.handle("read the documents in " + LONG)
-r = ctl3.handle("review verylong.py")
+ctl3.turn("read the documents in " + LONG)
+r = ctl3.turn("review verylong.py")
 codes = [f.get("code") for f in (r.get("findings") or [])]
 gate("R7 structural: long function", "long-function" in codes,
      codes)
 
-rend = rebar_api.render(ctl.handle("review bad_code.py"))
+rend = rebar_api.render(ctl.turn("review bad_code.py"))
 gate("R15 renderer lists findings with lines",
      "findings" in rend and "line" in rend and "ruff" in rend, rend[:120])
-rend = rebar_api.render(ctl.handle("review good_code.py"))
+rend = rebar_api.render(ctl.turn("review good_code.py"))
 gate("R16 renderer clean message", "clean" in rend.lower(), rend[:120])
 
 # ---------- 3. L5: run the tree's own tests ----------
@@ -302,11 +302,11 @@ else:
     print("cegis fixture interpreter: %s" % BOOT)
     os.environ["REBAR_VERIFY_PYTHON"] = BOOT
     ctl2 = tool_ctl.ToolCtl(user="bob", data=DATA)
-    r = ctl2.handle("read the documents in " + DOCS)
+    r = ctl2.turn("read the documents in " + DOCS)
     gate("C0 fastapi archive loaded",
          r.get("status") == "done" and r.get("tool") == "docs", r)
 
-    r = ctl2.handle("scaffold myapp from docs_src/bigger_applications "
+    r = ctl2.turn("scaffold myapp from docs_src/bigger_applications "
                     "renaming dependencies to dep2 everywhere")
     ceg = r.get("cegis")
     gate("C1 cegis fired on the gate-named segment",
@@ -321,11 +321,11 @@ else:
          bool(ceg) and ceg.get("passes", 0) >= 1
          and ceg["dropped"][0]["gate_named"] == "dep2", ceg)
 
-    r = ctl2.handle("scaffold myapp2 from docs_src/bigger_applications")
+    r = ctl2.turn("scaffold myapp2 from docs_src/bigger_applications")
     gate("C4 clean scaffold carries no cegis key",
          r.get("status") == "done" and "cegis" not in r,
          {k: r.get(k) for k in ("status", "cegis")})
-    rend = rebar_api.render(ctl2.handle(
+    rend = rebar_api.render(ctl2.turn(
         "scaffold myapp3 from docs_src/bigger_applications "
         "renaming dependencies to dep2 everywhere"))
     gate("C5 renderer shows the cegis ledger",

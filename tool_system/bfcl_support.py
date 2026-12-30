@@ -219,6 +219,6 @@ def _forced_handle(query, specs, hint, category, idx, tag="forced"):
             user="bfcl-official",
             data=os.path.join(WORK, "instances", category, str(idx), tag),
             registry={"tools": [_spec_entry(entry)[0]]})
-        return ctl.handle(query)
+        return ctl.turn(query)
     except Exception:
         return None

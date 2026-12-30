@@ -126,7 +126,7 @@ def run_row(index, row, work, max_questions=0, timeout=900):
                    "status": None, "reason": None, "tool": None, "pred": "",
                    "em": 0, "f1": 0.0, "latency_s": 0.0, "error": None}
             try:
-                r = ctl.handle(str(q))
+                r = ctl.turn(str(q))
                 rec["status"] = r.get("status") if isinstance(r, dict) else None
                 rec["reason"] = r.get("reason") if isinstance(r, dict) else None
                 rec["tool"] = r.get("tool") if isinstance(r, dict) else None

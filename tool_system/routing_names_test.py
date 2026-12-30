@@ -93,14 +93,14 @@ gate("naming two tools never reaches a third",
 # ---------- end to end: the shape each tool can answer ----------
 seed("books", [{"title": "dune", "due": "2026-12-01"},
                {"title": "emma", "due": "2026-12-02"}])
-got = ctl.handle("how many books do i have")
+got = ctl.turn("how many books do i have")
 gate("a tool with no money field answers the count it declares",
      got.get("status") == "done" and got.get("count") == 2,
      (got.get("status"), got.get("count"), got.get("reason")))
 
 seed("expenses", [{"item": "coffee", "amount": 12, "date": "2026-12-01"},
                   {"item": "milk", "amount": 30, "date": "2026-12-02"}])
-got = ctl.handle("how much did i spend on meetings")
+got = ctl.turn("how much did i spend on meetings")
 gate("a named tool that cannot total refuses instead of borrowing a total",
      got.get("status") != "done" and got.get("tool") in (None, "meetings"),
      (got.get("status"), got.get("tool"), got.get("reason")))
@@ -109,7 +109,7 @@ gate("the refusal says what that tool can do",
          for k in ("detail", "note")),
      (got.get("note"), got.get("detail")))
 
-got = ctl.handle("how much did i spend in total")
+got = ctl.turn("how much did i spend in total")
 gate("the money tool still totals its rows",
      got.get("status") == "done" and got.get("sum") == 42.0,
      (got.get("status"), got.get("sum")))

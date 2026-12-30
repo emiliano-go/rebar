@@ -74,7 +74,7 @@ class TurnRoutes:
             handle_visual_chat_turn = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.visual_organ', 'handle_visual_chat_turn')
             r = handle_visual_chat_turn(images, text, ctl=c, on_event=on_event)
         else:
-            r = c.handle(text, on_event=on_event,
+            r = c.turn(text, on_event=on_event,
                          session_id=self._engine_session_id(_sc_sid),
                          on_token=on_token, actor=self._auth_user(),
                          space=self._requested_space)
@@ -254,7 +254,7 @@ class TurnRoutes:
                         r = handle_visual_chat_turn(images, text, ctl=c,
                                                     on_event=on_event)
                     else:
-                        r = c.handle(text, files=files, on_event=on_event,
+                        r = c.turn(text, files=files, on_event=on_event,
                                      session_id=self._engine_session_id(_sc_sid),
                                      on_token=on_token,
                                      actor=self._auth_user(),

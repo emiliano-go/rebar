@@ -69,7 +69,7 @@ def write_out(files, name, where):
 ctl = ToolCtl(user="u-bashcomp", data=os.path.join(ROOT, "data"))
 
 # ---- P0: corpus ----
-r1 = ctl.handle("read the whole repo at %s" % BASH)
+r1 = ctl.turn("read the whole repo at %s" % BASH)
 arch = ctl.docs["files"] if ctl.docs else []
 gate("P0 archive loaded", r1.get("status") == "done"
      and r1.get("files", 0) >= 1500, str(r1)[:150])
@@ -84,7 +84,7 @@ plan_p1 = """plan chained renaming shcat to dumpcat everywhere
   generate dump2.sh from dump.sh renaming dumpcat to dumpcat2
 end
 """
-rp1 = ctl.handle(plan_p1)
+rp1 = ctl.turn(plan_p1)
 files1 = rp1.get("files") or {}
 gate("P1a chained plan resolves at 1.00",
      rp1.get("status") == "done" and rp1.get("score", {}).get("fraction") == 1.0,
@@ -112,7 +112,7 @@ else:
     gate("P1f first artifact runs too", False, "-")
 
 # ---- P2: function-library scaffold - coherence by execution ----
-rp2 = ctl.handle("scaffold funclib from examples/functions "
+rp2 = ctl.turn("scaffold funclib from examples/functions "
                  "renaming seq to range and shcat to dumpcat")
 files2 = rp2.get("output") or {}
 gate("P2a funclib scaffold done", rp2.get("status") == "done"
@@ -152,7 +152,7 @@ plan_p3 = """plan composed renaming shcat to dumpcat and seq to range everywhere
   generate driver from examples/scripts/pipe_driver
 end
 """
-rp3 = ctl.handle(plan_p3)
+rp3 = ctl.turn(plan_p3)
 files3 = rp3.get("files") or {}
 gate("P3a composed plan 4/4 with the curated bridge",
      rp3.get("status") == "done" and rp3.get("score", {}).get("fraction") == 1.0,
@@ -191,7 +191,7 @@ gate("P3g fit still reports the corpus-honest gap",
      str(fit3)[:200])
 
 # ---- P4: the merge layer on shell templates - honest refusal ----
-rp4 = ctl.handle("assemble combined.sh from examples/scripts/cat.sh "
+rp4 = ctl.turn("assemble combined.sh from examples/scripts/cat.sh "
                  "and examples/scripts/center")
 gate("P4a merge layer refuses shell templates",
      rp4.get("status") == "abstain"
@@ -206,7 +206,7 @@ plan_p5 = """plan bridgekit renaming shcat to dumpcat everywhere
   generate driver from dump.sh renaming dumpcat to pipestage
 end
 """
-rp5 = ctl.handle(plan_p5)
+rp5 = ctl.turn(plan_p5)
 gate("P5a chained bridge resolves mechanically at 1.00",
      rp5.get("status") == "done" and rp5.get("score", {}).get("fraction") == 1.0
      and (rp5.get("chained") or 0) >= 1,
@@ -219,7 +219,7 @@ gate("P5b fit flags the composed gap",
      str(fit5)[:250])
 
 # ---- P6: scale - the whole 129-file examples tree, one map ----
-rp6 = ctl.handle("scaffold exkit from examples renaming seq to range "
+rp6 = ctl.turn("scaffold exkit from examples renaming seq to range "
                  "and cat to dump and center to banner")
 files6 = rp6.get("output") or {}
 b64_6 = rp6.get("output_b64") or {}
@@ -257,7 +257,7 @@ plan_p7 = """plan solved_bridge renaming shcat to dumpcat everywhere
   generate driver from examples/scripts/pipe_driver renaming pipe_driver to driver
 end
 """
-rp7 = ctl.handle(plan_p7)
+rp7 = ctl.turn(plan_p7)
 files7 = rp7.get("files") or {}
 gate("P7a solved bridge resolves at 1.00",
      rp7.get("status") == "done" and rp7.get("score", {}).get("fraction") == 1.0,
@@ -286,7 +286,7 @@ plan_p8 = """plan confound renaming center to banner everywhere
   generate banner8 from examples/scripts/center renaming center to banner8
 end
 """
-rp8 = ctl.handle(plan_p8)
+rp8 = ctl.turn(plan_p8)
 fit8 = rp8.get("fit") or {}
 gate("P8a rename-confound fixed: 'center' found via provenance",
      "center" not in (fit8.get("missing") or []),

@@ -93,8 +93,8 @@ fails += check("O1 precedence person then org then code",
 
 # O2: a word that names a value is never a candidate, whoever typed it
 c = ctl("ana")
-c.handle("add zylex to my shopping list")
-c.handle("confirm")          # an unknown noun asks before it joins the list
+c.turn("add zylex to my shopping list")
+c.turn("confirm")          # an unknown noun asks before it joins the list
 rep = c.consolidate(rows=rows_with(["sorely", "zylex", "abc123"],
                                    ["ana", "bo", "cy"], 3))
 fails += check("O2 value words never promote", words_in(rep) == ["sorely"],

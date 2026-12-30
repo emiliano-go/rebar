@@ -255,7 +255,7 @@ class Bench:
 
     def teach(self, *lines):
         for line in lines:
-            result = self.ctl.handle(line)
+            result = self.ctl.turn(line)
             if result.get("status") not in ("done", "pending_confirm"):
                 raise RuntimeError("could not teach %r: %s"
                                    % (line, json.dumps(result)[:200]))
@@ -266,7 +266,7 @@ class Bench:
         started = time.time()
         rows = []
         for question, check, gap in cases:
-            result = self.ctl.handle(question)
+            result = self.ctl.turn(question)
             ok, note = check(result)
             rows.append({"question": question, "asked": question,
                          "pass": bool(ok), "note": note,
@@ -306,7 +306,7 @@ class Bench:
         for _ in range(max(1, int(times))):
             started = time.time()
             for row in fam["rows"]:
-                self.ctl.handle(row["question"])
+                self.ctl.turn(row["question"])
             samples.append(round((time.time() - started) * 1000.0, 1))
         self.warm_family = name
         self.warm_samples = samples

@@ -33,31 +33,31 @@ def gate(name, ok, detail=""):
 
 alice = tool_ctl.ToolCtl(user="alice", data=TMP)
 
-r0 = alice.handle("read the documents in %s" % FOLDER)
+r0 = alice.turn("read the documents in %s" % FOLDER)
 gate("P0 archive loaded",
      r0.get("status") == "done" and r0.get("tool") == "docs", str(r0))
 
 # a document answer for a bare (non-possessive) supported question shape
-rd = alice.handle("what is the office policy")
+rd = alice.turn("what is the office policy")
 gate("P1 doc question still answers from archive",
      rd.get("status") == "done" and rd.get("tool") == "docs", str(rd))
 
 # teach a personal fact whose topic also appears in the archive
-rt = alice.handle("remember that my office is on floor 3")
+rt = alice.turn("remember that my office is on floor 3")
 gate("P2 personal fact taught",
      rt.get("status") == "done" and rt["record"]["title"] == "office",
      str(rt))
 
-rp = alice.handle("what is my office")
+rp = alice.turn("what is my office")
 gate("P3 possessive what-is answers from facts, not archive",
      rp.get("status") == "done" and rp.get("tool") == "facts"
      and "floor 3" in str(rp).lower(), str(rp))
 
-rn = alice.handle("what is the office")
+rn = alice.turn("what is the office")
 gate("P4 bare subject still answers from archive",
      rn.get("status") == "done" and rn.get("tool") == "docs", str(rn))
 
-rq = alice.handle("when is my office lunch")
+rq = alice.turn("when is my office lunch")
 # The store must not answer a question about the lunch with the office floor. It
 # declines, and a declined fact subject is handed to the documents; this corpus
 # says nothing about lunch either, so the turn ends as the honest refusal. That
@@ -69,7 +69,7 @@ gate("P5 a subject neither store nor archive holds refuses",
 
 # untaught possessive topic whose subject the archive does hold: the archive
 # answers, never a fabricated facts answer
-ru = alice.handle("what is my office kitchen")
+ru = alice.turn("what is my office kitchen")
 gate("P6 untaught possessive topic is answered by the archive",
      ru.get("status") == "done" and ru.get("tool") == "docs"
      and "17" in str(ru.get("value") or ""), str(ru)[:160])
@@ -91,12 +91,12 @@ gate("P7 a different subject is never answered with the stored value",
 # the subject is the thing, not the aspect of it. "what is my sister's name"
 # asks about the sister and calls the name the part wanted; reading "name" as
 # the subject refused a fact the store was holding (measured 08/12/26)
-ra = alice.handle("what is my office number")
+ra = alice.turn("what is my office number")
 gate("P9 an aspect word still asks about the thing it belongs to",
      ra.get("status") == "done" and "floor 3" in json.dumps(ra), str(ra)[:120])
 
-rb = alice.handle("remember that my sister is Maria")
-rc = alice.handle("what is my sister's name")
+rb = alice.turn("remember that my sister is Maria")
+rc = alice.turn("what is my sister's name")
 gate("P10 an apostrophe names the owner, not what is owned",
      rc.get("status") == "done" and "Maria" in json.dumps(rc), str(rc)[:120])
 

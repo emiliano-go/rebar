@@ -60,7 +60,7 @@ ctl = tool_ctl.ToolCtl(user="probe", data=DATA)
 for said in ("Remember that my wifi is net5",
              "i spent 25 dollars on lunch on monday",
              "i spent 12 dollars on coffee on friday"):
-    ctl.handle(said)
+    ctl.turn(said)
 
 KNOWN = [
     ("what is my wifi", "net5"),
@@ -94,7 +94,7 @@ UNKNOWN = [
 
 
 def outcome(question):
-    res = ctl.handle(question)
+    res = ctl.turn(question)
     return res, {
         "status": res.get("status"),
         "tool": res.get("tool"),

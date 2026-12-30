@@ -102,14 +102,14 @@ gate("an empty registry has no leader",
 # -- referent lane yields to a declared tool ---------------------------------
 with tempfile.TemporaryDirectory() as tmp:
     ctl = ToolCtl(user="lp", data=tmp, registry={"tools": [SUMMARIZER]})
-    r = ctl.handle("summarize #9")
+    r = ctl.turn("summarize #9")
     gate("a declared tool owns the turn instead of the reference ask",
          isinstance(r, dict) and r.get("tool") != "referents"
          and "#1..#3" not in str(r.get("question") or ""), r)
 
 with tempfile.TemporaryDirectory() as tmp:
     ctl = ToolCtl(user="lp", data=tmp, registry={"tools": [CONTACTS]})
-    r = ctl.handle("summarize #9")
+    r = ctl.turn("summarize #9")
     gate("without a declared leader the reference ask stays",
          isinstance(r, dict) and r.get("tool") == "referents"
          and bool(r.get("question")), r)

@@ -53,7 +53,7 @@ verdict("P2 the store is a real archive with declared fields",
         and bool((tools.get("procedures") or {}).get("fields")),
         tools.get("procedures"))
 
-out = ctl.handle(
+out = ctl.turn(
     "remember the procedure for descaling the kettle is rinse with vinegar "
     "then boil twice")
 recs = ctl._read("procedures")
@@ -63,12 +63,12 @@ verdict("P4 it keeps the steps that were spoken",
         "vinegar" in str(rec.get("value", "")), rec)
 verdict("P5 it carries when it became true", bool(rec.get("valid_from")), rec)
 
-out = ctl.handle("what is the procedure for descaling the kettle")
+out = ctl.turn("what is the procedure for descaling the kettle")
 found = out.get("records") or []
 verdict("P6 it is answered by name",
         bool(found) and "vinegar" in str(found[0].get("value", "")), out)
 
-ctl.handle("remember the procedure for restocking is add it to my inventory "
+ctl.turn("remember the procedure for restocking is add it to my inventory "
            "and check my meds and the teleporter")
 two = [r for r in ctl._read("procedures")
        if "inventory" in str(r.get("value", "")).lower()]

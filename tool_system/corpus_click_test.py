@@ -51,13 +51,13 @@ run(["uv", "pip", "install", "--python", BOOT, "click"], timeout=120)
 
 # ---- C0: whole-repo ingest ----
 ctl = ToolCtl(user="u-click", data=os.path.join(ROOT, "data"))
-r0 = ctl.handle("read the whole repo at %s" % CLICK)
+r0 = ctl.turn("read the whole repo at %s" % CLICK)
 gate("C0a click repo ingested whole",
      r0.get("status") == "done" and r0.get("files", 0) >= 150,
      "%s files=%s" % (r0.get("status"), r0.get("files")))
 
 # ---- C1: scaffold the naval example, renamed ----
-r1 = ctl.handle("scaffold fleet_app from examples/naval renaming "
+r1 = ctl.turn("scaffold fleet_app from examples/naval renaming "
                 "ship to vessel and mine to torpedo everywhere")
 files = r1.get("output") or {}
 code = files.get("fleet_app/naval.py", "")

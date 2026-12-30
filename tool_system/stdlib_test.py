@@ -36,13 +36,13 @@ gate("S0 stdlib corpus present",
 
 root = tempfile.mkdtemp(prefix="stdlib_data_")
 ctl = tool_ctl.ToolCtl(user="stdlibian", data=root)
-r0 = ctl.handle("read the whole repo at %s" % JSONDIR)
+r0 = ctl.turn("read the whole repo at %s" % JSONDIR)
 gate("S1 python source ingested as archive",
      r0.get("status") == "done" and r0.get("files", 0) >= 4,
      str(r0)[:200])
 
 # ---- S2: clone the json.tool CLI verbatim, then RUN it ----
-r2 = ctl.handle("plan geojson_tool\n"
+r2 = ctl.turn("plan geojson_tool\n"
                 "  issue: a CLI that pretty-prints JSON files\n"
                 "  generate geojson_tool.py from json/tool.py\n"
                 "end")
@@ -75,7 +75,7 @@ gate("S2d fit evidence unflagged for the right template",
      fit2.get("flagged") is False, str(fit2))
 
 # ---- S3: renaming the import string corrupts the clone (boundary) ----
-r3 = ctl.handle("plan broken_clone renaming json to geojson everywhere\n"
+r3 = ctl.turn("plan broken_clone renaming json to geojson everywhere\n"
                 "  generate geojson2.py from json/tool.py\n"
                 "end")
 tool3 = (r3.get("files") or {}).get("geojson2.py") or ""
@@ -92,7 +92,7 @@ gate("S3b corrupted clone fails at runtime (not silently)",
      run3.returncode != 0 and "geojson" in run3.stderr, run3.stderr[-150:])
 
 # ---- S4: fit evidence on the misfit choice (csv request, json template) ----
-r4 = ctl.handle("plan csv_plot\n"
+r4 = ctl.turn("plan csv_plot\n"
                 "  issue: parse csv files and plot the data\n"
                 "  generate csv_tool.py from json/tool.py\n"
                 "end")
@@ -104,7 +104,7 @@ gate("S4 fit flags the semantically-unfit template",
      str(fit4.get("missing")))
 
 # ---- S5: novel logic is refused, not faked ----
-r5 = ctl.handle("plan novel\n"
+r5 = ctl.turn("plan novel\n"
                 "  issue: a script that watches a folder and syncs new "
                 "files to s3\n"
                 "  generate s3_sync.py from json/tool.py\n"

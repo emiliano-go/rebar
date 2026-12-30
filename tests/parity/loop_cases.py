@@ -1,9 +1,9 @@
-"""Parity cases for the loop stages that the engine's handle() runs today.
+"""Parity cases for the loop stages that api_big_loop.turn() runs today.
 
 Each case is one English message sent in a session, in order. A case group
 shares one session so pending writes, confirmations, follow-ups and undo see
 the turns that came before them. The expected replies are recorded from the
-current engine (run_parity.py --write) and checked after every extraction step.
+current big loop (run_parity.py --write) and checked after every extraction step.
 
 Groups map to the stages in docs/loop-stages.md.
 """

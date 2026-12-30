@@ -69,7 +69,7 @@ ctl._web_lookup = no_web
 
 def ask(q):
     web_calls.clear()
-    return ctl.handle(q), list(web_calls)
+    return ctl.turn(q), list(web_calls)
 
 
 def clean_definition(name, q, must, section):
@@ -117,28 +117,28 @@ gate("uncovered subject still reaches the web fallback",
      bool(web) and out.get("tool") == "web", (web, out))
 
 # greetings name the assistant, from configuration with default Rebar
-out = ctl.handle("hello")
+out = ctl.turn("hello")
 rep = out.get("reply") or ""
 gate("hello introduces the assistant by name",
      out.get("status") == "smalltalk" and rep.startswith("Hi, I'm Rebar."), rep)
-out = ctl.handle("hi")
+out = ctl.turn("hi")
 gate("hi introduces the assistant by name",
      (out.get("reply") or "").startswith("Hi, I'm Rebar."), out)
 os.environ["REBAR_NAME"] = "Acme"
 try:
-    out = ctl.handle("hello")
+    out = ctl.turn("hello")
     gate("REBAR_NAME changes the introduced name",
          (out.get("reply") or "").startswith("Hi, I'm Acme."), out)
 finally:
     os.environ.pop("REBAR_NAME", None)
 
 # every other smalltalk reply is untouched
-out = ctl.handle("who are you")
+out = ctl.turn("who are you")
 gate("who are you stays in product voice",
      out.get("status") == "smalltalk"
      and "deterministic local engine" in (out.get("reply") or "").lower()
      and "Hi, I'm" not in (out.get("reply") or ""), out)
-out = ctl.handle("thanks")
+out = ctl.turn("thanks")
 gate("thanks is unchanged", (out.get("reply") or "").startswith("You're welcome."), out)
 
 print("\n%d fail(s)" % fails[0])

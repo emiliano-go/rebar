@@ -82,9 +82,9 @@ def make_ctl(root):
 
 def run_command(ctl, text):
     """Execute one tool call, confirming a pending edit/delete."""
-    responses = [ctl.handle(text)]
+    responses = [ctl.turn(text)]
     if responses[0].get("status") == "pending_confirm":
-        responses.append(ctl.handle("confirm"))
+        responses.append(ctl.turn("confirm"))
     final = responses[-1]
     return {
         "responses": responses,
@@ -94,7 +94,7 @@ def run_command(ctl, text):
 
 
 def query_records(ctl):
-    result = ctl.handle("What is in my cellar?")
+    result = ctl.turn("What is in my cellar?")
     records = result.get("records") or []
     return sorted((str(r.get("title")), str(r.get("vintage")))
                   for r in records)

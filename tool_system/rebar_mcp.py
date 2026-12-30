@@ -411,7 +411,7 @@ def call_rebar_handle(args):
         return {"isError": True,
                 "content": [{"type": "text",
                              "text": "rebar_handle needs non-empty text"}]}
-    resp = controller(user).handle(text)
+    resp = controller(user).turn(text)
     out = {"isError": False,
            "content": [{"type": "text", "text": json.dumps(resp)}]}
     if isinstance(resp, dict):

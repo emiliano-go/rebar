@@ -48,11 +48,11 @@ client = ctl._totem()
 
 
 def taught(sentence):
-    got = ctl.handle(sentence)
+    got = ctl.turn(sentence)
     if got.get("status") == "pending_confirm":
         # re-teaching is supervised: the reply asks before it changes what a
         # person already said, and this goes through that gate rather than round
-        got = ctl.handle("confirm")
+        got = ctl.turn("confirm")
     return got
 
 
@@ -117,7 +117,7 @@ gate("the day it was written is kept apart from the day it began",
      (home.get("valid_from"), home.get("stated_since")))
 
 # 9. the reply says the date back rather than spending it
-spoken = rebar_api.render(ctl.handle("what is my home town"))
+spoken = rebar_api.render(ctl.turn("what is my home town"))
 gate("the answer says the day back",
      "since 2019" in spoken, spoken[:120])
 

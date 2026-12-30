@@ -36,13 +36,13 @@ os.makedirs(DATA, exist_ok=True)
 ctl = tool_ctl.ToolCtl(user="scaffold", data=DATA)
 
 # ---- backend: whole-repo ingest includes the .py sources ----
-r = ctl.handle("read the whole repo at %s" % FASTAPI)
+r = ctl.turn("read the whole repo at %s" % FASTAPI)
 gate("B1 whole-repo ingest reads 3000+ files",
      r.get("status") == "done" and r.get("files", 0) >= 3000,
      json.dumps(r)[:200])
 
 # ---- backend: scaffold the tutorial app as reviews_app ----
-r = ctl.handle("scaffold reviews_app from docs_src/bigger_applications "
+r = ctl.turn("scaffold reviews_app from docs_src/bigger_applications "
                "renaming user to review and users to reviews "
                "and username to reviewer everywhere")
 out = r.get("output") or {}
@@ -73,11 +73,11 @@ gate("B2i py count matches tree",
      sum(1 for p in out if p.endswith(".py")) == 9, None)
 
 # ---- frontend: ingest create-vite, scaffold template-react as my_todo ----
-r2 = ctl.handle("read the documents in %s" % VITE)
+r2 = ctl.turn("read the documents in %s" % VITE)
 gate("F1 create-vite ingest",
      r2.get("status") == "done" and r2.get("files", 0) >= 200,
      json.dumps(r2)[:200])
-r3 = ctl.handle("scaffold my_todo from template-react renaming app to todo")
+r3 = ctl.turn("scaffold my_todo from template-react renaming app to todo")
 out3 = r3.get("output") or {}
 files3 = r3.get("files") or {}
 gate("F2 frontend scaffold done",
@@ -111,8 +111,8 @@ gate("F2i index.html keeps entry path",
      "/src/main.jsx" in out3.get("my_todo/index.html", ""), None)
 
 # ---- F3: literal value substitution (colors) ----
-ctl.handle("read the documents in %s" % VITE)
-r6 = ctl.handle("scaffold my_todo from template-react "
+ctl.turn("read the documents in %s" % VITE)
+r6 = ctl.turn("scaffold my_todo from template-react "
                 "renaming app to todo and #aa3bff to #0066ff")
 out6 = r6.get("output") or {}
 css = out6.get("my_todo/src/index.css", "")
@@ -126,12 +126,12 @@ gate("F3c identifier renames still applied",
      "my_todo/src/Todo.jsx" in out6, None)
 
 # ---- refusals ----
-r4 = ctl.handle("scaffold x_app from nosuch_fragment_xyz")
+r4 = ctl.turn("scaffold x_app from nosuch_fragment_xyz")
 gate("R1 missing template abstains",
      r4.get("status") == "abstain" and "nosuch_fragment" in
      str(r4.get("detail", "")), json.dumps(r4)[:200])
 ctl2 = tool_ctl.ToolCtl(user="scaffold2", data=DATA)
-r5 = ctl2.handle("scaffold x from template-react renaming app to todo")
+r5 = ctl2.turn("scaffold x from template-react renaming app to todo")
 gate("R2 no archive -> guidance",
      r5.get("status") == "abstain" and "archive" in
      str(r5.get("detail", "")), json.dumps(r5)[:200])
@@ -143,14 +143,14 @@ gate("V1 renderer shows the scaffold manifest",
      "Boilerplated" in txt and "my_todo/src/Todo.jsx" in txt
      and "Todo.jsx" in txt, txt[:200])
 gate("V2 generate render unaffected",
-     ctl.handle("read the whole repo at %s" % FASTAPI) is not None
-     and "Generated" in rebar_api.render(ctl.handle(
+     ctl.turn("read the whole repo at %s" % FASTAPI) is not None
+     and "Generated" in rebar_api.render(ctl.turn(
          "generate items2 from bigger_applications/app/routers/items.py "
          "renaming items to items2"))[:60], None)
 
 # ---- MF: multi-fragment scaffold (two template trees, one command) ----
-ctl.handle("read the documents in %s" % VITE)
-r7 = ctl.handle("scaffold kit from template-react and template-vue "
+ctl.turn("read the documents in %s" % VITE)
+r7 = ctl.turn("scaffold kit from template-react and template-vue "
                 "renaming app to kit")
 out7 = r7.get("output") or {}
 react7 = [o for o in out7 if o.startswith("kit/template-react/")]
@@ -165,14 +165,14 @@ gate("MF3 renames still coherent",
      "kit/template-react/src/Kit.jsx" in out7
      and "kit/template-vue/src/Kit.vue" in out7,
      str([o for o in out7 if "Kit" in o]))
-r8 = ctl.handle("scaffold half from template-react and nosuch_dir_xyz")
+r8 = ctl.turn("scaffold half from template-react and nosuch_dir_xyz")
 gate("MF4 missing fragment abstains",
      r8.get("status") == "abstain" and "nosuch_dir_xyz" in
      str(r8.get("detail", "")), json.dumps(r8)[:150])
 
 # ---- W: whole-token renames for ANY case shape (lever 2.1) ----
-ctl.handle("read the documents in %s" % VITE)
-rW1 = ctl.handle("generate counter2 from template-react/src/App.jsx "
+ctl.turn("read the documents in %s" % VITE)
+rW1 = ctl.turn("generate counter2 from template-react/src/App.jsx "
                  "renaming setCount to updateCount")
 codeW = rW1.get("code") or ""
 gate("W1 camelCase whole-token rename applies",
@@ -180,8 +180,8 @@ gate("W1 camelCase whole-token rename applies",
      and "setCount" not in codeW, codeW[:120])
 gate("W2 the co-identifiers stay coherent (count untouched)",
      "count" in codeW and "useState" in codeW, codeW[:120])
-rW3 = ctl.handle("read the whole repo at %s" % FASTAPI)
-rW3 = ctl.handle("generate users2 from docs_src/bigger_applications/app/"
+rW3 = ctl.turn("read the whole repo at %s" % FASTAPI)
+rW3 = ctl.turn("generate users2 from docs_src/bigger_applications/app/"
                  "routers/users.py renaming read_users to list_reviewers")
 codeW3 = rW3.get("code") or ""
 gate("W3 underscore whole-token rename still exact",

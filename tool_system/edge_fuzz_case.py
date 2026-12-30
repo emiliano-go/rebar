@@ -155,10 +155,10 @@ class Case:
         gate("%s seed=%s step=%d %s" % (self.family, self.seed, self.step,
                                        code), False, detail)
 
-    def handle(self, user, text, **kw):
+    def turn(self, user, text, **kw):
         self.step += 1
         try:
-            r = self.worlds[user].handle(text, **kw)
+            r = self.worlds[user].turn(text, **kw)
             if os.environ.get("EDGE_TRACE"):
                 print("    [%02d] %-5s %-52r -> %s %s %s"
                       % (self.step, user, text[:52],
@@ -308,7 +308,7 @@ class Case:
         """Confirm or decline a pending write and check the whole contract."""
         confirm = rng.random() < 0.5
         word = rng.choice(CONFIRM if confirm else DECLINE)
-        r2 = self.handle(user, word)
+        r2 = self.turn(user, word)
         if not self.check_status(r2, "gate %r" % word):
             return
         st = r2.get("status")

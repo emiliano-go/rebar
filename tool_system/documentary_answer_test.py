@@ -51,7 +51,7 @@ ctl, client = scratch()
 # server's Totem client is created once and keeps the project it was opened
 # with - changing REBAR_TOTEM_PROJECT mid-process would leave it reading the
 # first store and the "empty" install would answer from the seeded one.
-nothing = ctl.handle("what is the tidal range at the north quay")
+nothing = ctl.turn("what is the tidal range at the north quay")
 gate("an install with no documents read refuses the same question",
      nothing.get("status") == "abstain",
      (nothing.get("status"), nothing.get("reason")))
@@ -70,7 +70,7 @@ for title, body, name, span in (
         asserted_by="runtime")
 
 # 1. the question the document answers, asked the ordinary way
-got = ctl.handle("what is the tidal range at the north quay")
+got = ctl.turn("what is the tidal range at the north quay")
 gate("a document's own subject answers through the normal answer path",
      got.get("status") == "done" and "eleven feet" in str(got.get("answer") or ""),
      (got.get("status"), got.get("reason")))
@@ -85,7 +85,7 @@ gate("and it says it was stored rather than inferred",
      ev.get("verified") == "stored" and ev.get("asserted_by") == "runtime", ev)
 
 # 2. the second document answers its own question
-bake = ctl.handle("prove the dough for how many minutes")
+bake = ctl.turn("prove the dough for how many minutes")
 gate("a second document answers a question phrased in its own words",
      bake.get("status") == "done" and "ninety minutes" in str(bake.get("answer") or ""),
      (bake.get("status"), str(bake.get("answer"))[:60]))
@@ -94,19 +94,19 @@ gate("a second document answers a question phrased in its own words",
 # comprehension. A paraphrase that shares no content word with the section is
 # declined, and that is the same rule that keeps it from answering a question the
 # document does not cover.
-para = ctl.handle("how long do i prove the dough")
+para = ctl.turn("how long do i prove the dough")
 gate("and declines a paraphrase sharing no content word with it",
      para.get("status") == "abstain", (para.get("status"), para.get("reason")))
 
 # 3. the refusals, which are the point
-south = ctl.handle("what is the tidal range at the south quay")
+south = ctl.turn("what is the tidal range at the south quay")
 gate("a question naming a place no document mentions is refused, not answered",
      south.get("status") == "abstain" and south.get("reason") == "no_tool",
      (south.get("status"), south.get("reason")))
-wifi = ctl.handle("what is the wifi password")
+wifi = ctl.turn("what is the wifi password")
 gate("and an unrelated question is refused rather than given the nearest section",
      wifi.get("status") == "abstain", (wifi.get("status"), wifi.get("reason")))
-one = ctl.handle("tides")
+one = ctl.turn("tides")
 gate("a one-word question is not enough to reach a section",
      one.get("status") == "abstain", (one.get("status"), one.get("reason")))
 # 4. a question whose words also name a tool: the strict memory hit wins.
@@ -124,7 +124,7 @@ client.memory_create(
               "observation": "a section of a document the owner ingested"},
     asserted_by="runtime")
 routed = ctl.route("what is the password for the harbour accounts")
-pw = ctl.handle("what is the password for the harbour accounts")
+pw = ctl.turn("what is the password for the harbour accounts")
 gate("a strict memory hit outranks a keyword route for a question",
      routed is not None and pw.get("status") == "done"
      and "lantern-4417" in str(pw.get("answer") or "")
@@ -142,7 +142,7 @@ client.memory_create(
               "anchor": [0, 50], "chars": 50,
               "observation": "a section of a document the owner ingested"},
     asserted_by="runtime")
-imp = ctl.handle("add milk to my shopping list")
+imp = ctl.turn("add milk to my shopping list")
 gate("an imperative is never answered from memory instead of its tool",
      imp.get("source") != "documentary memory" and imp.get("status") == "done",
      (imp.get("status"), imp.get("source"), imp.get("reason")))

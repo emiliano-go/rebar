@@ -86,7 +86,7 @@ def classify(r, expected):
 def run_arm(repo, path, questions, arm):
     data = tempfile.mkdtemp(prefix="cb_")
     ctl = tool_ctl.ToolCtl(user="cb", data=data)
-    ing = ctl.handle("read the documents in %s" % path)
+    ing = ctl.turn("read the documents in %s" % path)
     if ing.get("status") != "done":
         print("  ARM %s INGEST FAILED: %s" % (arm, json.dumps(ing)[:200]))
         return None
@@ -96,7 +96,7 @@ def run_arm(repo, path, questions, arm):
     out = {"C": {"CORRECT": 0, "WRONG": 0, "ABSTAIN": 0, "CONFLICT": 0},
            "L": {"CORRECT": 0, "WRONG": 0, "ABSTAIN": 0, "CONFLICT": 0}}
     for kind, q, exp in questions:
-        r = ctl.handle(q)
+        r = ctl.turn(q)
         cls, v = classify(r, exp)
         out[kind][cls] += 1
         print("    %-7s %-58s -> %-8s %s" % (

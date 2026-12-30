@@ -66,7 +66,7 @@ def main():
         data = tempfile.mkdtemp(prefix="bigrepo_")
         ctl = ToolCtl(user="br", data=data)
         t0 = time.time()
-        ing = ctl.handle("read the documents in %s" % path)
+        ing = ctl.turn("read the documents in %s" % path)
         dt = time.time() - t0
         print("### %s ingest: %s (%.0fs)" % (name, {
             "status": ing.get("status"), "files": ing.get("files"),
@@ -80,7 +80,7 @@ def main():
         c_ok = c_wrong = c_abst = c_conf = 0
         for kind, q, expected in qs:
             n += 1
-            cls, v = classify(ctl.handle(q), expected)
+            cls, v = classify(ctl.turn(q), expected)
             if cls == "ok":
                 ok += 1
                 c_ok += 1

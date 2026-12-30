@@ -55,7 +55,7 @@ print("compound: one sentence, two requests")
 
 # 1. the sentence that started this: two meetings, and neither one invented
 before = len(stored("meetings"))
-r = CTL.handle("schedule a meeting with isla on friday at 3pm and another "
+r = CTL.turn("schedule a meeting with isla on friday at 3pm and another "
                "with ravi on monday at 10am")
 written = stored("meetings")[before:]
 print("  stored:", [(m.get("who"), m.get("date"), m.get("time"))
@@ -81,7 +81,7 @@ check("and the first half keeps its own date", any(
 
 # 2. a list inside one request is not a second request
 before = len(stored("shopping"))
-r = CTL.handle("add milk and eggs to my shopping list")
+r = CTL.turn("add milk and eggs to my shopping list")
 check("a list inside one request stays one request",
       not r.get("parts"), r.get("note"))
 check("but each named item is its own record",
@@ -93,7 +93,7 @@ check("but each named item is its own record",
 #    by design, which is a property of the shopping tool and nothing to do with
 #    how a sentence splits.
 before = len(stored("shopping"))
-r = CTL.handle("add bread to my shopping list and add apples to my shopping "
+r = CTL.turn("add bread to my shopping list and add apples to my shopping "
                "list")
 check("two explicit requests are two parts",
       len(r.get("parts") or []) == 2, r.get("note"))
@@ -102,18 +102,18 @@ check("and both items land",
       == ["apples", "bread"], stored("shopping")[before:])
 
 # 4. a joint record is one request, not two: the "and" joins people
-r = CTL.handle("schedule a meeting with Nina and Leo")
+r = CTL.turn("schedule a meeting with Nina and Leo")
 check("two people in one meeting is one request",
       not r.get("parts"), r.get("note"))
 
 # 5. a question about two people is one question
-r = CTL.handle("when is my meeting with Nina and Leo")
+r = CTL.turn("when is my meeting with Nina and Leo")
 check("a question is never split, whatever it contains",
       not r.get("parts"), r.get("note"))
 
 # 6. a second half that is not a request of the same kind is left alone
 before = len(stored("meetings"))
-r = CTL.handle("schedule a meeting with isla on friday at 9am and the sky is "
+r = CTL.turn("schedule a meeting with isla on friday at 9am and the sky is "
                "blue")
 check("a half that is not a request does not split",
       not r.get("parts"), r.get("note"))
@@ -123,12 +123,12 @@ check("and the one request it contains is still served",
 
 # 7. two intents with a delete compose into a plan: the delete waits at the
 # gate and the meeting is NOT written until confirm (the script's P22 rule)
-CTL.handle("add honey to my shopping list")
+CTL.turn("add honey to my shopping list")
 check("a declared noun alone still names its tool",
       CTL.route("remove the honey") == "shopping",
       CTL.route("remove the honey"))
 meetings_before = len(stored("meetings"))
-r = CTL.handle("remove honey from my shopping list and schedule a meeting "
+r = CTL.turn("remove honey from my shopping list and schedule a meeting "
                "with Leo on monday at 10am")
 check("the first half still waits for a decision",
       (CTL.pending or {}).get("action") == "delete"
@@ -137,7 +137,7 @@ check("the first half still waits for a decision",
 check("and the second half is not written before the decision",
       len(stored("meetings")) == meetings_before,
       stored("meetings")[meetings_before:])
-r = CTL.handle("confirm")
+r = CTL.turn("confirm")
 check("and the next turn runs both plan steps",
       r.get("status") == "done" and r.get("action") == "complete", r)
 check("the item is gone",
@@ -150,7 +150,7 @@ check("and the meeting landed on confirm",
 # 8. a comma before an explicit verb is a second request, not an argument of
 #    the first. "add milk, remove eggs" used to be read as one delete and
 #    removed the milk; the eggs were never on file and never mentioned again.
-r = CTL.handle("add milk, remove unicorn")
+r = CTL.turn("add milk, remove unicorn")
 check("a comma before a verb is handled as two requests",
       bool(r.get("parts")), r.get("note"))
 check("and the remove verb does not retarget the item before the comma",
@@ -164,14 +164,14 @@ check("the item before the comma is still stored",
 # 9. a semicolon between two complete commands is two requests; a semicolon
 #    inside prose is still punctuation
 before = len(stored("shopping"))
-r = CTL.handle("add bread to my shopping list; add apples to my shopping list")
+r = CTL.turn("add bread to my shopping list; add apples to my shopping list")
 check("a semicolon between two commands is two parts",
       len(r.get("parts") or []) == 2, r.get("note"))
 check("and both items are on the list",
       {"bread", "apples"} <= {row.get("item")
                               for row in stored("shopping")},
       stored("shopping"))
-r = CTL.handle("add a note: alpha; beta")
+r = CTL.turn("add a note: alpha; beta")
 check("a semicolon in a note body is not a split",
       not r.get("parts"), r.get("note"))
 

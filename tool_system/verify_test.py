@@ -36,11 +36,11 @@ ctl = tool_ctl.ToolCtl(user="probe", data=DATA)
 for taught in ("i spent 25 dollars on lunch on monday",
                "i spent 12 dollars on coffee on friday",
                "i spent 40 dollars on taxi on monday"):
-    assert ctl.handle(taught).get("status") == "done", taught
+    assert ctl.turn(taught).get("status") == "done", taught
 
 
 def ask(text):
-    res = ctl.handle(text)
+    res = ctl.turn(text)
     return res, rebar_api._receipt(res)
 
 

@@ -79,7 +79,7 @@ def docs_tree():
 
 
 # --- 1. receive ---
-r = ctl.handle("", files=[("Q3-report.txt", p_report)])
+r = ctl.turn("", files=[("Q3-report.txt", p_report)])
 gate("bare upload acks done",
      r.get("status") == "done" and r.get("tool") == "docs"
      and r.get("action") == "receive", json.dumps(r)[:140])
@@ -93,7 +93,7 @@ gate("documents tree joins the manifest",
      os.path.join(ctl.data, "documents") in _mpaths,
      str(man.get("paths")))
 
-r = ctl.handle("add milk to my shopping list",
+r = ctl.turn("add milk to my shopping list",
                files=[("meeting-note.txt", p_note)])
 gate("real command wins over the ack",
      r.get("status") == "done" and r.get("tool") == "shopping",
@@ -101,7 +101,7 @@ gate("real command wins over the ack",
 gate("second file still filed", "meeting-note.txt" in inbox(), str(inbox()))
 
 # --- 2. save ---
-r = ctl.handle("save this file with the reports")
+r = ctl.turn("save this file with the reports")
 gate("follow-up save moves newest",
      r.get("status") == "done" and r.get("action") == "save"
      and r.get("folder") == "reports",
@@ -110,7 +110,7 @@ gate("note saved with the reports",
      docs_tree() == ["inbox/Q3-report.txt",
                      "reports/meeting-note.txt"], str(docs_tree()))
 
-r = ctl.handle("save that Q3 file with the quarterly reports",
+r = ctl.turn("save that Q3 file with the quarterly reports",
                files=[("Q3-report.txt", p_report)])
 gate("same-message save to named folder",
      r.get("status") == "done" and r.get("folder") == "quarterly reports",
@@ -118,7 +118,7 @@ gate("same-message save to named folder",
 gate("both copies live in the tree",
      len([f for f in docs_tree() if "Q3" in f]) == 2, str(docs_tree()))
 
-r = ctl.handle("save this with the others",
+r = ctl.turn("save this with the others",
                files=[("acme-invoice.txt", p_invoice)])
 gate("with the others infers invoices",
      r.get("status") == "done" and r.get("folder") == "invoices",
@@ -129,16 +129,16 @@ gate("invoice filed by inference",
 
 # drain the inbox: a save with NOTHING received must abstain
 shutil.rmtree(os.path.join(ctl.data, "documents", "inbox"))
-r = ctl.handle("save this with the reports")
+r = ctl.turn("save this with the reports")
 gate("save with nothing received abstains",
      r.get("status") == "abstain" and r.get("reason") == "no_subject",
      json.dumps(r)[:140])
 
 # --- 3. search integration ---
-r = ctl.handle("what is the mascot of the project")
+r = ctl.turn("what is the mascot of the project")
 gate("filed file is searchable",
      "falcon" in json.dumps(r.get("value", "")), json.dumps(r)[:200])
-r = ctl.handle("how much did the acme invoice cost")
+r = ctl.turn("how much did the acme invoice cost")
 gate("invoice content answerable", "250" in json.dumps(r.get("value", "")),
      json.dumps(r)[:200])
 

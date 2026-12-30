@@ -96,7 +96,7 @@ with open(os.path.join(TOC_DIR, "glossary.md"), "w") as f:
 alice = tool_ctl.ToolCtl(user="mathbooks", data=TMP_DATA)
 
 # --- 1. ingest: the real books ---
-r0 = alice.handle("read the documents in %s" % BOOKS)
+r0 = alice.turn("read the documents in %s" % BOOKS)
 gate("ingest reads 4 books, skips the scanned one honestly",
      r0.get("status") == "done" and r0.get("files") == 4
      and any("Concepts and Contexts" in s.get("file", "")
@@ -124,20 +124,20 @@ def cites_a_real_book(r):
     return bool(v) and any(name in v for name in BOOKS_ON_DISK)
 
 
-r1 = alice.handle("find the document that talks about eigenvalues")
+r1 = alice.turn("find the document that talks about eigenvalues")
 gate("en doc-find: eigenvalues names a book that is on the shelf",
      cites_a_real_book(r1), str(val(r1))[:80])
-r1b = alice.handle("find the document that talks about eigenvalues")
+r1b = alice.turn("find the document that talks about eigenvalues")
 gate("en doc-find: the same question twice names the same book",
      bool(val(r1)) and val(r1) == val(r1b), str(val(r1))[:60])
-r2 = alice.handle("find the document that talks about integration by parts")
+r2 = alice.turn("find the document that talks about integration by parts")
 gate("en doc-find: integration by parts -> the Solutions Manual",
      "Solutions Manual" in val(r2), str(val(r2))[:80])
-r3 = alice.handle("what is a matrix")
+r3 = alice.turn("what is a matrix")
 gate("en whatis: matrix answers from a book that defines it",
      cites_a_real_book(r3) and "matrix" in val(r3).lower(),
      str(val(r3))[:80])
-r4 = alice.handle("what is a linear combination")
+r4 = alice.turn("what is a linear combination")
 gate("en whatis: linear combination quotes a book that defines it",
      cites_a_real_book(r4) and "combination" in val(r4).lower(),
      str(val(r4))[:80])
@@ -165,8 +165,8 @@ with open(os.path.join(ACCENT_DIR, "symbole.md"), "w", encoding="utf-8") as f:
             "A linear combination is a sum of scalar multiples, caf\u00e9 "
             "\u00a9 1999, and a generalisation\u2026 follows.\n")
 dave = tool_ctl.ToolCtl(user="accent", data=TMP_DATA)
-dave.handle("read the documents in %s" % ACCENT_DIR)
-a1 = dave.handle("what is a linear combination")
+dave.turn("read the documents in %s" % ACCENT_DIR)
+a1 = dave.turn("what is a linear combination")
 QUOTED = val(a1)
 gate("en: a character one byte can carry comes back as itself",
      "caf\u00e9" in QUOTED and "\u00a9" in QUOTED, repr(QUOTED[:110]))
@@ -174,7 +174,7 @@ gate("en: a character no byte can carry is marked, never mojibake",
      "generalisation? follows" in QUOTED
      and "\u00e2" not in QUOTED and "\u2026" not in QUOTED,
      repr(QUOTED[:110]))
-r5 = alice.handle("what is the mean value theorem")
+r5 = alice.turn("what is the mean value theorem")
 gate("en theorem whatis: MVT answered from the calculus book",
      "Stewart" in (r5.get("source") or ""), str(val(r5))[:80])
 
@@ -193,46 +193,46 @@ defer("es whatis: matriz answers matrix content",
       "'que es una matriz' (es pack unshipped)")
 defer("es doc-find routes and returns the eigenvalue book",
       "'cual documento habla de valores propios' (es pack unshipped)")
-s4 = alice.handle("cuando se demostro el teorema del valor medio")
+s4 = alice.turn("cuando se demostro el teorema del valor medio")
 gate("es cross-language subject refuses honestly, no fabrication",
      s4.get("status") == "abstain"
      and "subject not in archive" in str(s4.get("detail", "")),
      str(s4)[:100])
 
 # --- 4. hard refusals ---
-p1 = alice.handle("prove that the sum of two continuous functions is continuous")
+p1 = alice.turn("prove that the sum of two continuous functions is continuous")
 gate("proof request refuses (never fabricates)",
      p1.get("status") == "abstain" and "unknown question type"
      in str(p1.get("detail", "")), str(p1)[:80])
-p2 = alice.handle("what is 17 plus 26")
+p2 = alice.turn("what is 17 plus 26")
 gate("pure arithmetic refuses with the calculator note",
      p2.get("status") == "abstain"
      and "arithmetic" in str(p2.get("detail", "")), str(p2)[:100])
-p3 = alice.handle("que es 17 mas 26")
+p3 = alice.turn("que es 17 mas 26")
 gate("spanish arithmetic refuses the same way",
      p3.get("status") == "abstain"
      and "arithmetic" in str(p3.get("detail", "")), str(p3)[:100])
 
 # --- 5. YEARCTX mechanism on a controlled archive ---
 bob = tool_ctl.ToolCtl(user="yearctx", data=TMP_DATA)
-bob.handle("read the documents in %s" % YEARCTX_DIR)
-y1 = bob.handle("when was the orange manual published")
+bob.turn("read the documents in %s" % YEARCTX_DIR)
+y1 = bob.turn("when was the orange manual published")
 gate("yearctx: 'published in 1991' answers a when question",
      y1.get("status") == "done" and "1991" in val(y1), str(val(y1))[:80])
 defer("yearctx: spanish 'cuando fue publicado' answers too",
       "routing a spanish 'cuando' needs the es pack, which is unshipped")
-y3 = bob.handle("when can the compression constant be reached")
+y3 = bob.turn("when can the compression constant be reached")
 gate("bare 4-digit number without year context never becomes a date",
      y3.get("status") == "abstain" and "1823" not in val(y3),
      str(y3)[:100])
 
 # --- 6. TOC rejection on a controlled archive ---
 carol = tool_ctl.ToolCtl(user="toc", data=TMP_DATA)
-carol.handle("read the documents in %s" % TOC_DIR)
-t1 = carol.handle("what is a permutation")
+carol.turn("read the documents in %s" % TOC_DIR)
+t1 = carol.turn("what is a permutation")
 gate("toc: dotted TOC line never wins over the definition",
      "arrangement" in val(t1) and ". . ." not in val(t1), str(val(t1))[:90])
-t2 = carol.handle("what is a combination")
+t2 = carol.turn("what is a combination")
 gate("toc: second TOC entry also loses to its definition",
      "selection" in val(t2) and ". . ." not in val(t2), str(val(t2))[:90])
 

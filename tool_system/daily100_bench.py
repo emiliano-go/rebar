@@ -373,7 +373,7 @@ class EngineSUT:
 
     def respond(self, text, session):
         self.start()
-        return self.ctl.handle(text, session_id=session)
+        return self.ctl.turn(text, session_id=session)
 
     def close(self):
         self.ctl = None

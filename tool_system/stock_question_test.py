@@ -45,30 +45,30 @@ for q in ("how much milk do i have",
           "what do i have",
           "do i have any milk left"):
     gate("on-hand question refuses and names the gap: %s" % q,
-         on_hand(ctl.handle(q)), ctl.handle(q).get("reason"))
+         on_hand(ctl.turn(q)), ctl.turn(q).get("reason"))
 
 # a price question and a spend question are not stock questions, and must keep
 # their answers: the refusal is for the third question, not for the word milk
-r = ctl.handle("how much did i spend on milk")
+r = ctl.turn("how much did i spend on milk")
 gate("a spend question still answers from the ledger",
      r.get("status") == "done" and r.get("tool") == "expenses"
      and r.get("sum") == 6.5, (r.get("tool"), r.get("sum")))
-r = ctl.handle("how much did i spend in total")
+r = ctl.turn("how much did i spend in total")
 gate("the total is untouched", r.get("sum") == 9.75, r.get("sum"))
-r = ctl.handle("what do i need to buy")
+r = ctl.turn("what do i need to buy")
 gate("what to buy is not an on-hand question", r.get("reason") != "no_stock",
      (r.get("tool"), r.get("reason")))
-r = ctl.handle("add milk to the shopping list")
+r = ctl.turn("add milk to the shopping list")
 gate("a request to buy is not an on-hand question",
      r.get("reason") != "no_stock", (r.get("tool"), r.get("status")))
-r = ctl.handle("how much did i buy milk for")
+r = ctl.turn("how much did i buy milk for")
 gate("a price question is not an on-hand question",
      r.get("reason") != "no_stock", (r.get("tool"), r.get("reason")))
 
 # the correction: a person may believe the ledger holds it. It does not, and
 # recording the lesson would answer "what do i have" with "what did i spend"
-ctl.handle("how much milk do i have")
-cor = ctl.handle("no, that's the expenses tool")
+ctl.turn("how much milk do i have")
+cor = ctl.turn("no, that's the expenses tool")
 gate("a correction cannot give a tool stock it does not have",
      cor.get("status") == "abstain" and cor.get("reason") == "no_stock"
      and "on hand" in (cor.get("advice") or ""),
@@ -86,28 +86,28 @@ gate("nothing was learned from it", not records, records)
 
 # the advice offers a bridge, and a bridge that cannot be walked is the same
 # defect one layer down: a refusal must promise only what works
-said = ctl.handle("remember that i have two litres of milk")
+said = ctl.turn("remember that i have two litres of milk")
 gate("an amount the owner states is kept", said.get("status") == "done"
      and said.get("tool") == "facts", (said.get("status"), said.get("tool")))
-back = ctl.handle("how much milk do i have")
+back = ctl.turn("how much milk do i have")
 gate("and it answers the on-hand question they asked",
      back.get("status") == "done" and back.get("tool") == "facts",
      (back.get("status"), back.get("tool")))
 gate("with the day they said it, and calls itself their record",
      "not a measurement" in (back.get("note") or "")
      and "two litres" in (back.get("note") or ""), back.get("note"))
-again = ctl.handle("i have two litres of milk")
+again = ctl.turn("i have two litres of milk")
 gate("saying it twice is not a change to confirm",
      again.get("status") == "done" and again.get("action") != "edit",
      (again.get("status"), again.get("action")))
-other = ctl.handle("how much soap do i have")
+other = ctl.turn("how much soap do i have")
 gate("a thing never mentioned still refuses as stock",
      other.get("reason") == "no_stock", other.get("reason"))
-spent = ctl.handle("how much did i spend on milk")
+spent = ctl.turn("how much did i spend on milk")
 gate("spending is still a ledger question, not stock",
      spent.get("tool") == "expenses" and spent.get("sum") == 6.5,
      (spent.get("tool"), spent.get("sum")))
-junk = ctl.handle("i have no idea")
+junk = ctl.turn("i have no idea")
 gate("a sentence that states no amount is not a stock statement",
      junk.get("status") != "done" and junk.get("reason") != "no_stock",
      (junk.get("status"), junk.get("reason")))

@@ -45,7 +45,7 @@ def store(sub, user="alice", registry=None):
 
 
 def run(ctl, text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 def rows(ctl, tool):

@@ -59,7 +59,7 @@ CTRL_TEXTS = [
 bad = []
 for text in CTRL_TEXTS:
     ctl = new_ctl()
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     if not (r.get("status") == "abstain" and r.get("reason") == "unsupported"
             and "control characters" in note_of(r)
             and r.get("tool") is None):
@@ -72,7 +72,7 @@ os.environ["REBAR_SEMANTIC_FALLBACK"] = "1"
 try:
     bad = []
     for text in CTRL_TEXTS:
-        r = new_ctl().handle(text)
+        r = new_ctl().turn(text)
         if not (r.get("status") == "abstain" and r.get("reason") == "unsupported"
                 and "control characters" in note_of(r)):
             bad.append((text, r))
@@ -85,13 +85,13 @@ bad = []
 for text in ("add milk to my shopping list\n",
              "add milk\tto my shopping list",
              "add milk to my shopping list\r\n"):
-    r = new_ctl().handle(text)
+    r = new_ctl().turn(text)
     if r.get("status") not in ("done", "pending_confirm") or r.get("tool") != "shopping":
         bad.append((text, r))
 gate("tab/newline/CR still route (plan/JSON documents keep working)", not bad, bad)
 
 # newline-delimited plan input is not refused by the control screen
-r = new_ctl().handle("plan scratch_app\nend")
+r = new_ctl().turn("plan scratch_app\nend")
 gate("newline-delimited plan input is not refused as control chars",
      not (r.get("reason") == "unsupported" and "control characters" in note_of(r)),
      r)
@@ -107,7 +107,7 @@ NEGATED = [
 ]
 bad = []
 for text in NEGATED:
-    r = new_ctl().handle(text)
+    r = new_ctl().turn(text)
     if not (r.get("status") == "abstain" and r.get("reason") == "unsupported"
             and "negated" in note_of(r) and r.get("tool") is None):
         bad.append((text, r))
@@ -120,7 +120,7 @@ negs = [r["text"] for r in q.get("negatives", [])
         if r.get("subtype") == "negation"]
 bad = []
 for text in negs:
-    r = new_ctl().handle(text)
+    r = new_ctl().turn(text)
     if not (r.get("status") == "abstain" and r.get("reason") == "unsupported"
             and "negated" in note_of(r)):
         bad.append((text, r))
@@ -131,7 +131,7 @@ gate("all %d T3 negation negatives refused" % len(negs),
 bad = []
 for text in ("never mind", "do not worry", "don't know", "not available",
              "not sure"):
-    r = new_ctl().handle(text)
+    r = new_ctl().turn(text)
     if r.get("reason") == "unsupported" and "negated" in note_of(r):
         bad.append((text, r))
     if text in ("never mind", "do not worry", "don't know", "not available") \
@@ -141,11 +141,11 @@ gate("negated non-requests are not refused as negated requests", not bad, bad)
 
 # pending-confirm decline of "never mind" still works (contacts flow contract)
 ctl = new_ctl()
-r = ctl.handle("add milk to my shopping list")
-ctl.handle("confirm")
+r = ctl.turn("add milk to my shopping list")
+ctl.turn("confirm")
 ctl.pending = {"tool": "shopping", "action": "create",
                "fields": {"item": "milk"}}
-r = ctl.handle("never mind")
+r = ctl.turn("never mind")
 gate("'never mind' still declines a pending write",
      r.get("status") == "declined", r)
 

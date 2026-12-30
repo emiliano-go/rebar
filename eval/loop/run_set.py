@@ -36,14 +36,14 @@ def main():
     corpus = os.path.join(set_dir, "corpus")
     c = ToolCtl(user="default", data=data)
     t = time.time()
-    c.handle(f"ingest {corpus}")
+    c.turn(f"ingest {corpus}")
     c.close()
     print("INGEST", round(time.time() - t), "s", flush=True)
     rows = []
     for it in items:
         c = ToolCtl(user="default", data=data)
         t = time.time()
-        r = c.handle(it["q"])
+        r = c.turn(it["q"])
         c.close()
         reply = str(r.get("value") or r.get("say") or r.get("detail") or "")
         status = r.get("status")

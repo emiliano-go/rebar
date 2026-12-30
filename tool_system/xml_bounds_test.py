@@ -49,7 +49,7 @@ def upload(name, body, ask="Read that"):
     path = os.path.join(STAGE, name)
     with open(path, "wb") as fh:
         fh.write(body.encode("utf-8") if isinstance(body, str) else body)
-    return ctl.handle(ask, files=[(name, path)])
+    return ctl.turn(ask, files=[(name, path)])
 
 
 def value(result):
@@ -70,7 +70,7 @@ def orders_xml(count):
 
 # --- 1. a large but ordinary file still answers --------------------------
 big = upload("big.xml", orders_xml(3000))
-r = ctl.handle("Total sales?")
+r = ctl.turn("Total sales?")
 gate("a large valid XML file is read", big.get("status") == "done",
      big.get("detail") or value(big)[:80])
 gate("and its totals are answered",

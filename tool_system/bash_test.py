@@ -52,7 +52,7 @@ def run(cmd, **kw):
 ctl = ToolCtl(user="u-bash", data=os.path.join(ROOT, "data"))
 
 # ---- B1: the corpus - bash source + manual, whole-repo ingest ----
-r1 = ctl.handle("read the whole repo at %s" % BASH)
+r1 = ctl.turn("read the whole repo at %s" % BASH)
 arch = ctl.docs["files"] if ctl.docs else []
 gate("B1 archive loaded", r1.get("status") == "done"
      and r1.get("files", 0) >= 1500, str(r1)[:150])
@@ -62,7 +62,7 @@ gate("B1b scripts + manual in archive",
      and any(f.endswith("doc/bash.1") for f in arch), "corpus incomplete")
 
 # ---- A: ONE-GO - a single generate from the monolith ----
-rA = ctl.handle("generate reporter from examples/scripts/center "
+rA = ctl.turn("generate reporter from examples/scripts/center "
                 "renaming center to reporter")
 gate("A1 one-go generate resolves", rA.get("status") == "done"
      and rA.get("new_name") == "reporter"
@@ -80,7 +80,7 @@ gate("A2 the generated script RUNS",
      "rc=%s out=%r" % (p.returncode, p.stdout[:80]))
 
 # ---- A2: ONE-GO toolkit - scaffold the whole scripts tree ----
-rT = ctl.handle("scaffold toolkit from examples/scripts "
+rT = ctl.turn("scaffold toolkit from examples/scripts "
                 "renaming cat to dump and center to banner")
 outs = rT.get("output") or {}
 names = sorted(outs.keys())
@@ -117,7 +117,7 @@ PLAN_B = """plan modular renaming cat to dump and center to banner everywhere
   generate banner from examples/scripts/center
   generate driver from examples/scripts/pipeline_driver
 end"""
-rB = ctl.handle(PLAN_B)
+rB = ctl.turn(PLAN_B)
 filesB = rB.get("files") or {}
 unresB = rB.get("unresolved") or []
 stepsB = rB.get("steps") or []
@@ -153,7 +153,7 @@ PLAN_C = """plan counter_tool
   generate banner_mod from examples/scripts/center
   generate counter_mod from examples/scripts/line_counter
 end"""
-rC = ctl.handle(PLAN_C)
+rC = ctl.turn(PLAN_C)
 unresC = rC.get("unresolved") or []
 detC = " ".join((s.get("detail") or "") for s in (rC.get("steps") or []))
 fitC = rC.get("fit") or {}
@@ -169,7 +169,7 @@ gate("C2 fit reports the missing semantics",
 # ---- V: differential execution verification (lever 2.4) ----
 import skeleton  # noqa: E402
 
-rV = ctl.handle("generate reporter2 from examples/scripts/center "
+rV = ctl.turn("generate reporter2 from examples/scripts/center "
                 "renaming center to reporter2")
 bhV = rV.get("behavior") or {}
 gate("V1 benign rename: behavior verified equal",
@@ -183,7 +183,7 @@ gate("V2 built-in rename (read->scan) is REFUSED on behavior",
      rW is not None and rW.get("status") == "abstain"
      and "behavior" in str(rW.get("detail", "")),
      str(rW)[:250])
-rX = ctl.handle("generate scanner from examples/scripts/cat.sh "
+rX = ctl.turn("generate scanner from examples/scripts/cat.sh "
                  "renaming shcat to scanner")
 bhX = rX.get("behavior") or {}
 gate("V3 .sh template also gets the behavior check",

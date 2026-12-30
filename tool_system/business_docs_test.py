@@ -87,12 +87,12 @@ def stage(name, body):
 
 
 def upload(ctl, name, body, ask="Read that"):
-    return ctl.handle(ask, files=[(name, stage(name, body))])
+    return ctl.turn(ask, files=[(name, stage(name, body))])
 
 
 def ask(ctl, text):
     """One turn: the tool response and its rendered chat text."""
-    r = ctl.handle(text) or {}
+    r = ctl.turn(text) or {}
     t = rebar_api.render(r)
     # the render path must always produce text, never raw result JSON
     gate("render %r is chat text" % text[:36],

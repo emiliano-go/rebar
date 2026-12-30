@@ -140,13 +140,13 @@ gate("a second instance sees the write (cache keyed on stat)",
 calls = []
 ctl._ensure_write_lock = lambda: calls.append(1) or True
 try:
-    q = ctl.handle("what shopping do i have")
+    q = ctl.turn("what shopping do i have")
     gate("read-only turn never takes the write lock", not calls, calls)
     calls.clear()
     mut = tool_ctl.ToolCtl(user="alice", data=ROOT)
     mut._ensure_write_lock = lambda: calls.append(1) or True
     # an expense create executes immediately (no confirm gate)
-    c = mut.handle("spent 5 dollars on lunch")
+    c = mut.turn("spent 5 dollars on lunch")
     gate("mutating turn takes the write lock", bool(calls) and
          c.get("status") == "done", (calls, c))
 finally:

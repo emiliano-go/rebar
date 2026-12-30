@@ -195,6 +195,18 @@ class ToolCtl:
         finally:
             self._invalidate()
 
+    def turn(self, text, **kw):
+        """Run one turn through the big-loop entry."""
+        args = {"text": text, **self._session_args()}
+        # only what the wire can carry: a callback (on_event, on_token) is a
+        # local observer by nature and stays in this process
+        args.update({k: _jsonable(v) for k, v in kw.items()
+                     if _wireable(v)})
+        try:
+            return mcp_client.client().call("rebar_turn", args)
+        finally:
+            self._invalidate()
+
     # -- everything else, over MCP ----------------------------------------
     def _call(self, method, args, kwargs):
         return mcp_client.client().call("rebar_engine_call", {

@@ -82,7 +82,7 @@ def test_indexing_in_the_engine_waits_for_the_commit(tmp_path):
         return sum(len(os.listdir(d)) for d in (jobs, done) if os.path.isdir(d))
 
     ctl.stage_open()
-    StagedCtl(ctl).handle("ingest %s" % tmp_path)
+    StagedCtl(ctl).turn("ingest %s" % tmp_path)
     assert queued() == 0
     ctl.stage_commit()
     assert queued() > 0

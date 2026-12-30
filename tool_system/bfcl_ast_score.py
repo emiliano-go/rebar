@@ -108,7 +108,7 @@ def main(argv=None):
                 registry={"tools": [v[0] for v in specs.values()]})
             q = inst["question"][0][0]["content"]
             try:
-                r = ctl.handle(q)
+                r = ctl.turn(q)
             except Exception as exc:
                 r = {"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}
             mo, meta = model_output(inst, r, specs)

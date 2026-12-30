@@ -55,13 +55,13 @@ def main():
     a = tool_ctl.ToolCtl(user="alice", data=TMP_DATA)
 
     # --- ingest + topic memory ---
-    r = a.handle("read the documents in %s" % FOLDER)
+    r = a.turn("read the documents in %s" % FOLDER)
     gate("ingest", r.get("status") == "done" and r.get("action") == "ingest", r)
 
-    r = a.handle("what is r097")
+    r = a.turn("what is r097")
     gate("whatis-r097", r.get("status") == "done" and r.get("tool") == "docs", r)
 
-    r = a.handle("make a diagram explaining it")
+    r = a.turn("make a diagram explaining it")
     v = r.get("value") or ""
     gate("diagram-anaphor",
          r.get("status") == "done" and r.get("action") == "diagram"
@@ -72,41 +72,41 @@ def main():
 
     # --- explicit subject, no prior question needed ---
     b = tool_ctl.ToolCtl(user="alice", data=TMP_DATA)
-    r = b.handle("make a diagram of the retry queue")
+    r = b.turn("make a diagram of the retry queue")
     gate("diagram-explicit",
          r.get("status") == "done" and r.get("action") == "diagram"
          and r.get("subject") == "the retry queue", r)
 
     # --- honesty: thin extract ---
-    r = a.handle("make a diagram of the front desk phone")
+    r = a.turn("make a diagram of the front desk phone")
     gate("thin-abstain",
          r.get("status") == "abstain" and "single point" in (r.get("detail") or ""), r)
 
     # --- honesty: unattested subject ---
-    r = a.handle("make a diagram of the flux capacitor")
+    r = a.turn("make a diagram of the flux capacitor")
     gate("unattested-abstain",
          r.get("status") == "abstain"
          and "no grounded extract" in (r.get("detail") or ""), r)
 
     # --- honesty: a QUESTION about a diagram is not a diagram command ---
-    r = a.handle("what does the diagram in the manual show")
+    r = a.turn("what does the diagram in the manual show")
     gate("question-not-hijacked", r.get("action") != "diagram", r)
 
     # --- session scope: fresh instance, anaphor first -> honest abstain ---
     c = tool_ctl.ToolCtl(user="alice", data=TMP_DATA)
-    r = c.handle("make a diagram explaining it")
+    r = c.turn("make a diagram explaining it")
     gate("fresh-no-topic",
          r.get("status") == "abstain"
          and "nothing to diagram" in (r.get("detail") or ""), r)
-    r = c.handle("what is r097")
-    r = c.handle("draw a flowchart explaining it")
+    r = c.turn("what is r097")
+    r = c.turn("draw a flowchart explaining it")
     gate("fresh-after-question",
          r.get("status") == "done" and r.get("action") == "diagram"
          and r.get("subject") == "r097", r)
 
     # --- rendering ---
-    c.handle("what is r097")
-    r = c.handle("make a diagram explaining it")
+    c.turn("what is r097")
+    r = c.turn("make a diagram explaining it")
     txt = rebar_api.render(r)
     gate("render-mermaid",
          txt.startswith("```mermaid") and "```" in txt[10:]
@@ -114,7 +114,7 @@ def main():
 
     # --- no archive at all: the command falls through, never invents ---
     z = tool_ctl.ToolCtl(user="zoe", data=TMP_DATA)
-    r = z.handle("make a diagram explaining it")
+    r = z.turn("make a diagram explaining it")
     gate("no-archive-fallthrough",
          r.get("status") == "abstain" and r.get("reason") == "no_tool", r)
 

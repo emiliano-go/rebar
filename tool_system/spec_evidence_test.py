@@ -49,13 +49,13 @@ gate("a tool with no description keeps keyword permission",
 
 with tempfile.TemporaryDirectory() as tmp:
     weak = ToolCtl(user="gate", data=tmp, registry={"tools": [spec]})
-    r = weak.handle("widget")
+    r = weak.turn("widget")
     gate("weak evidence does not create a record",
          r.get("status") == "abstain" and r.get("reason") == "no_action", r)
 
 with tempfile.TemporaryDirectory() as tmp:
     strong = ToolCtl(user="gate", data=tmp, registry={"tools": [spec]})
-    r = strong.handle("make a chosen widget label")
+    r = strong.turn("make a chosen widget label")
     gate("strong evidence executes the sole declared action",
          r.get("status") == "done" and r.get("action") == "create"
          and (r.get("record") or {}).get("title") == "widget", r)

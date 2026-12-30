@@ -510,7 +510,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         return _snapshot(records)
 
     # -- staged turns: see core_py/staging.py ------------------------------
-    _STAGED_METHODS = ("handle", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
+    _STAGED_METHODS = ("handle", "turn", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
 
     # what a turn leaves armed on the controller: a confirmation, a plan, "that one"
     _TURN_ATTRS = ("pending", "plan", "_route_state", "_last_record", "_last_ask", "_last_code",

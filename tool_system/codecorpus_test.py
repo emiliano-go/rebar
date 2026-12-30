@@ -46,14 +46,14 @@ for path, qs in REPOS:
     print("\n=== %s (%s) ===" % (name, path))
     data = tempfile.mkdtemp(prefix="rebar_codecorpus_")
     ctl = tool_ctl.ToolCtl(user="cc", data=data)
-    r = ctl.handle("read the documents in %s" % path)
+    r = ctl.turn("read the documents in %s" % path)
     if r.get("status") != "done" or r.get("tool") != "docs":
         print("INGEST FAILED:", r)
         continue
     print("ingested %d files, %.2f MB, docsonly=%s" % (
         r.get("files", 0), r.get("bytes", 0) / 1e6, r.get("documents_only")))
     for kind, q, exp in qs:
-        r = ctl.handle(q)
+        r = ctl.turn(q)
         if r.get("tool") == "docs" and r.get("action") == "query":
             v = ("%s %s" % (r.get("value", ""), r.get("source", ""))).lower()
             hit = [e for e in exp if e in v]
@@ -67,7 +67,7 @@ for path, qs in REPOS:
             abstain += 1
             note = r.get("detail") or r.get("reason")
             print("  ABSTAIN [%s] %r -> %s %s" % (kind, q, r.get("status"), note if note else ""))
-    ctl.handle("forget the documents")
+    ctl.turn("forget the documents")
 
 print("\ncodecorpus: %d ok / %d abstain / %d wrong" % (ok, abstain, wrong))
 print("CODECORPUS-TEST-DONE")

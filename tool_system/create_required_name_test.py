@@ -38,13 +38,13 @@ for tool, text, want in [
         ("tasks", "add a task: call mom", "call mom"),
         ("documents", "add a document: lease agreement", "lease agreement"),
         ("approvals", "add an approval: anvil", "anvil")]:
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     got = (r.get("record") or {}).get("title")
     gate("%s colon label names the record" % tool,
          r.get("status") == "done" and got == want, (r.get("status"), got,
                                                     r.get("note")))
 
-r = ctl.handle("add a task")
+r = ctl.turn("add a task")
 gate("a create with no name still refuses",
      r.get("status") == "abstain" and r.get("reason") == "no_value", r)
 

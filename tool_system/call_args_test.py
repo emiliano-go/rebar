@@ -67,7 +67,7 @@ def one(registry, text):
     ctl = _testing.engine_ctl(user="callargs",
                              data=tempfile.mkdtemp(prefix="call-args-"),
                              registry={"tools": registry})
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     recs = r.get("records") or ([r["record"]] if r.get("record") else [])
     return r, recs
 

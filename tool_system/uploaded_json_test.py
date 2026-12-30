@@ -75,7 +75,7 @@ def fresh(sub):
 
 
 def upload(ctl, name, body):
-    return ctl.handle("Read that", files=[(name, stage(name, body))])
+    return ctl.turn("Read that", files=[(name, stage(name, body))])
 
 
 def rendered(r):
@@ -94,7 +94,7 @@ r = upload(ctl, "orders.json", json.dumps(ROWS))
 gate("JSON array upload summarizes records",
      r.get("status") == "done" and "4 records" in str(r.get("value")),
      str(r.get("value"))[:120])
-r = ctl.handle("Total sales?")
+r = ctl.turn("Total sales?")
 gate("JSON array answers Total sales", total_answered(r),
      str(r.get("value"))[:160])
 
@@ -104,7 +104,7 @@ r = upload(ctl, "orders.json", json.dumps({"orders": ROWS}))
 gate("JSON envelope upload summarizes records",
      r.get("status") == "done" and "4 records" in str(r.get("value")),
      str(r.get("value"))[:120])
-r = ctl.handle("Total sales?")
+r = ctl.turn("Total sales?")
 gate("JSON envelope answers Total sales", total_answered(r),
      str(r.get("value"))[:160])
 
@@ -119,7 +119,7 @@ r = upload(ctl, "orders.md", "\n".join([head, sep, body]) + "\n")
 gate("Markdown table upload summarizes records",
      r.get("status") == "done" and "4 records" in str(r.get("value")),
      str(r.get("value"))[:120])
-r = ctl.handle("Total sales?")
+r = ctl.turn("Total sales?")
 gate("Markdown table answers Total sales", total_answered(r),
      str(r.get("value"))[:160])
 
@@ -139,7 +139,7 @@ gate("a JSON config stays a document",
 # --- 5. broken JSON is refused by the parser, not answered --------------
 ctl = fresh("broken")
 upload(ctl, "broken.json", '{"orders": [')
-r = ctl.handle("Total sales?")
+r = ctl.turn("Total sales?")
 gate("broken JSON refuses with the parser's reason",
      r.get("status") == "abstain"
      and "could not be read" in str(r.get("detail")),
@@ -151,7 +151,7 @@ for sub, ask in (("array", "Total sales?"), ("markdown", "Total sales?")):
     upload(ctl, "orders.json" if sub == "array" else "orders.md",
            json.dumps(ROWS) if sub == "array"
            else "\n".join([head, sep, body]) + "\n")
-    text = rendered(ctl.handle(ask))
+    text = rendered(ctl.turn(ask))
     gate("%s answer renders as text" % sub,
          bool(text.strip()) and not text.lstrip().startswith('{"status"'),
          text[:120])

@@ -110,7 +110,7 @@ def _decomposed_calls(ctl, query, specs, available):
             continue
         owners.append(ranked[0][1].name)
         try:
-            result = ctl.handle(clause)
+            result = ctl.turn(clause)
         except Exception:
             continue
         for call in calls_from_result(result, specs):
@@ -242,7 +242,7 @@ def run_multi_turn(category, entries, possible, data_dir, limit=0):
                     else:
                         query = user_text(
                             {"question": [entry["question"][turn_idx]]})
-                    result = ctl.handle(query)
+                    result = ctl.turn(query)
                     raw_calls = calls_from_result(result, specs)
                     owners = []
                     if plan_on and not raw_calls:

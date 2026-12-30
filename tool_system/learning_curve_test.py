@@ -58,15 +58,15 @@ def run_lesson(no, ask, subject, para, want):
         ctl = tool_ctl.ToolCtl(user="probe", data=data)
         for item, amount in ROWS:
             ctl.do_create("expenses", {"item": item, "amount": amount})
-        control_before = ctl.handle(CONTROL_ASK)
-        before = ctl.handle(para)
-        ctl.handle(ask)              # the owner asks, the wrong tool answers
-        cor = ctl.handle("no, that's the expenses tool")
-        exact = ctl.handle(ask)
-        after = ctl.handle(para)
-        swallow = ctl.handle("add milk to the shopping list")
-        soap = ctl.handle("how much soap do i have")
-        control_after = ctl.handle(CONTROL_ASK)
+        control_before = ctl.turn(CONTROL_ASK)
+        before = ctl.turn(para)
+        ctl.turn(ask)              # the owner asks, the wrong tool answers
+        cor = ctl.turn("no, that's the expenses tool")
+        exact = ctl.turn(ask)
+        after = ctl.turn(para)
+        swallow = ctl.turn("add milk to the shopping list")
+        soap = ctl.turn("how much soap do i have")
+        control_after = ctl.turn(CONTROL_ASK)
         rows = []
         for root, _dirs, files in os.walk(data):
             for f in files:

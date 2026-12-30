@@ -32,7 +32,7 @@ ctl = tool_ctl.ToolCtl(user="probe", data=DATA)
 
 
 def teach(text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 # ---- a third party becomes a record named after them ----

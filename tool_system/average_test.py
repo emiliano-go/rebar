@@ -42,12 +42,12 @@ def gate(name, ok, note=""):
 
 ctl = tool_ctl.ToolCtl(user="average", data=WORK)
 for _ in range(5):
-    ctl.handle("i spent 10 on coffee")
+    ctl.turn("i spent 10 on coffee")
 for _ in range(3):
-    ctl.handle("i spent 20 on lunch")
+    ctl.turn("i spent 20 on lunch")
 
 # 1-2. the whole archive: total 110 over 8 records, average 13.75
-r = ctl.handle("what is my average expense")
+r = ctl.turn("what is my average expense")
 val = render_helpers._render_done(r, None) or ""
 gate("average expense is the engine's arithmetic",
      r.get("aggregate") == "average" and r.get("sum") == 110
@@ -56,7 +56,7 @@ gate("the answer states average, total and count",
      all(s in val for s in ("13.75", "110", "8 entries")), val)
 
 # 3. only the records the question named
-r = ctl.handle("what is my average coffee spend")
+r = ctl.turn("what is my average coffee spend")
 val = render_helpers._render_done(r, None) or ""
 gate("average coffee spend covers coffee only",
      r.get("aggregate") == "average" and r.get("sum") == 50
@@ -65,12 +65,12 @@ gate("coffee answer states its own total and count",
      all(s in val for s in ("10.00", "50", "5 entries")), val)
 
 # the count question stays a count
-r = ctl.handle("how many expenses do i have")
+r = ctl.turn("how many expenses do i have")
 gate("how many expenses counts 8",
      r.get("aggregate") == "count" and r.get("count") == 8, r)
 
 # 4. nothing matches: no number is invented
-r = ctl.handle("what is my average taxi spend")
+r = ctl.turn("what is my average taxi spend")
 val = render_helpers._render_done(r, None) or ""
 gate("zero-match average states no average",
      r.get("average") is None
@@ -107,7 +107,7 @@ def network_available():
 
 ctl._auto_web = True
 ctl._web_lookup = web_stub
-ctl.handle("what is my average expense")
+ctl.turn("what is my average expense")
 gate("personal average question never calls the web", not calls, calls)
 out = ctl._web_definition("what is my average expense", "my average expense")
 gate("personal definition is not answered from the web",
@@ -116,7 +116,7 @@ if network_available():
     # the switch lives on the engine, which is behind the MCP wire: setting
     # ctl._auto_web here only set an attribute on the client wrapper. The
     # settings command is the supported way to turn it on for the server.
-    ctl.handle("autoweb on")
+    ctl.turn("autoweb on")
     out = ctl._web_definition("what is a quokka", "quokka")
     # a found answer names the web tool; a failed lookup that DID run says
     # "the web found none either" - both prove the path was reached, which
@@ -124,7 +124,7 @@ if network_available():
     reached = out.get("tool") == "web" \
         or "web found none" in str(out.get("detail") or "")
     gate("non-personal definition still reaches the web", reached, out)
-    ctl.handle("autoweb off")
+    ctl.turn("autoweb off")
 else:
     print("SKIP non-personal definition still reaches the web "
           "(no network here: the real web backend cannot be reached)")

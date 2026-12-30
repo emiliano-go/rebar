@@ -104,14 +104,14 @@ def seed(tool, records):
 seed("expenses", rows)
 seed("issues", [{"title": "leak"}, {"title": "noise"}])
 
-paid = ctl.handle("how much did i spend in total")
+paid = ctl.turn("how much did i spend in total")
 gate("a tool that declares a money field answers a total",
      paid.get("status") == "done", paid.get("message"))
 gate("the total is the sum of the rows it names",
      paid.get("sum") == 47.0 and paid.get("count") == 3,
      (paid.get("sum"), paid.get("count")))
 
-listed = ctl.handle("how many issues do i have")
+listed = ctl.turn("how many issues do i have")
 gate("a tool with no money field publishes no total",
      manifest["issues"]["answers"]["sum"] is None)
 gate("it answers the shapes it does publish, and no others",
@@ -119,7 +119,7 @@ gate("it answers the shapes it does publish, and no others",
      and listed.get("sum") is None,
      (listed.get("status"), listed.get("count"), listed.get("sum")))
 
-broken = ctl.handle("how much did i spend by item")
+broken = ctl.turn("how much did i spend by item")
 keys = sorted(g.get("key") for g in (broken.get("groups") or []))
 gate("a breakdown works on a declared field",
      broken.get("status") == "done" and keys == ["coffee", "milk"], keys)
@@ -127,7 +127,7 @@ gate("the breakdown accounts for every row",
      sum(int(g.get("count") or 0) for g in (broken.get("groups") or [])) == 3,
      broken.get("groups"))
 
-named = ctl.handle("what is my most expensive expense")
+named = ctl.turn("what is my most expensive expense")
 gate("an extreme is offered where a total is offered",
      named.get("status") == "done"
      and (named.get("extreme") or {}).get("value") == 30.0,

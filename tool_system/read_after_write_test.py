@@ -46,7 +46,7 @@ def fresh(user="probe"):
 
 
 def ask(ctl, text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 try:

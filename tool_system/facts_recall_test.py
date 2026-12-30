@@ -53,7 +53,7 @@ seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
 
 # --- R1 a topic no registry noun names can be taught ----------------------
-out = ctl.handle("Remember that my probe marker is zeta nine")
+out = ctl.turn("Remember that my probe marker is zeta nine")
 verdict("R1", "novel topic teaches", out.get("status") == "done"
         and (out.get("record") or {}).get("title") == "probe marker",
         json.dumps(out)[:110])
@@ -61,18 +61,18 @@ verdict("R1", "novel topic teaches", out.get("status") == "done"
 # --- R2 and it is recalled from the store alone ---------------------------
 # no archive is loaded, which is the case the old gate skipped entirely
 verdict("R2a", "no archive is loaded", ctl.docs is None)
-out = ctl.handle("What is my probe marker?")
+out = ctl.turn("What is my probe marker?")
 rows = out.get("records", [])
 verdict("R2b", "novel topic recalls", out.get("status") == "done"
         and len(rows) == 1 and rows[0].get("value") == "zeta nine",
         json.dumps(out)[:130])
 
 # --- R3 a registered noun answers exactly as it always did ---------------
-out = ctl.handle("Remember that my wifi is net5")
+out = ctl.turn("Remember that my wifi is net5")
 verdict("R3a", "registered topic teaches", out.get("status") == "done"
         and (out.get("record") or {}).get("title") == "wifi",
         json.dumps(out)[:110])
-out = ctl.handle("What is my wifi?")
+out = ctl.turn("What is my wifi?")
 rows = out.get("records", [])
 verdict("R3b", "registered topic recalls", out.get("status") == "done"
         and bool(rows) and rows[0].get("value") == "net5",
@@ -88,7 +88,7 @@ verdict("R4", "near miss does not match", hits is None, str(hits)[:110])
 # "what is my locker code" was never taught. The store is the only source a
 # personal question may draw on, so the turn has to abstain instead of
 # leaving for the open internet.
-out = ctl.handle("What is my locker code?")
+out = ctl.turn("What is my locker code?")
 verdict("R5a", "untaught personal ask abstains",
         out.get("status") == "abstain"
         and out.get("reason") == "no_record", json.dumps(out)[:130])
@@ -106,14 +106,14 @@ verdict("R6b", "a general question is not personal",
 # --- R7 an invented topic can be forgotten by voice ----------------------
 # the same title that made it readable names the tool for a delete, so a
 # taught topic is removable and not only addressable
-out = ctl.handle("forget my probe marker")
+out = ctl.turn("forget my probe marker")
 verdict("R7a", "forget routes to facts delete",
         out.get("status") == "pending_confirm" and out.get("tool") == "facts"
         and out.get("action") == "delete", json.dumps(out)[:130])
-out = ctl.handle("confirm")
+out = ctl.turn("confirm")
 verdict("R7b", "confirm removes it", out.get("status") == "done"
         and out.get("tool") == "facts", json.dumps(out)[:130])
-out = ctl.handle("What is my probe marker?")
+out = ctl.turn("What is my probe marker?")
 verdict("R7c", "and it is gone from the store",
         out.get("status") == "abstain", json.dumps(out)[:120])
 

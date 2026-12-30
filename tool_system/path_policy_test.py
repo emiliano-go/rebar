@@ -143,22 +143,22 @@ try:
         user="alice", data=tempfile.mkdtemp(dir=work),
         policy=ra.RulePolicy({"alice": {"allow": ["databases:*", "code:*"],
                                         "paths": [inside]}}))
-    r = ctl.handle("connect database %s" % outside_db)
+    r = ctl.turn("connect database %s" % outside_db)
     gate("database connect outside the root is denied",
          r.get("reason") == "access_denied", r)
-    r = ctl.handle("connect database %s" % inside_db)
+    r = ctl.turn("connect database %s" % inside_db)
     gate("database connect inside the root is allowed",
          r.get("status") == "done", r)
-    r = ctl.handle("outline /etc/passwd")
+    r = ctl.turn("outline /etc/passwd")
     gate("a code command outside the root is denied",
          r.get("reason") == "access_denied", r)
-    r = ctl.handle("outline %s" % os.path.join(inside, "ok.txt"))
+    r = ctl.turn("outline %s" % os.path.join(inside, "ok.txt"))
     gate("a code command inside the root is not denied",
          r.get("reason") != "access_denied", r)
-    r = ctl.handle("what changed in /etc")
+    r = ctl.turn("what changed in /etc")
     gate("a PR review outside the root is denied",
          r.get("reason") == "access_denied", r)
-    r = ctl.handle("write tests for /etc/passwd")
+    r = ctl.turn("write tests for /etc/passwd")
     gate("a dev lane outside the root is denied",
          r.get("reason") == "access_denied", r)
 
@@ -178,13 +178,13 @@ try:
     os.environ["REBAR_DATA_ROOT"] = work
     try:
         ctl = api_views._new_ctl("alice")
-        r = ctl.handle("connect database %s" % outside_db)
+        r = ctl.turn("connect database %s" % outside_db)
         gate("multi-tenant default denies a path outside the workspace",
              r.get("reason") == "access_denied", r)
-        r = ctl.handle("connect database %s" % ws_db)
+        r = ctl.turn("connect database %s" % ws_db)
         gate("multi-tenant default allows the user's own workspace",
              r.get("status") == "done", r)
-        r = ctl.handle("outline /etc/passwd")
+        r = ctl.turn("outline /etc/passwd")
         gate("multi-tenant default denies a code path outside the workspace",
              r.get("reason") == "access_denied", r)
     finally:
@@ -233,7 +233,7 @@ try:
     ctl = ToolCtl(user="alice", data=mroot,
                   policy=ra.RulePolicy({"alice": {
                       "allow": ["databases:*"], "paths": [inside]}}))
-    r = ctl.handle("average amount by customer")
+    r = ctl.turn("average amount by customer")
     gate("a tampered manifest path is refused at query time",
          "999" not in json.dumps(r) and r.get("status") != "done", r)
 
@@ -244,7 +244,7 @@ try:
     os.makedirs(inbox, exist_ok=True)
     os.symlink(os.path.join(outside, "secret.txt"),
                os.path.join(inbox, "evil.txt"))
-    r = ctl.handle("save this with the reports")
+    r = ctl.turn("save this with the reports")
     gate("a symlink in the inbox is not saved",
          r.get("reason") == "no_subject", r)
     gate("the link's target was not moved",

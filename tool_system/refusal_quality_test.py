@@ -39,7 +39,7 @@ os.environ["REBAR_AUTO_WEB"] = "0"
 ctl = tool_ctl.ToolCtl()
 
 # ---- (i) not something this product does at all -------------------------
-r_i = ctl.handle("who won the world cup in 2022")
+r_i = ctl.turn("who won the world cup in 2022")
 a_i = render(r_i)
 gate("i: refused", r_i.get("status") == "abstain", r_i)
 gate("i: says it is not something I do",
@@ -49,7 +49,7 @@ gate("i: next step offers the web lookup", a_i.rstrip().endswith(
 gate("i: no invented feature talk", "out of my scope" not in a_i, a_i)
 
 # ---- (ii) unknown subject, nothing to look up ---------------------------
-r_ii = ctl.handle("olive coil")
+r_ii = ctl.turn("olive coil")
 a_ii = render(r_ii)
 gate("ii: refused", r_ii.get("status") == "abstain", r_ii)
 gate("ii: says the subject is unknown, nothing matches",
@@ -60,7 +60,7 @@ gate("ii: next step is a rephrase, not a web offer",
          "Rephrase it - name the record you mean, or say what you want me "
          "to do with it.") and "**web**" not in a_ii, a_ii)
 
-r_ii2 = ctl.handle("what is my dentist's address")
+r_ii2 = ctl.turn("what is my dentist's address")
 a_ii2 = render(r_ii2)
 gate("ii: missing record refused", r_ii2.get("status") == "abstain", r_ii2)
 gate("ii: missing record says nothing is on record",
@@ -70,7 +70,7 @@ gate("ii: missing record next step names the record or an add",
      and "'add a meeting'" in a_ii2, a_ii2)
 
 # ---- (iii) known subject, unsupported action ----------------------------
-r_iii = ctl.handle("refinance my expenses")
+r_iii = ctl.turn("refinance my expenses")
 a_iii = render(r_iii)
 gate("iii: refused", r_iii.get("status") == "abstain", r_iii)
 gate("iii: names the subject it did recognise",
@@ -103,12 +103,12 @@ calls = []
 ctl._web_lookup = lambda *a, **k: (calls.append(a) or
                                   {"status": "done", "tool": "web",
                                    "value": "stub"})
-ctl.handle("olive coil")
-r_web = ctl.handle("web")
+ctl.turn("olive coil")
+r_web = ctl.turn("web")
 gate("web dispatches after a refusal",
      r_web.get("status") == "done" and r_web.get("tool") == "web"
      and calls, r_web)
-r_mistake = ctl.handle("mistake")
+r_mistake = ctl.turn("mistake")
 gate("mistake dispatches as a rephrase ask",
      r_mistake.get("status") == "smalltalk"
      and "try again" in (r_mistake.get("reply") or ""), r_mistake)
@@ -119,7 +119,7 @@ gate("mistake dispatches as a rephrase ask",
 # never reached the answer, so this gate is the call site's contract.
 calls.clear()
 ctl._auto_web = False
-r_def = ctl.handle("what is a quokka")
+r_def = ctl.turn("what is a quokka")
 gate("a definition refusal carries the web offer",
      r_def.get("status") == "abstain"
      and "search online" in (r_def.get("advice") or ""), r_def)

@@ -276,70 +276,70 @@ gate("DOC2 ranked first",
 # ---------- E: end to end through ToolCtl ----------
 data = tempfile.mkdtemp(prefix="rebardev_data_")
 ctl = tool_ctl.ToolCtl(user="alice", data=data)
-rr = ctl.handle("read the documents in %s" % repo)
+rr = ctl.turn("read the documents in %s" % repo)
 gate("E1 archive loaded", rr.get("status") == "done", str(rr)[:200])
-rr = ctl.handle("what broke")
+rr = ctl.turn("what broke")
 gate("E2 debug e2e", rr.get("tool") == "debug" and rr.get("ok") is True,
      str(rr)[:250])
-rr = ctl.handle("write tests for ops.py")
+rr = ctl.turn("write tests for ops.py")
 gate("E3 tests e2e",
      rr.get("tool") == "tests"
      and (rr.get("gate") or {}).get("passed", 0) >= 2, str(rr)[:250])
-rr = ctl.handle("docstring coverage")
+rr = ctl.turn("docstring coverage")
 gate("E4 docstrings e2e", rr.get("tool") == "docstrings", str(rr)[:200])
-rr = ctl.handle("review insecure.py for security")
+rr = ctl.turn("review insecure.py for security")
 gate("E5 security e2e",
      rr.get("tool") == "review" and rr.get("mode") == "security",
      str(rr)[:200])
-rr = ctl.handle("assemble mixed.py from ops.py and auth.py")
+rr = ctl.turn("assemble mixed.py from ops.py and auth.py")
 gate("E6 assemble e2e",
      rr.get("tool") == "assemble" and rr.get("status") == "done",
      str(rr)[:250])
-rr = ctl.handle("write tests for auth.py")
+rr = ctl.turn("write tests for auth.py")
 gate("E7 smoke-only e2e",
      rr.get("tool") == "tests" and rr.get("smoke_only") is True
      and (rr.get("gate") or {}).get("passed", 0) == 1, str(rr)[:250])
 
 # ---------- V: renderers ----------
-e2 = ctl.handle("what broke")
+e2 = ctl.turn("what broke")
 gate("V1 renderer green", "all green" in rebar_api.render(e2),
      rebar_api.render(e2)[:150])
-e3 = ctl.handle("write tests for ops.py")
+e3 = ctl.turn("write tests for ops.py")
 t3 = rebar_api.render(e3)
 gate("V2 renderer tests",
      "test style" in t3 and "test_calc.py" in t3, t3[:200])
-e4 = ctl.handle("docstring coverage")
+e4 = ctl.turn("docstring coverage")
 gate("V3 renderer docs",
      "Docstring coverage" in rebar_api.render(e4),
      rebar_api.render(e4)[:150])
-e5 = ctl.handle("review insecure.py for security")
+e5 = ctl.turn("review insecure.py for security")
 gate("V4 renderer security",
      "Security review" in rebar_api.render(e5),
      rebar_api.render(e5)[:150])
-e6 = ctl.handle("assemble mixed.py from ops.py and auth.py")
+e6 = ctl.turn("assemble mixed.py from ops.py and auth.py")
 gate("V5 renderer assemble",
      "Assembled" in rebar_api.render(e6) and "mixed.py" in
      rebar_api.render(e6), rebar_api.render(e6)[:200])
-e7 = ctl.handle("write tests for auth.py")
+e7 = ctl.turn("write tests for auth.py")
 gate("V6 renderer smoke-only",
      "SIGNATURES" in rebar_api.render(e7), rebar_api.render(e7)[:200])
 
 # ---------- NH: no hijacks ----------
 gate("NH1 shopping-list test phrase",
-     rebar_dev.handle("add a test to my shopping list", files, repo) is None,
+     rebar_dev.turn("add a test to my shopping list", files, repo) is None,
      "")
 gate("NH2 what broke no repo",
-     rebar_dev.handle("what broke at work", None, None) is None, "")
+     rebar_dev.turn("what broke at work", None, None) is None, "")
 gate("NH3 why no repo",
-     rebar_dev.handle("why does my code fail", None, None) is None, "")
+     rebar_dev.turn("why does my code fail", None, None) is None, "")
 gate("NH4 shopping tool intact",
-     ctl.handle("add milk to my shopping list").get("tool") != "tests",
+     ctl.turn("add milk to my shopping list").get("tool") != "tests",
      "")
 gate("NH5 reminders intact",
-     ctl.handle("remind me to call the dentist").get("tool") != "debug",
+     ctl.turn("remind me to call the dentist").get("tool") != "debug",
      "")
 gate("NH6 merge without from-clause",
-     rebar_dev.handle("merge the duplicate contacts", files, repo) is None,
+     rebar_dev.turn("merge the duplicate contacts", files, repo) is None,
      "")
 
 print("rebardev: %d pass, %d fail" % (PASS, FAIL))

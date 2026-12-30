@@ -72,14 +72,14 @@ def measure_engine():
     root = tempfile.mkdtemp(prefix="footprint_")
     ctl = tool_ctl.ToolCtl(user="probe", data=root)
     for line in SEED:
-        ctl.handle(line)
+        ctl.turn(line)
 
     lat = {name: [] for name, _ in SHAPES}
     status = {}
     for _ in range(15):
         for name, text in SHAPES:
             t0 = time.perf_counter()
-            r = ctl.handle(text)
+            r = ctl.turn(text)
             lat[name].append((time.perf_counter() - t0) * 1000.0)
             status[name] = r.get("status")
 

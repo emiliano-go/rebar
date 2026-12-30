@@ -11,7 +11,7 @@ class Ctl:
     def __init__(self):
         self.said = []
 
-    def handle(self, text, **kw):
+    def turn(self, text, **kw):
         self.said.append((text, kw.get("session_id")))
 
 

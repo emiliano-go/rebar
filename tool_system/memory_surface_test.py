@@ -59,7 +59,7 @@ rebar_api.ctl = as_ctl(client)
 # Written by the writers themselves, not by hand, because the tags are the
 # thing under test.
 ctl = tool_ctl.ToolCtl(user="probe", data=DATA)
-taught = ctl.handle("Remember that my wifi is net5")
+taught = ctl.turn("Remember that my wifi is net5")
 gate("a taught fact is written at all", taught.get("status") == "done",
      taught.get("status"))
 ctl._label_settle("olive oil", "separate")

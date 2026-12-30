@@ -44,12 +44,12 @@ rebar_api.ctl = lambda: ctl
 
 
 def taught(sentence):
-    got = ctl.handle(sentence)
+    got = ctl.turn(sentence)
     if got.get("status") == "pending_confirm":
         # re-teaching a fact is supervised: the product asks before it changes
         # something a person already said, and this test goes through that gate
         # rather than around it
-        got = ctl.handle("confirm")
+        got = ctl.turn("confirm")
     return got.get("status"), got.get("reason")
 
 

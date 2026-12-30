@@ -83,7 +83,7 @@ def child(case):
 
     hidden_before = hidden() if hide else None
     ctl = tool_ctl.ToolCtl(user="code-mcp", data=os.environ["CASE_DATA"])
-    r = ctl.handle(os.environ["CASE_PROMPT"])
+    r = ctl.turn(os.environ["CASE_PROMPT"])
     print("CASE-RESULT " + json.dumps({
         "r": r, "hidden": hidden_before,
         "hidden_after": hidden() if hide else None,

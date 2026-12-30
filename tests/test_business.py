@@ -83,7 +83,7 @@ def test_a_yes_only_runs_right_after_its_question():
         def _read(self, tool):
             return DATA.get(tool, [])
 
-        def handle(self, command):
+        def turn(self, command):
             self.ran.append(command)
             return {"status": "done", "tool": "invoices"}
 

@@ -62,8 +62,8 @@ def facts(client):
 
 # 1. a correction that names a date opens where it says, not where the old one opened
 ctl, client = scratch()
-ctl.handle("Remember that my home town is montevideo since 2019")
-rec = ctl.handle("My home town is salto since 2022").get("record") or {}
+ctl.turn("Remember that my home town is montevideo since 2019")
+rec = ctl.turn("My home town is salto since 2022").get("record") or {}
 gate("a restated fact carries the date its own sentence named",
      str(rec.get("stated_since", "")).startswith("2022-01-01"),
      rec.get("stated_since"))
@@ -90,8 +90,8 @@ if len(current) == 1 and len(replaced) == 1:
 
 # 2. a correction that names no date begins now rather than inheriting the old year
 ctl, client = scratch()
-ctl.handle("Remember that my home town is montevideo since 2019")
-rec = ctl.handle("My home town is salto").get("record") or {}
+ctl.turn("Remember that my home town is montevideo since 2019")
+rec = ctl.turn("My home town is salto").get("record") or {}
 gate("a restatement with no date drops the replaced value's date",
      not rec.get("stated_since"), rec.get("stated_since"))
 rows = facts(client)
@@ -110,9 +110,9 @@ else:
 
 # 3. saying the same thing twice is not a correction and grows no history
 ctl, client = scratch()
-ctl.handle("Remember that my home town is montevideo since 2019")
+ctl.turn("Remember that my home town is montevideo since 2019")
 before = len(facts(client))
-rec = ctl.handle("My home town is montevideo since 2019").get("record") or {}
+rec = ctl.turn("My home town is montevideo since 2019").get("record") or {}
 gate("restating the value already held adds no history row",
      not (rec.get("was") or []) and len(facts(client)) == before,
      (rec.get("was"), len(facts(client)), before))

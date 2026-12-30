@@ -86,7 +86,7 @@ with open(os.path.join(FOLDER, "glossary.md"), "w", encoding="utf-8") as fh:
 
 
 def say(text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 # ---------- 1. the five live phrasings --------------------------------

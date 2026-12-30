@@ -142,7 +142,7 @@ ctl = tool_ctl.ToolCtl(user="contract", data=WORK)
 for seed in ("add milk to my shopping list",
              "add bread to my shopping list",
              "add juice to my shopping list"):
-    ctl.handle(seed)
+    ctl.turn(seed)
 
 # The typo-repair adoption path was the byte-level intent decoder, which is
 # retired: an ambiguous near-name now asks which record is meant instead of
@@ -151,26 +151,26 @@ for seed in ("add milk to my shopping list",
 for text in ("mark mlik as bought",
              "mark breead as bought",
              "mark juicee as bought"):
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     check("ambiguous typo asks instead of guessing: %r" % text,
           r.get("status") == "abstain" and r.get("reason") == "ambiguous"
           and bool(r.get("question")), r)
 
-r = ctl.handle("add zebra to my shopping list")
+r = ctl.turn("add zebra to my shopping list")
 check("shopping add stays in shopping and never reading",
       r.get("tool") == "shopping"
       and "reading" not in str(r).lower()
       and "beowulf" not in str(r).lower(), r)
 
-r = ctl.handle("how much did i spend in total")
+r = ctl.turn("how much did i spend in total")
 check("spending question stays in expenses",
       r.get("tool") == "expenses" and r.get("status") == "done", r)
 
-r = ctl.handle("what is my wifi password")
+r = ctl.turn("what is my wifi password")
 check("password question is not routed to meds",
       r.get("tool") != "meds" and r.get("status") != "done", r)
 
-r = ctl.handle("remind me to call mom at 5pm")
+r = ctl.turn("remind me to call mom at 5pm")
 check("reminder is not routed to meds",
       r.get("tool") != "meds" and r.get("status") != "done", r)
 

@@ -44,9 +44,9 @@ def mkctl_with_meetings():
 
 # 1. create a morning digest behind the confirm gate
 c = mkctl_with_meetings()
-r = c.handle("schedule a daily digest at 8am")
+r = c.turn("schedule a daily digest at 8am")
 check("pend on create", r.get("status") == "pending_confirm", r.get("note", "")[:60])
-r = c.handle("confirm")
+r = c.turn("confirm")
 check("confirm creates job", r.get("status") == "done"
       and r.get("tool") == "jobs", json.dumps(r)[:120])
 job = r.get("record") or {}
@@ -102,8 +102,8 @@ os.makedirs(docs, exist_ok=True)
 open(os.path.join(docs, "a.md"), "w").write("alpha")
 open(os.path.join(docs, "b.md"), "w").write("beta")
 c3 = ctl()
-r = c3.handle("schedule a daily digest of %s at 9am" % docs)
-r = c3.handle("confirm")
+r = c3.turn("schedule a daily digest of %s at 9am" % docs)
+r = c3.turn("confirm")
 check("docs job created", r.get("status") == "done"
       and r["record"]["kind"] == "docs", json.dumps(r)[:120])
 runs = c3.run_due_jobs(now=mon.replace(hour=9, minute=1))
@@ -120,8 +120,8 @@ check("second run lists only c.md", "c.md" in txt and "+ new: " in txt
 
 # 5. one-shot reminder: fires once, then disables itself
 c4 = ctl()
-r = c4.handle("remind me to take the trash out at 6pm")
-r = c4.handle("confirm")
+r = c4.turn("remind me to take the trash out at 6pm")
+r = c4.turn("confirm")
 check("reminder job", r.get("status") == "done"
       and r["record"]["kind"] == "remind", json.dumps(r)[:120])
 ts = r["record"]["schedule"]["ts"]
@@ -143,29 +143,29 @@ check("reminder disabled after fire", rem.get("done") is True
 
 # 6. list + 7. cancel
 c5 = ctl()
-r = c5.handle("list my jobs")
+r = c5.turn("list my jobs")
 check("list jobs", r.get("status") == "done" and "j1" in r.get("reply", ""),
       r.get("reply", "")[:100])
-r = c5.handle("cancel job j1")
+r = c5.turn("cancel job j1")
 check("cancel pends", r.get("status") == "pending_confirm")
-r = c5.handle("confirm")
+r = c5.turn("confirm")
 check("cancel removes", r.get("status") == "done"
       and r["record"]["removed"] == ["j1"], json.dumps(r)[:120])
-r = c5.handle("list my jobs")
+r = c5.turn("list my jobs")
 check("j1 gone from list", "j1" not in r.get("reply", ""))
 
 # 8. routing safety: schedule a meeting is NOT a job
 c6 = ctl()
-r = c6.handle("schedule a meeting with Nina on friday at 3pm")
+r = c6.turn("schedule a meeting with Nina on friday at 3pm")
 check("meeting routes to meetings", r.get("tool") == "meetings"
       and r.get("status") in ("done", "pending_confirm"), json.dumps(r)[:150])
-r = c6.handle("what meetings do i have")
+r = c6.turn("what meetings do i have")
 check("meeting query still works", r.get("tool") == "meetings")
 
 # 9. weekdays gate: no fire on Saturday
 c7 = ctl()
-r = c7.handle("schedule a weekday digest at 7am")
-c7.handle("confirm")
+r = c7.turn("schedule a weekday digest at 7am")
+c7.turn("confirm")
 sat = datetime(2026, 12, 12)          # a Saturday
 runs = c7.run_due_jobs(now=sat.replace(hour=7, minute=5))
 check("weekdays job skips saturday", runs["runs"] == [])
@@ -175,7 +175,7 @@ check("weekdays job fires monday", len(runs["runs"]) == 1)
 # 10. per-user isolation
 ROOT2 = tempfile.mkdtemp(prefix="rebar_jobs2_")
 c8 = tool_ctl.ToolCtl(user="bob", data=ROOT2)
-r = c8.handle("list my jobs")
+r = c8.turn("list my jobs")
 check("other user has no jobs", r.get("status") == "done"
       and "no standing jobs" in r.get("reply", ""))
 
@@ -198,11 +198,11 @@ check("an application record does not stop the tick",
 ran = [x for x in runs["runs"] if x["job"] == "j3"]
 check("the standing job beside it still runs",
       len(ran) == 1 and ran[0]["status"] == "done", json.dumps(ran)[:150])
-r = c9.handle("list my jobs")
+r = c9.turn("list my jobs")
 check("the list and the tick agree on what a standing job is",
       "j3" in r.get("reply", "") and "j1" not in r.get("reply", ""),
       r.get("reply", "")[:120])
-r = c9.handle("cancel job j1")
+r = c9.turn("cancel job j1")
 check("cancelling an application id refuses instead of reading its schedule",
       r.get("status") == "abstain" and "no job j1" in r.get("detail", ""),
       json.dumps(r)[:120])
@@ -234,7 +234,7 @@ sqlite_store.save_records(
     ARCH4, "jobs", [{"id": "j%d" % i, "title": "backend"}
                     for i in range(LIMIT)])
 c11 = tool_ctl.ToolCtl(user="default", data=ROOT4)
-r = c11.handle("schedule a daily digest at 8am")
+r = c11.turn("schedule a daily digest at 8am")
 check("application records do not use up the standing-job limit",
       r.get("status") == "pending_confirm", json.dumps(r)[:120])
 sqlite_store.save_records(
@@ -243,7 +243,7 @@ sqlite_store.save_records(
       "schedule": {"kind": "interval", "minutes": 60}}
      for i in range(LIMIT)])
 c12 = tool_ctl.ToolCtl(user="default", data=ROOT4)
-r = c12.handle("schedule a daily digest at 8am")
+r = c12.turn("schedule a daily digest at 8am")
 check("and the limit still stops a standing job at the limit",
       r.get("status") == "abstain" and "job limit" in r.get("detail", ""),
       json.dumps(r)[:120])

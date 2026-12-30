@@ -164,7 +164,7 @@ def _web_lookup(*a, **k):
 ctl._web_lookup = _web_lookup
 
 # --- 2. read that (no file word), then later from the inbox ---
-r = ctl.handle("Read that", files=[("orders.xml", p_xml)])
+r = ctl.turn("Read that", files=[("orders.xml", p_xml)])
 val = json.dumps(r.get("value") or "")
 gate("'Read that' answers from the XML",
      r.get("status") == "done" and r.get("tool") == "docs"
@@ -178,28 +178,28 @@ gate("read is not 'nothing on record'",
 gate("file filed to inbox",
      os.listdir(inbox_dir) == ["orders.xml"], str(os.listdir(inbox_dir)))
 
-r = ctl.handle("Read that")
+r = ctl.turn("Read that")
 gate("later 'Read that' uses the inbox",
      r.get("status") == "done" and "8 <order> records" in value(r),
      json.dumps(r)[:180])
 
-r = ctl.handle("what's in that file")
+r = ctl.turn("what's in that file")
 gate("'what's in that file' reads it",
      r.get("status") == "done" and "8 <order> records" in value(r),
      json.dumps(r)[:180])
 
-r = ctl.handle("Read this")
+r = ctl.turn("Read this")
 gate("'Read this' reads it",
      r.get("status") == "done" and "8 <order> records" in value(r),
      json.dumps(r)[:180])
 
-r = ctl.handle("what's in that")
+r = ctl.turn("what's in that")
 gate("'what's in that' reads it",
      r.get("status") == "done" and "8 <order> records" in value(r),
      json.dumps(r)[:180])
 
 # --- 3. searchable afterwards ---
-r = ctl.handle("what is in orders.xml?")
+r = ctl.turn("what is in orders.xml?")
 gate("XML searchable from archive",
      r.get("status") == "done" and r.get("tool") == "docs"
      and "unit_price" in value(r) and "orders.xml" in value(r),
@@ -219,12 +219,12 @@ def check(name, r, needle):
 usd = order_values(ROWS, "USD")
 eur = order_values(ROWS, "EUR")
 check("average sales per currency",
-      ctl.handle("Average sales?"),
+      ctl.turn("Average sales?"),
       "| USD | %s | 6 |" % "{:,.2f}".format(sum(usd) / len(usd)))
 gate("average sales also shows EUR",
      "| EUR | %s | 2 |" % "{:,.2f}".format(sum(eur) / len(eur))
-     in value(ctl.handle("Average sales?")), "")
-r_avg = ctl.handle("Average sales?")
+     in value(ctl.turn("Average sales?")), "")
+r_avg = ctl.turn("Average sales?")
 gate("average states count and definition",
      value(r_avg).startswith("| Currency |")
      and "| USD |" in value(r_avg) and "| EUR |" in value(r_avg)
@@ -235,7 +235,7 @@ gate("average cites no source by default",
      "orders.xml" not in rebar_api.render(r_avg)
      and not r_avg.get("source"),
      rebar_api.render(r_avg)[:160])
-r_cite = ctl.handle("Average sales? cite the source")
+r_cite = ctl.turn("Average sales? cite the source")
 def cites_source(text):
     # the frame varies with the house voice; the file and its count do not
     return "orders.xml" in text and "(8 order records)" in text
@@ -243,46 +243,46 @@ def cites_source(text):
 gate("average cites the source when asked",
      cites_source(value(r_cite)),
      value(r_cite).replace("\n", " ")[-120:])
-r_where = ctl.handle("Where did you get that?")
+r_where = ctl.turn("Where did you get that?")
 gate("'where did you get that' answers with the source",
      r_where.get("status") == "done"
      and cites_source(value(r_where)),
      json.dumps(r_where)[:180])
 
 check("total sales per currency",
-      ctl.handle("Total sales?"),
+      ctl.turn("Total sales?"),
       "| USD | %s | 6 |" % "{:,.2f}".format(sum(usd)))
 gate("total sales also shows EUR",
      "| EUR | %s | 2 |" % "{:,.2f}".format(sum(eur))
-     in value(ctl.handle("Total sales?")), "")
+     in value(ctl.turn("Total sales?")), "")
 
-r = ctl.handle("How many orders?")
+r = ctl.turn("How many orders?")
 gate("number of orders",
      r.get("status") == "done" and "8 order records" in value(r)
      and "orders.xml" not in value(r),
      value(r)[:120])
 
-r = ctl.handle("Quantity sold?")
+r = ctl.turn("Quantity sold?")
 gate("quantity sold",
      r.get("status") == "done" and "19 units" in value(r)
      and "8 order records" in value(r), value(r)[:120])
 
 check("average unit price",
-      ctl.handle("Average unit price?"),
+      ctl.turn("Average unit price?"),
       "| USD | %s | 6 |"
       % "{:,.2f}".format(sum(p for *_x, p, _c, _w in ROWS if _c == "USD") / 6))
 
 check("min order per currency",
-      ctl.handle("Min order?"), "| USD | %s |" % "{:,.2f}".format(min(usd)))
+      ctl.turn("Min order?"), "| USD | %s |" % "{:,.2f}".format(min(usd)))
 check("max order per currency",
-      ctl.handle("Max order?"), "| USD | %s |" % "{:,.2f}".format(max(usd)))
+      ctl.turn("Max order?"), "| USD | %s |" % "{:,.2f}".format(max(usd)))
 
 top_usd = max({c: sum(q * p for _o, cc, _pr, q, p, cur, _w in ROWS
                      if cur == "USD" and cc == c)
                for c in {row[1] for row in ROWS if row[5] == "USD"}}.items(),
               key=lambda kv: kv[1])
 check("top customer by order value",
-      ctl.handle("Top customer by order value"),
+      ctl.turn("Top customer by order value"),
       "| USD | %s | %s | 1 |" % (top_usd[0], "{:,.2f}".format(top_usd[1])))
 
 top_prod = max({p: sum(q * pr for _o, _c, prod, q, pr, cur, _w in ROWS
@@ -290,40 +290,40 @@ top_prod = max({p: sum(q * pr for _o, _c, prod, q, pr, cur, _w in ROWS
                 for p in {row[2] for row in ROWS if row[5] == "USD"}}.items(),
                key=lambda kv: kv[1])
 check("top product by order value",
-      ctl.handle("Top product by order value"),
+      ctl.turn("Top product by order value"),
       "| USD | %s | %s | 2 |" % (top_prod[0],
                                 "{:,.2f}".format(top_prod[1])))
 
 acme_usd = sum(q * p for _o, c, _pr, q, p, cur, _w in ROWS
                if c == "Acme Corp" and cur == "USD")
 check("totals grouped by customer",
-      ctl.handle("Total sales by customer"),
+      ctl.turn("Total sales by customer"),
       "| USD | Acme Corp | %s | 2 |" % "{:,.2f}".format(acme_usd))
 
 acme_widget = sum(q * p for _o, c, pr, q, p, cur, _w in ROWS
                   if c == "Acme Corp" and pr == "Widget A" and cur == "USD")
 check("totals grouped by two dimensions",
-      ctl.handle("Total sales by customer and product"),
+      ctl.turn("Total sales by customer and product"),
       "| USD | Acme Corp | Widget A | %s | 2 |"
       % "{:,.2f}".format(acme_widget))
 
 acme_values = [q * p for _o, c, _pr, q, p, cur, _w in ROWS
                if c == "Acme Corp" and cur == "USD"]
 check("average sales by customer splits each currency",
-      ctl.handle("Average sales by customer"),
+      ctl.turn("Average sales by customer"),
       "| USD | Acme Corp | %s | 2 |"
       % "{:,.2f}".format(sum(acme_values) / len(acme_values)))
 
 nov_usd = sum(q * p for _o, _c, _pr, q, p, cur, w in ROWS
               if cur == "USD" and w.startswith("2026-11"))
-r_month = ctl.handle("Total sales by month")
+r_month = ctl.turn("Total sales by month")
 gate("totals grouped by month",
      r_month.get("status") == "done" and "| 2026-11 |" in value(r_month)
      and "| USD | 2026-11 | %s |" % "{:,.2f}".format(nov_usd) in value(r_month)
      and "| 2026-12 |" in value(r_month),
      value(r_month).replace("\n", " ")[:200])
 
-r = ctl.handle("Count by currency")
+r = ctl.turn("Count by currency")
 gate("count by currency",
      r.get("status") == "done" and "| USD | 6 |" in value(r)
      and "| EUR | 2 |" in value(r), value(r).replace("\n", " ")[:160])
@@ -333,15 +333,15 @@ def listed(t, cell):
     return t.find(cell)
 
 
-r_o = ctl.handle("Average sales?")
+r_o = ctl.turn("Average sales?")
 gate("average sales ranks the highest average first",
      listed(value(r_o), "| USD |") < listed(value(r_o), "| EUR |"),
      value(r_o).replace("\n", " ")[:160])
-r_o = ctl.handle("Average unit price?")
+r_o = ctl.turn("Average unit price?")
 gate("average unit price ranks the highest average first",
      listed(value(r_o), "| EUR |") < listed(value(r_o), "| USD |"),
      value(r_o).replace("\n", " ")[:160])
-r_o = ctl.handle("Total sales?")
+r_o = ctl.turn("Total sales?")
 gate("totals rank the highest total first",
      listed(value(r_o), "| USD |") < listed(value(r_o), "| EUR |"),
      value(r_o).replace("\n", " ")[:160])
@@ -349,12 +349,12 @@ gate("month totals are chronological",
      listed(value(r_month), "| 2026-11 |") < listed(value(r_month),
                                                    "| 2026-12 |"),
      value(r_month).replace("\n", " ")[:160])
-r_o = ctl.handle("Average sales alphabetically")
+r_o = ctl.turn("Average sales alphabetically")
 gate("an explicit alphabetical sort is honoured",
      listed(value(r_o), "| EUR |") < listed(value(r_o), "| USD |"),
      value(r_o).replace("\n", " ")[:160])
 
-r_most = ctl.handle("Most sold per currency?")
+r_most = ctl.turn("Most sold per currency?")
 gate("most sold names the top product by units, not currency totals",
      r_most.get("status") == "done"
      and "| Currency | Product | Units sold | Order value |"
@@ -363,13 +363,13 @@ gate("most sold names the top product by units, not currency totals",
      and "| USD | Widget A | 7 |" in value(r_most),
      value(r_most).replace("\n", " ")[:220])
 
-r = ctl.handle("order SO-1001")
+r = ctl.turn("order SO-1001")
 gate("single-record lookup by order_id",
      r.get("status") == "done" and "order_id=SO-1001" in value(r)
      and "customer=Acme Corp" in value(r), value(r)[:160])
 
 for ask in ("What is the profit?", "What's the margin?", "Average cost?"):
-    r = ctl.handle(ask)
+    r = ctl.turn(ask)
     gate("honest refusal: %s" % ask,
          r.get("status") == "done" and r.get("tool") == "docs"
          and "has no" in value(r) and "won't guess" in value(r)
@@ -380,7 +380,7 @@ bad = [q for q in ("Average sales?", "Total sales?", "How many orders?",
                    "Quantity sold?", "Min order?", "Top customer by order value",
                    "Total sales by month", "Count by currency",
                    "order SO-1001", "What is the profit?")
-       if not no_raw_json(ctl.handle(q))]
+       if not no_raw_json(ctl.turn(q))]
 gate("business answers never render raw JSON", bad == [], str(bad))
 db_like = {"status": "done", "answer": "Average sales: 287.14285714285717",
            "tool": "databases",
@@ -404,17 +404,17 @@ def orders_csv(rows):
 
 
 p_csv = stage("orders.csv", orders_csv(ROWS))
-r = ctl.handle("Read that file", files=[("orders.csv", p_csv)])
+r = ctl.turn("Read that file", files=[("orders.csv", p_csv)])
 gate("CSV read summarizes records",
      r.get("status") == "done" and "8 records" in value(r)
      and "unit_price" in value(r), value(r)[:160])
-r = ctl.handle("Total sales?")
+r = ctl.turn("Total sales?")
 gate("CSV total sales per currency",
      r.get("status") == "done"
      and "| USD | %s | 6 |" % "{:,.2f}".format(sum(usd)) in value(r)
      and "| EUR | %s | 2 |" % "{:,.2f}".format(sum(eur)) in value(r)
      and "orders.csv" not in value(r), value(r)[:180])
-r = ctl.handle("Average unit price?")
+r = ctl.turn("Average unit price?")
 gate("CSV average unit price",
      r.get("status") == "done"
      and "| USD | %s | 6 |"
@@ -425,14 +425,14 @@ gate("CSV average unit price",
 FRESH = [("SO-2001", "Fresh Co", "New Widget", 2, 100.00, "USD", "2027-01-01"),
          ("SO-2002", "Fresh Co", "New Widget", 1, 50.00, "USD", "2027-01-02")]
 p_fresh = stage("orders2.xml", orders_xml(FRESH))
-ctl.handle("Read that file", files=[("orders2.xml", p_fresh)])
-r = ctl.handle("Total sales?")
+ctl.turn("Read that file", files=[("orders2.xml", p_fresh)])
+r = ctl.turn("Total sales?")
 fresh_total = sum(order_values(FRESH, "USD"))
 gate("fresh upload outranks the older copy",
      r.get("status") == "done"
      and "| USD | %s | 2 |" % "{:,.2f}".format(fresh_total) in value(r)
      and "orders2.xml" not in value(r), value(r)[:200])
-r = ctl.handle("Average sales?")
+r = ctl.turn("Average sales?")
 gate("fresh upload owns the average too",
      r.get("status") == "done"
      and "| USD | %s | 2 |" % "{:,.2f}".format(fresh_total / len(FRESH))
@@ -444,19 +444,19 @@ gate("no web misroute", web_calls == [], str(web_calls))
 
 # --- 8. honesty: binary, malformed, missing ---
 p_bin = stage("scan.dat", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
-r = ctl.handle("Read that file", files=[("scan.dat", p_bin)])
+r = ctl.turn("Read that file", files=[("scan.dat", p_bin)])
 gate("binary file refuses honestly",
      r.get("status") == "abstain" and "binary" in json.dumps(r).lower(),
      json.dumps(r)[:180])
 
 p_bad = stage("broken.xml", "<orders><order><unit_price>12</order>\n")
-r = ctl.handle("Read that file", files=[("broken.xml", p_bad)])
+r = ctl.turn("Read that file", files=[("broken.xml", p_bad)])
 gate("malformed XML refuses honestly",
      r.get("status") == "abstain" and "not well-formed XML" in json.dumps(r),
      json.dumps(r)[:180])
 
 p_gone = os.path.join(STAGE, "gone.xml")
-r = ctl.handle("Read that file", files=[("gone.xml", p_gone)])
+r = ctl.turn("Read that file", files=[("gone.xml", p_gone)])
 gate("missing file refuses honestly",
      r.get("status") == "abstain" and "gone.xml" in json.dumps(r),
      json.dumps(r)[:180])

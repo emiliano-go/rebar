@@ -50,54 +50,54 @@ def gate(name, cond, note=""):
 
 ctl = tool_ctl.ToolCtl(user="probe", data=DATA)
 
-kept = ctl.handle("my bike is blue")
+kept = ctl.turn("my bike is blue")
 gate("a plainly stated fact is kept without a cue",
      kept.get("status") == "done" and kept.get("tool") == "facts", kept)
 record = kept.get("record") or {}
 gate("and it is kept as the topic and the value it names",
      (record.get("title"), record.get("value")) == ("bike", "blue"), record)
 
-back = ctl.handle("what is my bike")
+back = ctl.turn("what is my bike")
 gate("the same thing can be asked back", back.get("status") == "done",
      back)
 gate("and the answer is the value that was stated",
      "blue" in str(back.get("reply") or back.get("records") or ""),
      back.get("reply") or str(back.get("records"))[:120])
 
-secret = ctl.handle("my locker code is 4417")
+secret = ctl.turn("my locker code is 4417")
 gate("a credential stated plainly is refused as a secret",
      secret.get("status") == "abstain"
      and secret.get("reason") == "secret_refused", secret)
 gate("and the refusal says nothing was saved",
      "nothing was saved" in (secret.get("note") or ""), secret.get("note"))
 
-cued = ctl.handle("remember that my door code is 9911")
+cued = ctl.turn("remember that my door code is 9911")
 gate("the cue does not make a credential storable either",
      cued.get("reason") == "secret_refused", cued)
 
-shaped = ctl.handle("remember that my aws key is AKIAIOSFODNN7EXAMPLE")
+shaped = ctl.turn("remember that my aws key is AKIAIOSFODNN7EXAMPLE")
 gate("a credential is refused by its shape, not only its name",
      shaped.get("reason") == "secret_refused", shaped)
 
-postal = ctl.handle("my postal code is 11000")
+postal = ctl.turn("my postal code is 11000")
 gate("a postal code is not a credential and is kept",
      postal.get("status") == "done"
      and (postal.get("record") or {}).get("value") == "11000", postal)
 
-claimed = ctl.handle("my meeting is at 3pm")
+claimed = ctl.turn("my meeting is at 3pm")
 gate("a statement another store owns is left to that store",
      claimed.get("tool") == "meetings", claimed)
 
-junk = ctl.handle("my god it's hot")
+junk = ctl.turn("my god it's hot")
 gate("words that are neither a fact nor a question are not kept",
      junk.get("status") == "abstain" and junk.get("tool") is None, junk)
 
-asking = ctl.handle("what is my bike?")
+asking = ctl.turn("what is my bike?")
 gate("a question is not read as a statement",
      asking.get("status") == "done" and asking.get("action") == "query",
      asking)
 
-loud = ctl.handle("My Bike is Blue")
+loud = ctl.turn("My Bike is Blue")
 gate("case does not change what is kept",
      loud.get("status") == "done"
      and (loud.get("record") or {}).get("title") == "bike", loud)
@@ -124,10 +124,10 @@ from rebar_mcp_server import testing as engine_testing  # noqa: E402
 ctl2 = engine_testing.engine_ctl(user="probe", data=DATA)
 ctl2._auto_web = True
 ctl2._web_lookup = _no_search
-ctl2.handle("my bike is blue")
+ctl2.turn("my bike is blue")
 gate("a stated fact is never sent to the web", calls == [], calls)
 before = len(calls)
-ctl2.handle("who painted the ceiling of the sistine chapel")
+ctl2.turn("who painted the ceiling of the sistine chapel")
 gate("control: an unplaceable question still may be searched",
      len(calls) > before, calls)
 
@@ -137,7 +137,7 @@ gate("control: an unplaceable question still may be searched",
 # answered it with strangers' words about metabolic rate. Both halves of the test
 # are needed, so a general Spanish question is still searched.
 before = len(calls)
-sp = ctl2.handle("cuanto gaste en total")
+sp = ctl2.turn("cuanto gaste en total")
 gate("a Spanish question about the owner's own records is not searched",
      len(calls) == before and sp.get("status") == "abstain",
      (calls[before:], sp))
@@ -145,19 +145,19 @@ gate("and it says why it was not looked up",
      "web" in str(sp.get("note") or ""), sp.get("note"))
 
 before = len(calls)
-acc = ctl2.handle("\u00bfCu\u00e1nto gast\u00e9 en total?")
+acc = ctl2.turn("\u00bfCu\u00e1nto gast\u00e9 en total?")
 gate("the accented spelling is the same question",
      len(calls) == before and acc.get("status") == "abstain",
      (calls[before:], acc))
 
 before = len(calls)
-mine = ctl2.handle("cual es el nombre de mi veterinario")
+mine = ctl2.turn("cual es el nombre de mi veterinario")
 gate("a Spanish possessive marks the same thing",
      len(calls) == before and mine.get("status") == "abstain",
      (calls[before:], mine))
 
 before = len(calls)
-ctl2.handle("quien pinto el techo de la capilla sixtina")
+ctl2.turn("quien pinto el techo de la capilla sixtina")
 gate("control: a general Spanish question is still searched",
      len(calls) > before, calls[before:])
 
@@ -167,13 +167,13 @@ gate("control: a general Spanish question is still searched",
 for phrase in ("mis gastos de este mes", "mi lista de compras",
                "mi documento de identidad", "muestrame mis gastos"):
     before = len(calls)
-    out = ctl2.handle(phrase)
+    out = ctl2.turn(phrase)
     gate("a Spanish lookup written as a phrase is not searched: %s" % phrase,
          len(calls) == before and out.get("status") == "abstain",
          (calls[before:], out.get("status"), out.get("reason")))
 
 before = len(calls)
-howto = ctl2.handle("como arreglo la cadena de mi bicicleta")
+howto = ctl2.turn("como arreglo la cadena de mi bicicleta")
 gate("control: a Spanish how-to with a possessive is still searched",
      len(calls) > before, (calls[before:], howto.get("status")))
 
@@ -182,13 +182,13 @@ gate("control: a Spanish how-to with a possessive is still searched",
 # while its Spanish twin was refused. The how-to line stays where the docstring
 # draws it - a request for instructions is a general question.
 before = len(calls)
-live = ctl2.handle("where do I live")
+live = ctl2.turn("where do I live")
 gate("an English first-person question with no possessive is not searched",
      len(calls) == before and live.get("status") == "abstain",
      (calls[before:], live.get("status"), live.get("reason")))
 
 before = len(calls)
-ctl2.handle("how do I fix my bike chain")
+ctl2.turn("how do I fix my bike chain")
 gate("control: an English how-to is still searched",
      len(calls) > before, calls[before:])
 

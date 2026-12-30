@@ -67,14 +67,14 @@ def store(sub):
 
 
 def render(ctl, text):
-    return rebar_api.render(ctl.handle(text))
+    return rebar_api.render(ctl.turn(text))
 
 
 # --- V1-V3: paraphrases keep every fact and do not echo one opening --------
 voice.reset()
 ctl = store("totals")
-ctl.handle("i spent 25 dollars on lunch on monday")
-ctl.handle("i spent 12 dollars on lunch on friday")
+ctl.turn("i spent 25 dollars on lunch on monday")
+ctl.turn("i spent 12 dollars on lunch on friday")
 ASKS = ["how much did i spend in total",
         "what is the total of my expenses",
         "how much have i spent in total",

@@ -24,7 +24,7 @@ class FakeCtl:
         self.archives[tool].append(row)
         return row
 
-    def handle(self, text, **kw):
+    def turn(self, text, **kw):
         if text == "confirm":
             if self._pending is None:
                 return {"status": "abstain"}
@@ -32,7 +32,7 @@ class FakeCtl:
             self.archives["jobs"].append({"id": "j1", "sentence": self._pending})
             self._pending = None
             return {"status": "done", "id": "j1"}
-        self.calls.append(("handle", text))
+        self.calls.append(("turn", text))
         self._pending = text
         return {"status": "pending_confirm", "note": "Reply confirm to activate."}
 
@@ -91,7 +91,7 @@ def test_reminder_goes_through_the_engine_request_then_its_own_confirm():
     assert ctl.calls == []  # nothing is asked of the engine before the user says yes
     reply = api.handle("yes", ctl, "u6", False)
     assert "stretch" in reply["content"]
-    asked = [c for c in ctl.calls if c[0] == "handle"]
+    asked = [c for c in ctl.calls if c[0] == "turn"]
     assert re.fullmatch(r"remind me to stretch on \d{4}-\d{2}-\d{2} at 15:00", asked[0][1])
     assert ctl.calls[-1][0] == "confirm"
     assert ctl.archives["jobs"][0]["sentence"] == asked[0][1]

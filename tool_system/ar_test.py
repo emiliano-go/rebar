@@ -49,7 +49,7 @@ def fresh(name):
 
 
 def ask(ctl, text):
-    r = ctl.handle(text) or {}
+    r = ctl.turn(text) or {}
     return r, rebar_api.render(r)
 
 

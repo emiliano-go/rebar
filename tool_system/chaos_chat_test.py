@@ -94,7 +94,7 @@ def turn(ctl, text, limit=60):
     """One turn with a deadline: a hang is a failure, not a stuck suite."""
     signal.setitimer(signal.ITIMER_REAL, limit)
     try:
-        return ctl.handle(text)
+        return ctl.turn(text)
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
 

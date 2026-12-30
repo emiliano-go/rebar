@@ -111,7 +111,7 @@ def reasoning_turn(ctl, text):
     """Run a prompt through the model's normal reasoning path and keep the
     structured decision trace. Proactive tasks use this instead of a separate
     shortcut, so route/abstain/repair/gates behave the same as a chat turn."""
-    result = ctl.handle(text)
+    result = ctl.turn(text)
     routed = result.get("tool") if isinstance(result, dict) else None
     events = []
     reasoning = ""

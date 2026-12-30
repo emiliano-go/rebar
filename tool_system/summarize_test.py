@@ -79,7 +79,7 @@ def val(r):
 tool_ctl.DOCS_MAX_FILES = 8
 ctl = tool_ctl.ToolCtl(user="summ", data=os.path.join(BASE, "data"))
 
-r1 = ctl.handle("read the documents in %s" % F)
+r1 = ctl.turn("read the documents in %s" % F)
 gate("ingest skips the generated search index",
      r1.get("status") == "done" and r1.get("files") == 8
      and "search indexes" in r1.get("note", ""),
@@ -91,49 +91,49 @@ gate("the kept files are the shallow ones",
      kept == {"components.md", "rules.md", "engine.md"}
      | {"filler%03d.md" % i for i in range(5)}, sorted(kept))
 
-r2 = ctl.handle("what is the g series")
+r2 = ctl.turn("what is the g series")
 gate("family what-is answers with the defined roster",
      r2.get("status") == "done" and "G001" in val(r2)
      and "G003" in val(r2) and "16" not in val(r2), json.dumps(r2)[:200])
 
-r3 = ctl.handle("how do the g series work")
+r3 = ctl.turn("how do the g series work")
 gate("family how-works answers with the explained roster",
      r3.get("status") == "done" and "G001" in val(r3)
      and "adoption bursts" in val(r3), json.dumps(r3)[:200])
 
-r4 = ctl.handle("how do g2 works")
+r4 = ctl.turn("how do g2 works")
 gate("singular how-works rewrites into the explain path",
      r4.get("status") == "done" and "Beta rule" in val(r4),
      json.dumps(r4)[:200])
 
-r5 = ctl.handle("how does the engine work")
+r5 = ctl.turn("how does the engine work")
 gate("how-works over a subject answers from its defining line",
      r5.get("status") == "done" and "verdict core" in val(r5),
      json.dumps(r5)[:200])
 
-r6 = ctl.handle("how does it work")
+r6 = ctl.turn("how does it work")
 gate("pronoun how-works resolves to the last topic",
      r6.get("status") == "done" and "verdict core" in val(r6),
      json.dumps(r6)[:200])
 
 ctl2 = tool_ctl.ToolCtl(user="cold", data=os.path.join(BASE, "data"))
-ctl2.handle("read the documents in %s" % F)
-r7 = ctl2.handle("how does it work")
+ctl2.turn("read the documents in %s" % F)
+r7 = ctl2.turn("how does it work")
 gate("pronoun how-works with no thread is an honest refusal",
      r7.get("status") == "abstain" and "work out of what" in val(r7),
      json.dumps(r7)[:200])
 
-r8 = ctl.handle("what is g¿")
+r8 = ctl.turn("what is g¿")
 gate("unknown id-shaped subject offers the real roster as a hint",
      r8.get("status") == "abstain" and "known G-ids" in val(r8)
      and "G001" in val(r8), json.dumps(r8)[:200])
 
-r9 = ctl.handle("what is the z series")
+r9 = ctl.turn("what is the z series")
 gate("family with no ids in the archive refuses with the family named",
      r9.get("status") == "abstain" and "Z-series" in val(r9),
      json.dumps(r9)[:200])
 
-r10 = ctl.handle("whats the architecture")
+r10 = ctl.turn("whats the architecture")
 v10 = val(r10)
 gate("architecture composes component blocks",
      r10.get("status") == "done" and "subgraph" in v10
@@ -144,17 +144,17 @@ gate("a rule id is never an architecture block",
 gate("a POSIX utility is never an architecture block",
      not re.search(r'subgraph SG\d+\["cat"\]', v10), v10[:150])
 gate("the rule stays answerable on its own surface (data, not lost)",
-     val(ctl.handle("what is h017")).find("service command") >= 0,
-     json.dumps(ctl.handle("what is h017"))[:200])
+     val(ctl.turn("what is h017")).find("service command") >= 0,
+     json.dumps(ctl.turn("what is h017"))[:200])
 gate("mid-phrase articles end a noun phrase (no fragment nodes)",
      "the watchdog executes" not in v10.replace(
          "carries a directive the watchdog executes", ""), v10[:150])
 
-r11 = ctl.handle("more in depth explanation")
+r11 = ctl.turn("more in depth explanation")
 gate("bare depth follow-up after an arch answer still re-asks",
      r11.get("status") == "done", json.dumps(r11)[:200])
 
-r12 = ctl.handle("what is the filler note")
+r12 = ctl.turn("what is the filler note")
 gate("ordinary whatis still answers while the archive is loaded",
      r12.get("status") == "done" and "Filler" in val(r12),
      json.dumps(r12)[:200])

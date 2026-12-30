@@ -37,7 +37,7 @@ tmp = tempfile.mkdtemp(prefix="rebar_skel_")
 ctl = tool_ctl.ToolCtl(user="skel", data=tmp)
 
 # S1: no archive loaded -> honest abstain with guidance
-r = ctl.handle("generate audit_cmd from check_cmd")
+r = ctl.turn("generate audit_cmd from check_cmd")
 gate("S1 no archive abstains", r["status"] == "abstain" and "archive" in str(r), r)
 
 if not (os.path.isdir(D) and os.path.isdir(T)):
@@ -50,9 +50,9 @@ if not (os.path.isdir(D) and os.path.isdir(T)):
     sys.exit(0)
 
 # S2: dbwarden cli archive, auto-derived stem map check->audit
-r = ctl.handle("read the documents in %s" % D)
+r = ctl.turn("read the documents in %s" % D)
 gate("S2a ingest", r.get("status") == "done" and r.get("tool") == "docs", r)
-r = ctl.handle("generate audit_cmd from check_cmd")
+r = ctl.turn("generate audit_cmd from check_cmd")
 code = r.get("code", "")
 gate("S2b done generate", r.get("status") == "done" and r.get("tool") == "skeleton", r)
 gate("S2c derived map {check: audit}", r.get("renames") == {"check": "audit"}, r.get("renames"))
@@ -93,7 +93,7 @@ gate("S2o summary defs renamed",
      s.get("defs"))
 
 # S3: explicit rename clause
-r = ctl.handle("generate verify_cmd from seed_cmd renaming seed to verify")
+r = ctl.turn("generate verify_cmd from seed_cmd renaming seed to verify")
 code3 = r.get("code", "")
 gate("S3a explicit map", r.get("renames") == {"seed": "verify"}, r.get("renames"))
 gate("S3b explicit rename applied",
@@ -102,9 +102,9 @@ gate("S3b explicit rename applied",
 gate("S3c parses", _p3 := (lambda: [ast.parse(code3), True][1] if code3 else False)())
 
 # S4: trustsight single-file archive, explicit contact->supplier
-r = ctl.handle("read the documents in %s/contacts.py" % T)
+r = ctl.turn("read the documents in %s/contacts.py" % T)
 gate("S4a single-file ingest", r.get("status") == "done", r)
-r = ctl.handle("generate suppliers from contacts renaming contact to supplier")
+r = ctl.turn("generate suppliers from contacts renaming contact to supplier")
 code4 = r.get("code", "")
 gate("S4b class renamed", "class SupplierRecord" in code4 and "class ContactRecord" not in code4)
 gate("S4c function family renamed",
@@ -114,34 +114,34 @@ gate("S4d parses", _p4 := (lambda: [ast.parse(code4), True][1] if code4 else Fal
 gate("S4e tokens renamed > 10", r.get("tokens_renamed", 0) > 10, r.get("tokens_renamed"))
 
 # S5: missing template -> honest abstain
-r = ctl.handle("generate x_cmd from nosuch_cmd")
+r = ctl.turn("generate x_cmd from nosuch_cmd")
 gate("S5 missing template abstains",
      r["status"] == "abstain" and "nosuch_cmd" in str(r), r)
 
 # S6: no shared suffix, no clause -> honest byte-identical copy
-r = ctl.handle("generate suppliers from contacts")
+r = ctl.turn("generate suppliers from contacts")
 gate("S6a empty map reported", r.get("renames") == {} and r.get("tokens_renamed") == 0, r)
 gate("S6b body byte-identical", r.get("code") == open(os.path.join(T, "contacts.py")).read())
 
 # S9: path-shaped template reference resolves by path suffix
-ctl.handle("read the documents in %s" % D)
-r = ctl.handle("generate audit_cmd from commands/check_cmd.py renaming check to audit")
+ctl.turn("read the documents in %s" % D)
+r = ctl.turn("generate audit_cmd from commands/check_cmd.py renaming check to audit")
 gate("S9 path template resolves",
      r.get("template") == "check_cmd.py" and "def audit(" in r.get("code", ""),
      r.get("template"))
 
 # S10: multi-pair renaming clause ("a to b and c to d") applies every pair
-r = ctl.handle("generate audit_cmd from check_cmd renaming check to audit and db to schema")
+r = ctl.turn("generate audit_cmd from check_cmd renaming check to audit and db to schema")
 gate("S10 multi-pair renames",
      "audit_schema" in r.get("code", "") and "audit_db" not in r.get("code", ""),
      r.get("renames"))
 
 # S11: string literals stay untouched by default; "everywhere" opts in
-ctl.handle("read the documents in %s" % T)
-r = ctl.handle("generate suppliers from contacts renaming contact to supplier")
+ctl.turn("read the documents in %s" % T)
+r = ctl.turn("generate suppliers from contacts renaming contact to supplier")
 gate("S11a strings untouched by default",
      '"contact_id"' in r.get("code", ""), None)
-r = ctl.handle("generate suppliers from contacts renaming contact to supplier everywhere")
+r = ctl.turn("generate suppliers from contacts renaming contact to supplier everywhere")
 gate("S11b everywhere renames strings",
      '"supplier_id"' in r.get("code", "") and '"contact_id"' not in r.get("code", ""),
      r.get("strings"))
@@ -151,7 +151,7 @@ gate("S11c everywhere output parses",
 # S8: isolation - a different user's generate sees no archive
 tmp2 = tempfile.mkdtemp(prefix="rebar_skel2_")
 ctl2 = tool_ctl.ToolCtl(user="bob", data=tmp2)
-r = ctl2.handle("generate audit_cmd from check_cmd")
+r = ctl2.turn("generate audit_cmd from check_cmd")
 gate("S8 cross-user isolation", r["status"] == "abstain" and "archive" in str(r), r)
 
 shutil.rmtree(tmp, ignore_errors=True)

@@ -24,7 +24,7 @@ def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
     drops a waiting plan."""
     if plan := _WAITING.pop(user, None):
         if pure_confirm(text) and (said is None or plan.intro in said):
-            return {"text": business.carry_out(plan, ctl.handle), "status": "done"}
+            return {"text": business.carry_out(plan, ctl.turn), "status": "done"}
         if _NO.match(text) or pure_decline(text):
             return {"text": say(None, "biz.cancelled"), "status": "done"}
         # anything else drops the plan: a later "yes" must not run it

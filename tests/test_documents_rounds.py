@@ -25,7 +25,7 @@ class Ctl:
 
 def documents(ctl):
     req = {"messages": [{"role": "user", "content": "How heavy is the Blue Heron?"}]}
-    moves = api_big_loop.moves(req, ctl, "u", None, engine=lambda m: {})
+    moves = api_big_loop.moves(req, ctl, "u", None)
     return next(m for m in moves if m.name == "documents")
 
 

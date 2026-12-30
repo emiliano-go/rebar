@@ -72,7 +72,7 @@ for i in range(16):
 
 ctl = tool_ctl.ToolCtl(user="planner",
                        data=tempfile.mkdtemp(prefix="plan_data_"))
-r0 = ctl.handle("read the whole repo at %s" % os.path.join(root, "repo"))
+r0 = ctl.turn("read the whole repo at %s" % os.path.join(root, "repo"))
 gate("PL0 archive loaded", r0.get("status") == "done"
      and r0.get("files", 0) >= 20, r0.get("detail"))
 
@@ -86,7 +86,7 @@ PLAN1 = """plan my_app renaming user to review and users to reviews everywhere
   hunt bugs in target_bugs.py against %s
   generate ghost from no_such_template.py
 end""" % os.path.join(root, "repo", "corpus")
-r1 = ctl.handle(PLAN1)
+r1 = ctl.turn(PLAN1)
 gate("P1 plan compiles", r1.get("tool") == "plan"
      and r1.get("status") == "done", str(r1)[:200])
 sc = r1.get("score") or {}
@@ -139,7 +139,7 @@ PLAN2 = """plan twice renaming user to review and users to reviews everywhere
   scaffold api from tpl_app
   scaffold api from tpl_app renaming items to thing
 end"""
-r2 = ctl.handle(PLAN2)
+r2 = ctl.turn(PLAN2)
 conf = r2.get("conflicts") or []
 gate("P12 conflicts recorded, first writer kept",
      r2.get("status") == "done" and len(conf) >= 1
@@ -150,15 +150,15 @@ gate("P13 first writer's code kept",
      (r2.get("files") or {}).get("api/routers/items.py", "")[:120])
 
 # ---------- refusals and edges ----------
-r3 = ctl.handle("plan empty_app\nend")
+r3 = ctl.turn("plan empty_app\nend")
 gate("P14 empty plan abstains",
      r3.get("status") == "abstain" and "empty plan" in r3.get("detail", ""),
      r3)
-r4 = ctl.handle("plan no_end_app renaming a to b\n  scaffold api from tpl_app")
+r4 = ctl.turn("plan no_end_app renaming a to b\n  scaffold api from tpl_app")
 gate("P15 plan without end abstains",
      r4.get("status") == "abstain" and "no 'end'" in r4.get("detail", ""),
      r4)
-r5 = ctl.handle("plan outer_app\n  scaffold api from tpl_app\n"
+r5 = ctl.turn("plan outer_app\n  scaffold api from tpl_app\n"
                 "  plan inner_app renaming a to b\n  generate x from y.py\nend")
 gate("P16 nested plan line refused as UNRESOLVED",
      r5.get("status") == "done"
@@ -169,17 +169,17 @@ gate("P16 nested plan line refused as UNRESOLVED",
      r5.get("steps"))
 big = "\n".join("  generate g%d from util_a.py renaming seed to s%d" % (i, i)
                 for i in range(26))
-r6 = ctl.handle("plan big_app\n%s\nend" % big)
+r6 = ctl.turn("plan big_app\n%s\nend" % big)
 gate("P17 26-line plan refuses the cap",
      r6.get("status") == "abstain" and "exceeds" in r6.get("detail", ""),
      r6.get("detail"))
-r7 = ctl.handle("PLAN up_app renaming USER to REVIEW and USERS to REVIEWS\n"
+r7 = ctl.turn("PLAN up_app renaming USER to REVIEW and USERS to REVIEWS\n"
                 "  SCAFFOLD api from tpl_app\nEND")
 gate("P18 case-insensitive plan/end",
      r7.get("status") == "done" and r7.get("name") == "up_app"
      and "api/routers/reviews.py" in (r7.get("files") or {}),
      str(r7)[:200])
-r8 = ctl.handle("plan my trip around Europe and tell me what you think")
+r8 = ctl.turn("plan my trip around Europe and tell me what you think")
 gate("P19 plain sentence not hijacked",
      (r8.get("tool") or "") != "plan", str(r8)[:150])
 
@@ -194,7 +194,7 @@ CHAIN = ("plan chain_demo renaming helper to assist\n"
          "  generate assist_source.py from util_a.py\n"
          "  assemble combined.py from util_b.py and assist_source.py\n"
          "end")
-rc = ctl.handle(CHAIN)
+rc = ctl.turn(CHAIN)
 fc = rc.get("files") or {}
 combined = fc.get("combined.py") or ""
 gate("CH1 two-step chain compiles fully",
@@ -211,12 +211,12 @@ gate("CH4 scratch store on disk",
      sc_dir and os.path.isfile(os.path.join(sc_dir, "assist_source.py")),
      sc_dir)
 gate("CH5 fit absent without issue lines", rc.get("fit") is None, str(rc.get("fit")))
-r9 = ctl.handle("generate zzz.py from assist_source.py")
+r9 = ctl.turn("generate zzz.py from assist_source.py")
 gate("CH6 injection is transient (archive untouched after the plan)",
      r9.get("status") == "abstain", str(r9)[:150])
 
 # ---------- fit: the issue text as verification evidence ----------
-rf = ctl.handle("plan fit_demo\n"
+rf = ctl.turn("plan fit_demo\n"
                 "  issue: rate-limit all endpoints to 10 requests per "
                 "minute per IP\n"
                 "  generate limiter.py from util_a.py\n"
@@ -231,7 +231,7 @@ gate("F2 missing concepts reported",
      str(fit.get("missing")))
 gate("F3 keywords not in steps/score",
      rf.get("score", {}).get("steps") == 1, str(rf.get("score")))
-rok = ctl.handle("plan fit_ok renaming helper to assist\n"
+rok = ctl.turn("plan fit_ok renaming helper to assist\n"
                  "  issue: use os and getpid with assist and seed\n"
                  "  generate helper2.py from util_a.py\n"
                  "end")

@@ -115,7 +115,7 @@ section("later.md", "Decisions")
 section("later.md", "Risks")
 gate("sections written after the first forget are in the store",
      len(documentary()) == 2, [h.get("title") for h in documentary()])
-asked = ctl.handle("forget my documents")
+asked = ctl.turn("forget my documents")
 gate("asking to forget is routed to the forget rather than abstained",
      asked.get("status") == "done" and asked.get("action") == "forget", asked)
 gate("the answer says how much memory went",
@@ -131,7 +131,7 @@ section("notes.md", "Hiring again")
 section("plan.md", "Timeline again")
 gate("two documents are held again", len(documentary()) == 3,
      [h.get("title") for h in documentary()])
-one = ctl.handle("forget notes.md")
+one = ctl.turn("forget notes.md")
 gate("naming a file forgets that file, not the archive",
      one.get("status") == "done" and one.get("document") == "notes.md", one)
 gate("only that file's sections leave memory",

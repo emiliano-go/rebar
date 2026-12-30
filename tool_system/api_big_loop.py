@@ -26,7 +26,7 @@ import loop_moves
 from loop_moves.base import Turn, status_of  # noqa: F401  (status_of: api_turn)
 
 _LOCKS: dict[str, threading.Lock] = {}
-_STAGED = ("handle", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
+_STAGED = ("handle", "turn", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
 NOT_SAVED = ("Nothing was saved: the records changed while I was working on this. "
              "Please ask again.")
 

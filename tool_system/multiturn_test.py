@@ -56,7 +56,7 @@ def chk(pid, name, cond, detail=""):
 
 
 def say(text, session=None):
-    return ctl.handle(text, session_id=session)
+    return ctl.turn(text, session_id=session)
 
 
 def records(tool):
@@ -191,7 +191,7 @@ sctl = tool_ctl.ToolCtl(data=sess_root)
 
 
 def ssay(text, session=None):
-    return sctl.handle(text, session_id=session)
+    return sctl.turn(text, session_id=session)
 
 
 def sitems():
@@ -229,8 +229,8 @@ chk("P22", "session B's write was still there for B",
 other = tool_ctl.ToolCtl(data=sess_root)
 ssay("add apples to my shopping list", "sC")
 ssay("remove apples", "sC")
-seen = other.handle("what am i about to change", session_id="sC")
-other.handle("confirm", session_id="sC")
+seen = other.turn("what am i about to change", session_id="sC")
+other.turn("confirm", session_id="sC")
 out = ssay("yes", "sC")
 chk("P23", "a consumed pending is never replayed from a stale mirror",
     seen.get("pending") == "shopping delete"
@@ -240,13 +240,13 @@ chk("P23", "a consumed pending is never replayed from a stale mirror",
 # pending is what the status card reports.
 status_root = os.path.join(ROOT, "status")
 sctl2 = tool_ctl.ToolCtl(data=status_root)
-sctl2.handle("add bread to my shopping list")
-sctl2.handle("remove bread")
-out = sctl2.handle("what am i about to change")
+sctl2.turn("add bread to my shopping list")
+sctl2.turn("remove bread")
+out = sctl2.turn("what am i about to change")
 chk("P24", "asking about the pending keeps it",
     out.get("pending") == "shopping delete" and sctl2.pending is not None,
     json.dumps(out.get("pending")))
-out = sctl2.handle("yes please")
+out = sctl2.turn("yes please")
 chk("P25", "a polite bare confirmation confirms",
     out.get("status") == "done"
     and "bread" not in [r.get("item") for r in sctl2._load("shopping")],
@@ -256,18 +256,18 @@ chk("P25", "a polite bare confirmation confirms",
 # request still passes its own confirm gate.
 pick_root = os.path.join(ROOT, "pick")
 pick = tool_ctl.ToolCtl(data=pick_root)
-pick.handle("schedule a meeting with Ana on Friday at 2pm")
-pick.handle("schedule a meeting with Bob on Friday at 3pm")
-out = pick.handle("remove the meeting")
+pick.turn("schedule a meeting with Ana on Friday at 2pm")
+pick.turn("schedule a meeting with Bob on Friday at 3pm")
+out = pick.turn("remove the meeting")
 chk("P26", "an ambiguous delete offers the candidates",
     out.get("reason") == "ambiguous"
     and len(out.get("candidates") or []) == 2, json.dumps(out)[:80])
-out = pick.handle("the second one")
+out = pick.turn("the second one")
 chk("P27", "the second one names the second candidate",
     out.get("status") == "pending_confirm"
     and (out.get("record") or {}).get("who") == "Bob",
     json.dumps(out.get("record") or {})[:60])
-pick.handle("confirm")
+pick.turn("confirm")
 left = [m.get("who") for m in pick._load("meetings")]
 chk("P28", "and only that one is removed",
     left == ["Ana"], str(left))
@@ -275,11 +275,11 @@ chk("P28", "and only that one is removed",
 # P29. a pending file written before sessions existed is still honoured.
 legacy_root = os.path.join(ROOT, "legacy")
 legacy = tool_ctl.ToolCtl(data=legacy_root)
-legacy.handle("add milk to my shopping list")
+legacy.turn("add milk to my shopping list")
 rec = legacy._load("shopping")[0]
 with open(os.path.join(legacy.data, "pending.json"), "w") as fh:
     json.dump({"action": "delete", "tool": "shopping", "record": rec}, fh)
-out = legacy.handle("confirm")
+out = legacy.turn("confirm")
 chk("P29", "an older single-pending file still confirms",
     out.get("status") == "done" and legacy._load("shopping") == [],
     str(out.get("status")))

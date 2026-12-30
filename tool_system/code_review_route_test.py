@@ -42,7 +42,7 @@ ctl = tool_ctl.ToolCtl(user="code-review-route", data=TMP_DATA)
 FILE = "/home/eclipse/Documents/bash-test/sample.py"
 routed = ctl.route("review %s" % FILE)
 gate("file review does not route to meetings", routed != "meetings", routed)
-res = ctl.handle("review %s" % FILE)
+res = ctl.turn("review %s" % FILE)
 gate("file review reaches the review tool", res.get("tool") == "review",
      "%s/%s" % (res.get("tool"), res.get("action")))
 

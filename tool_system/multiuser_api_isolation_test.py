@@ -380,16 +380,16 @@ def policy_gates():
     gate("G the policy travels as a description, not an object",
          isinstance(c._cfg.get("policy"), dict) and
          "rules" in c._cfg["policy"], c._cfg.get("policy"))
-    r = c.handle("Remember that my sister is Maria")
+    r = c.turn("Remember that my sister is Maria")
     gate("G a denied create is refused at the engine",
          r.get("status") == "abstain" and r.get("reason") == "access_denied",
          r.get("reason"))
     gate("G nothing was written", c._load("facts") == [], c._load("facts"))
-    r = c.handle("what is my sister")
+    r = c.turn("what is my sister")
     gate("G the allowed query is not denied by policy",
          r.get("reason") != "access_denied", r.get("reason"))
     b = tool_ctl.ToolCtl(user="bob", data=root, policy=pol)
-    r = b.handle("Remember that my sister is Elena")
+    r = b.turn("Remember that my sister is Elena")
     gate("G another user under the same policy is denied too",
          r.get("reason") == "access_denied", r.get("reason"))
     gate("G bob's workspace stays empty", b._load("facts") == [])

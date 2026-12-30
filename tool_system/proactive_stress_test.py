@@ -89,7 +89,7 @@ watch = pa.save_task(ctl, {
     "trigger": {"type": "record", "tool": "shopping"},
     "recipe": {"kind": "brief"}})
 pa.tick(ctl, now=NOW)                       # baseline the event trigger
-ctl.handle("add milk to my shopping list")
+ctl.turn("add milk to my shopping list")
 _orig_recipe = pa._run_task_recipe
 
 

@@ -204,13 +204,13 @@ class Case:
                               "detail": str(detail)[:600]})
 
     # -- driving ---------------------------------------------------------
-    def handle(self, user, text, files=None):
+    def turn(self, user, text, files=None):
         self.step += 1
         try:
             if files:
-                r = self.worlds[user].handle(text, files=files)
+                r = self.worlds[user].turn(text, files=files)
             else:
-                r = self.worlds[user].handle(text)
+                r = self.worlds[user].turn(text)
             if os.environ.get("CHAOS_TRACE"):
                 slim = {k: r.get(k) for k in ("tool", "reason", "note",
                                              "record", "changes")
@@ -338,7 +338,7 @@ class Case:
                    if not str(k).startswith("_")}
         if rng.random() < 0.5:
             word = rng.choice(CONFIRM)
-            r2 = self.handle(user, word)
+            r2 = self.turn(user, word)
             if not self.check_status(r2, "confirm"):
                 return
             st = r2.get("status")
@@ -413,7 +413,7 @@ class Case:
                 self.fail("confirm_unexpected", st)
         else:
             word = rng.choice(DECLINE)
-            r2 = self.handle(user, word)
+            r2 = self.turn(user, word)
             if not self.check_status(r2, "decline"):
                 return
             if r2.get("status") != "declined":
@@ -475,7 +475,7 @@ def case_records(c, rng):
     for _ in range(rng.randint(2, 4)):
         before = c.state("alice")
         v = values_for(rng, tool)
-        r = c.handle("alice", CREATE[tool](v))
+        r = c.turn("alice", CREATE[tool](v))
         c.check_create("alice", tool, r, before)
         if r and r.get("status") == "pending_confirm":
             c.resolve_gate("alice", r, before, rng, tool)
@@ -484,12 +484,12 @@ def case_records(c, rng):
         kind = rng.choices(["query", "create", "edit", "delete", "dup"],
                            [5, 3, 2, 2, 1])[0]
         if kind == "query":
-            r = c.handle("alice", QUERY_ALL[tool])
+            r = c.turn("alice", QUERY_ALL[tool])
             c.check_query("alice", tool, r)
         elif kind == "create":
             before = c.state("alice")
             v = values_for(rng, tool)
-            r = c.handle("alice", CREATE[tool](v))
+            r = c.turn("alice", CREATE[tool](v))
             c.check_create("alice", tool, r, before)
             if r and r.get("status") == "pending_confirm":
                 c.resolve_gate("alice", r, before, rng, tool)
@@ -498,7 +498,7 @@ def case_records(c, rng):
             if recs:
                 name = recs[0].get("item") or recs[0].get("title")
                 before = c.state("alice")
-                r = c.handle("alice", "add another %s" % name)
+                r = c.turn("alice", "add another %s" % name)
                 if r and r.get("status") == "pending_confirm":
                     c.resolve_gate("alice", r, before, rng, tool)
         elif kind in ("edit", "delete"):
@@ -509,18 +509,18 @@ def case_records(c, rng):
             name = rec.get("item") or rec.get("title") or rec.get("who") or ""
             before = c.state("alice")
             if kind == "delete":
-                r = c.handle("alice", DELETE(tool, name))
+                r = c.turn("alice", DELETE(tool, name))
             else:
                 v = values_for(rng, tool)
-                r = c.handle("alice", EDIT[tool](name, v)) if tool in EDIT \
-                    else c.handle("alice", "change the %s %s to %s"
+                r = c.turn("alice", EDIT[tool](name, v)) if tool in EDIT \
+                    else c.turn("alice", "change the %s %s to %s"
                                   % (name, tool, v["date2"]))
             if r and r.get("status") == "pending_confirm":
                 c.resolve_gate("alice", r, before, rng, tool)
             elif r and r.get("status") == "done":
                 pass
         c.check_store("alice", tool)
-    r = c.handle("alice", QUERY_ALL[tool])
+    r = c.turn("alice", QUERY_ALL[tool])
     c.check_query("alice", tool, r)
 
 
@@ -529,7 +529,7 @@ def case_multiuser(c, rng):
     for u in users:
         tool = rng.choice(sorted(CREATE))
         before = c.state(u)
-        r = c.handle(u, CREATE[tool](values_for(rng, tool)))
+        r = c.turn(u, CREATE[tool](values_for(rng, tool)))
         c.check_create(u, tool, r, before)
     for _ in range(rng.randint(6, 12)):
         u = rng.choice(users)
@@ -539,19 +539,19 @@ def case_multiuser(c, rng):
         kind = rng.choice(["create", "query", "pending", "delete"])
         if kind == "create":
             before = c.state(u)
-            r = c.handle(u, CREATE[tool](values_for(rng, tool)))
+            r = c.turn(u, CREATE[tool](values_for(rng, tool)))
             c.check_create(u, tool, r, before)
         elif kind == "query":
-            c.check_query(u, tool, c.handle(u, QUERY_ALL[tool]))
+            c.check_query(u, tool, c.turn(u, QUERY_ALL[tool]))
         elif kind == "pending":
             # a pending write belongs to the session that made it
             recs = c.load(u, "facts")
             if recs:
                 before = c.state(u)
-                r = c.handle(u, "edit my %s to %s"
+                r = c.turn(u, "edit my %s to %s"
                              % (recs[0].get("title"), rng.choice(FACT_VALUES)))
                 if r and r.get("status") == "pending_confirm":
-                    r2 = c.handle(other, rng.choice(CONFIRM))
+                    r2 = c.turn(other, rng.choice(CONFIRM))
                     if r2 and r2.get("status") == "done":
                         c.fail("cross_user_confirm", "%s confirmed %s's gate"
                                % (other, u))
@@ -563,7 +563,7 @@ def case_multiuser(c, rng):
             if recs:
                 name = recs[0].get("item") or recs[0].get("title") or ""
                 before = c.state(u)
-                r = c.handle(u, "delete the %s %s" % (name, tool.rstrip("s")))
+                r = c.turn(u, "delete the %s %s" % (name, tool.rstrip("s")))
                 if r and r.get("status") == "pending_confirm":
                     c.resolve_gate(u, r, before, rng, tool)
         c.check_same(other, before_other, "cross_user_leak")
@@ -573,7 +573,7 @@ def case_restart(c, rng):
     tool = rng.choice(sorted(CREATE))
     for _ in range(rng.randint(2, 3)):
         before = c.state("alice")
-        r = c.handle("alice", CREATE[tool](values_for(rng, tool)))
+        r = c.turn("alice", CREATE[tool](values_for(rng, tool)))
         c.check_create("alice", tool, r, before)
         if r and r.get("status") == "pending_confirm":
             c.resolve_gate("alice", r, before, rng, tool)
@@ -588,11 +588,11 @@ def case_restart(c, rng):
         rec = rng.choice(recs)
         name = rec.get("item") or rec.get("title") or rec.get("who") or ""
         before = c.state("alice")
-        r = c.handle("alice", DELETE(tool, name))
+        r = c.turn("alice", DELETE(tool, name))
         if r and r.get("status") == "pending_confirm":
             pending_id = (r.get("record") or {}).get("id")
             c.restart("alice")
-            r2 = c.handle("alice", rng.choice(CONFIRM))
+            r2 = c.turn("alice", rng.choice(CONFIRM))
             if r2 and r2.get("status") == "done":
                 after = c.load("alice", tool)
                 ids = {x.get("id") for x in after}
@@ -603,7 +603,7 @@ def case_restart(c, rng):
                           "pending %r removed %r" % (pending_id, gone))
             elif r2 and r2.get("status") == "abstain":
                 c.check_same("alice", before, "restart_pending_abstain")
-    c.check_query("alice", tool, c.handle("alice", QUERY_ALL[tool]))
+    c.check_query("alice", tool, c.turn("alice", QUERY_ALL[tool]))
 
 
 def case_export(c, rng):
@@ -611,15 +611,15 @@ def case_export(c, rng):
                        "meetings"])
     for _ in range(rng.randint(2, 4)):
         before = c.state("alice")
-        r = c.handle("alice", CREATE[tool](values_for(rng, tool)))
+        r = c.turn("alice", CREATE[tool](values_for(rng, tool)))
         c.check_create("alice", tool, r, before)
         if r and r.get("status") == "pending_confirm":
             c.resolve_gate("alice", r, before, rng, tool)
-    c.handle("alice", QUERY_ALL[tool])
+    c.turn("alice", QUERY_ALL[tool])
     if not c.load("alice", tool):
         return
     fmt = rng.choice(["csv", "json", "md", "xlsx"])
-    r = c.handle("alice", "export all as %s" % fmt)
+    r = c.turn("alice", "export all as %s" % fmt)
     if not c.check_status(r, "export"):
         return
     if r.get("status") != "done":
@@ -767,7 +767,7 @@ def case_files(c, rng):
     path = os.path.join(stage, name)
     with open(path, "wb") as fh:
         fh.write(body.encode("utf-8"))
-    r = c.handle("alice", "Read that", files=[(name, path)])
+    r = c.turn("alice", "Read that", files=[(name, path)])
     if r is None:
         return
     c.check_status(r, "upload")
@@ -779,7 +779,7 @@ def case_files(c, rng):
         if "holds" not in text:
             c.fail("upload_doc_summary", "%s: %r" % (fmt, text[:160]))
         return
-    r = c.handle("alice", "Total sales?")
+    r = c.turn("alice", "Total sales?")
     c.check_status(r, "total")
     if r is None:
         return
@@ -817,7 +817,7 @@ def case_regressions(c, rng):
     """Fixed gates for bugs the fuzzer found: each was seen live, not invented."""
     # 1. a decimal amount after the word "amount" kept only its fraction:
     #    RE_NUM is \\b(\\d+)\\b, so "2.5" was two hits and the last one won.
-    r = c.handle("alice",
+    r = c.turn("alice",
                  "create an invoice for Acme amount 2.5 due 07/07/2027")
     rec = (r or {}).get("record") or {}
     if rec.get("amount") != 2.5:
@@ -827,25 +827,25 @@ def case_regressions(c, rng):
     #    armed a delete gate for the record the question was about. The two
     #    invoices are titled by the generic tool noun, so the question
     #    "what invoices do i have" contains the candidate word.
-    c.handle("alice", "create an invoice for Rent amount 10 due 01/01/2027")
-    r = c.handle("alice", "delete the invoice invoice")
+    c.turn("alice", "create an invoice for Rent amount 10 due 01/01/2027")
+    r = c.turn("alice", "delete the invoice invoice")
     if (r or {}).get("status") != "abstain":
         c.fail("ambiguous_delete", (r or {}).get("status"))
     before = c.state("alice")
-    r = c.handle("alice", "what invoices do i have")
+    r = c.turn("alice", "what invoices do i have")
     if (r or {}).get("status") != "done" or (r or {}).get("records") is None:
         c.fail("query_hijacked_by_pick", (r or {}).get("status"))
-    r = c.handle("alice", "yes")
+    r = c.turn("alice", "yes")
     if (r or {}).get("status") == "done":
         c.fail("pick_confirmed_by_accident", (r or {}).get("record"))
     c.check_same("alice", before, "after_accidental_confirm")
     # 3. a real choice still picks
-    r = c.handle("alice", "delete the invoice invoice")
+    r = c.turn("alice", "delete the invoice invoice")
     if (r or {}).get("status") == "abstain":
-        r = c.handle("alice", "the second one")
+        r = c.turn("alice", "the second one")
         if (r or {}).get("status") != "pending_confirm":
             c.fail("pick_stopped_working", (r or {}).get("status"))
-        c.handle("alice", "no")
+        c.turn("alice", "no")
 
 
 FAMILIES = {

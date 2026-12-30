@@ -327,11 +327,11 @@ def run_one(arm, args):
 
     def drain(r):
         if (r or {}).get("status") == "pending_confirm":
-            r = ctl.handle("confirm")
+            r = ctl.turn("confirm")
         return r
 
     for text in SEEDS:
-        r = drain(ctl.handle(text))
+        r = drain(ctl.turn(text))
         if (r or {}).get("status") != "done":
             raise SystemExit("seed failed: %r -> %r" % (text, r))
 
@@ -353,7 +353,7 @@ def run_one(arm, args):
             results = None
             for _ in range(runs):
                 started = time.perf_counter()
-                got = [ctl.handle(q) for q in case["asks"]]
+                got = [ctl.turn(q) for q in case["asks"]]
                 latencies.append((time.perf_counter() - started) * 1000.0)
                 if results is None:
                     results = got
@@ -375,7 +375,7 @@ def run_one(arm, args):
     run_cases(CASES)
     if organ:
         repo = _write_repo(root)
-        r = drain(ctl.handle("read the whole repo at %s" % repo))
+        r = drain(ctl.turn("read the whole repo at %s" % repo))
         organ = (r or {}).get("status") == "done"
     run_cases(ORGAN_CASES)
 

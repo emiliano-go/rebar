@@ -132,7 +132,7 @@ def session():
 
 
 def ask(ctl, text):
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     return r, rebar_api.render(r)
 
 

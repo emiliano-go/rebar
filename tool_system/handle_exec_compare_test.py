@@ -38,10 +38,10 @@ ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
 for line in ("i spent 25 dollars on lunch on monday",
              "i spent 12 dollars on lunch on friday",
              "i spent 30 dollars on taxi on tuesday"):
-    r = ctl.handle(line)
+    r = ctl.turn(line)
     gate("row stored: %s" % line, r.get("status") == "done", json.dumps(r)[:120])
 
-r = ctl.handle("how much did i spend on lunch versus taxi")
+r = ctl.turn("how much did i spend on lunch versus taxi")
 cmp = r.get("compare") or {}
 gate("a versus question answers a comparison",
      r.get("status") == "done" and r.get("aggregate") == "compare",
@@ -62,7 +62,7 @@ gate("the renderer prints both sides and the gap",
 gate("the combined total is not printed as the answer", "67" not in txt, txt)
 
 # one noun with no rows of its own: still name it, and keep the real side
-r2 = ctl.handle("how much did i spend on lunch versus parking")
+r2 = ctl.turn("how much did i spend on lunch versus parking")
 cmp2 = r2.get("compare") or {}
 gate("a side with no rows is named, not dropped",
      r2.get("status") == "done" and r2.get("aggregate") == "compare"

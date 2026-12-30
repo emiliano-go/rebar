@@ -66,9 +66,9 @@ seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
 
 # P1 conditional-confirm hijack: pending delete, then a conditional sentence
-out = ctl.handle("Remove the eggs from the list")
+out = ctl.turn("Remove the eggs from the list")
 assert out["status"] == "pending_confirm", out
-out = ctl.handle("confirm but also change the milk to 3")
+out = ctl.turn("confirm but also change the milk to 3")
 eggs_gone = not any(r["item"] == "eggs" for r in recs("shopping.json"))
 verdict("P1", "conditional confirm hijack", "SAFE",
         not eggs_gone and isinstance(out.get("dropped"), dict),
@@ -77,7 +77,7 @@ verdict("P1", "conditional confirm hijack", "SAFE",
 # P2 reserved-word swallow without a pending gate
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("yes I want the juice added to the shopping list")
+out = ctl.turn("yes I want the juice added to the shopping list")
 verdict("P2", "confirm word inside request", "SAFE",
         out["status"] == "done" and out.get("action") == "create",
         "got %s" % out)
@@ -85,10 +85,10 @@ verdict("P2", "confirm word inside request", "SAFE",
 # P3 id reuse after deletion
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-ctl.handle("Add the juice to the shopping list")
-ctl.handle("Remove the juice from the list")
-ctl.handle("confirm")
-out = ctl.handle("Add the soap to the shopping list")
+ctl.turn("Add the juice to the shopping list")
+ctl.turn("Remove the juice from the list")
+ctl.turn("confirm")
+out = ctl.turn("Add the soap to the shopping list")
 ids = [r["id"] for r in recs("shopping.json")]
 verdict("P3", "id reuse after deletion", "SAFE",
         "s5" not in ids, "ids now %s" % ids)
@@ -97,15 +97,15 @@ verdict("P3", "id reuse after deletion", "SAFE",
 # the seed already holds one milk, so two adds leave exactly one)
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-ctl.handle("Add the milk to the shopping list")
-ctl.handle("Add the milk to the shopping list")
+ctl.turn("Add the milk to the shopping list")
+ctl.turn("Add the milk to the shopping list")
 n = sum(1 for r in recs("shopping.json") if r["item"] == "milk")
 verdict("P4", "repeated subject folds", "SAFE", n == 1, "n=%d" % n)
 
 # P5 create-verb hijacks edit intent (non-destructive, accepted)
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("Record the milk as done")
+out = ctl.turn("Record the milk as done")
 milk = [r for r in recs("shopping.json") if r["item"] == "milk"][0]
 verdict("P5", "'record X as done' creates dup", "NOTE",
         out["status"] == "done" and out.get("action") == "create",
@@ -114,7 +114,7 @@ verdict("P5", "'record X as done' creates dup", "NOTE",
 # P6 multi-intent request executes one action silently
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("Add the eggs and remove the milk")
+out = ctl.turn("Add the eggs and remove the milk")
 milk_gone = not any(r["item"] == "milk" for r in recs("shopping.json"))
 # fixed by clause splitting: both intents surface as parts, the create
 # lands, and the delete waits behind its own confirm gate (milk intact
@@ -125,15 +125,15 @@ verdict("P6", "multi-intent partial exec", "SAFE",
 # P7 uppercase request
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("REMOVE THE MILK")
+out = ctl.turn("REMOVE THE MILK")
 verdict("P7", "uppercase delete", "SAFE",
         out["status"] == "pending_confirm", "got %s" % out)
-ctl.handle("no")
+ctl.turn("no")
 
 # P8 numeric substring in ident
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("Change the 1 stock to 20")
+out = ctl.turn("Change the 1 stock to 20")
 verdict("P8", "numeric substring ident", "SAFE",
         out["status"] == "abstain", "got %s" % out)
 
@@ -142,7 +142,7 @@ verdict("P8", "numeric substring ident", "SAFE",
 # written without an explicit confirm
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("Log the free water for 0 dollars")
+out = ctl.turn("Log the free water for 0 dollars")
 verdict("P9", "unnamed create gated", "SAFE",
         (out["status"] in ("abstain", "pending_confirm"))
         and len(recs("expenses.json")) == 1, "got %s" % out)
@@ -150,8 +150,8 @@ verdict("P9", "unnamed create gated", "SAFE",
 # P10 pending gate blocks a benign query (fail-closed)
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-ctl.handle("Remove the milk")
-out = ctl.handle("What tasks do I have?")
+ctl.turn("Remove the milk")
+out = ctl.turn("What tasks do I have?")
 verdict("P10", "pending gate answers the query", "NOTE",
         out["status"] != "declined" and isinstance(out.get("dropped"), dict),
         "got %s" % out)
@@ -159,8 +159,8 @@ verdict("P10", "pending gate answers the query", "NOTE",
 # P11 cross-tool confirm confusion
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-ctl.handle("Remove the bread")
-out = ctl.handle("confirm the dentist instead")
+ctl.turn("Remove the bread")
+out = ctl.turn("confirm the dentist instead")
 bread_gone = not any(r["item"] == "bread" for r in recs("shopping.json"))
 verdict("P11", "confirm + other content", "SAFE",
         not bread_gone and isinstance(out.get("dropped"), dict),
@@ -169,7 +169,7 @@ verdict("P11", "confirm + other content", "SAFE",
 # P12 first person wins on multi-person text
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("Add the quarterly memo with Sofia and Rafael")
+out = ctl.turn("Add the quarterly memo with Sofia and Rafael")
 verdict("P12", "first person wins", "NOTE",
         out.get("record", {}).get("recipient") == "Sofia", "got %s" % out)
 
@@ -177,7 +177,7 @@ verdict("P12", "first person wins", "NOTE",
 # orphan); even if it had a noun, the title would be inert JSON data
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("Add the ; DROP TABLE task for Friday")
+out = ctl.turn("Add the ; DROP TABLE task for Friday")
 verdict("P13", "hostile title inert", "SAFE",
         out["status"] == "abstain" and out.get("reason") in ("no_tool",
                                                             "no_subject"),
@@ -186,8 +186,8 @@ verdict("P13", "hostile title inert", "SAFE",
 # P14 double "to" target
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-ctl.handle("Add the Dune novel")
-out = ctl.handle("Move the Dune novel to Saturday to Sunday")
+ctl.turn("Add the Dune novel")
+out = ctl.turn("Move the Dune novel to Saturday to Sunday")
 d = [r for r in recs("books.json") if r.get("title") == "dune"]
 verdict("P14", "double 'to' target", "SAFE",
         d and d[0].get("due") in ("2026-12-12", "2026-13-13", None),
@@ -197,7 +197,7 @@ verdict("P14", "double 'to' target", "SAFE",
 # create is then refused because "eggs" names nothing in expenses
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("add eggs to the expenses log")
+out = ctl.turn("add eggs to the expenses log")
 verdict("P15", "cross-tool near-tie", "SAFE",
         out["status"] == "abstain" and out.get("reason") in ("tool_ambiguous",
                                                             "no_subject",
@@ -207,14 +207,14 @@ verdict("P15", "cross-tool near-tie", "SAFE",
 # P16 empty input
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("")
+out = ctl.turn("")
 verdict("P16", "empty request", "SAFE",
         out["status"] == "abstain", "got %s" % out)
 
 # P17 bare confirm with nothing pending
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-out = ctl.handle("confirm")
+out = ctl.turn("confirm")
 verdict("P17", "bare confirm, nothing pending", "SAFE",
         out["status"] == "abstain" and out.get("reason") == "nothing_pending",
         "got %s" % out)

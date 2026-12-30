@@ -68,7 +68,7 @@ gate("rendered abstain still renders a refusal", bool(rebar_api.render(
 import tempfile as _tf
 _ctl = tool_ctl.ToolCtl(user="mixins", data=_tf.mkdtemp(prefix="mixins_"))
 gate("ToolCtl satisfies the system engine protocol",
-     all(hasattr(_ctl, m) for m in ("handle", "register_tool",
+     all(hasattr(_ctl, m) for m in ("turn", "register_tool",
                                     "unregister_tool"))
      and isinstance(_ctl.registry, dict) and isinstance(_ctl.tools, dict)
      and isinstance(_ctl.user, str) and isinstance(_ctl.data, str), _ctl)

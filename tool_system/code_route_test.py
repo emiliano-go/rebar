@@ -33,7 +33,7 @@ def gate(name, cond, note=""):
 
 
 def rendered(ctl, text):
-    r = ctl.handle(text)
+    r = ctl.turn(text)
     return r, rebar_api.render(r)
 
 

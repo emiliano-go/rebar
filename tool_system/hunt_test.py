@@ -92,12 +92,12 @@ for i in range(500):
 
 DATA = tempfile.mkdtemp(prefix="rebarhunt_")
 ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
-r = ctl.handle("read the whole repo at %s/repo" % ROOT)
+r = ctl.turn("read the whole repo at %s/repo" % ROOT)
 gate("H0 archive loaded", r.get("status") == "done"
      and r.get("files", 0) >= 20, r)
 
 # ---- guard + pair flags on the planted target (archive corpus default)
-r1 = ctl.handle("hunt bugs in target_bugs.py")
+r1 = ctl.turn("hunt bugs in target_bugs.py")
 gate("H1 done", r1.get("status") == "done"
      and r1.get("tool") == "hunt", r1)
 fl = r1.get("flags") or []
@@ -122,13 +122,13 @@ gate("H7 confirmed patterns listed",
      (r1.get("confirmed") or {}).get("open", 0) >= 1, r1.get("confirmed"))
 
 # ---- against-corpus + phrase variants
-r2 = ctl.handle("find anti-patterns in target_bugs.py against %s/corp2"
+r2 = ctl.turn("find anti-patterns in target_bugs.py against %s/corp2"
                 % ROOT)
 gate("H8 'find anti-patterns ... against' works",
      r2.get("status") == "done" and any(
          f.get("kind") == "guard" and f.get("ident") == "open"
          for f in (r2.get("flags") or [])), r2)
-r2b = ctl.handle("HUNT BUGS IN target_bugs.py AGAINST %s/corp2" % ROOT)
+r2b = ctl.turn("HUNT BUGS IN target_bugs.py AGAINST %s/corp2" % ROOT)
 gate("H9 case-insensitive", r2b.get("status") == "done"
      and (r2b.get("flags") or []), r2b)
 
@@ -137,7 +137,7 @@ if not os.path.isdir("/tmp/flask"):
     gate("H10 mixed real corpus flags nothing but reports (SKIP: /tmp/flask absent)",
          True)
 else:
-    r3 = ctl.handle("hunt bugs in target_bugs.py against /tmp/flask")
+    r3 = ctl.turn("hunt bugs in target_bugs.py against /tmp/flask")
     gate("H10 mixed real corpus flags nothing but reports",
          r3.get("status") == "done" and not [f for f in (r3.get("flags") or [])
                                              if f.get("ident") == "open"]
@@ -146,27 +146,27 @@ else:
           "parsed": r3.get("parsed")})
 
 # ---- parse cap: 500-file corpus parses at most 400
-r4 = ctl.handle("hunt bugs in target_bugs.py against %s/big" % ROOT)
+r4 = ctl.turn("hunt bugs in target_bugs.py against %s/big" % ROOT)
 gate("H11 parse cap sampled honestly",
      r4.get("status") == "done" and r4.get("scanned", 0) >= 500
      and r4.get("parsed", 0) == 400,
      {"scanned": r4.get("scanned"), "parsed": r4.get("parsed")})
 
 # ---- edges and refusals
-r5 = ctl.handle("hunt bugs in unknown_target.py against %s/corp2" % ROOT)
+r5 = ctl.turn("hunt bugs in unknown_target.py against %s/corp2" % ROOT)
 gate("H12 no corpus evidence -> honest done + note",
      r5.get("status") == "done" and r5.get("flags") == []
      and (r5.get("evidence_idents") or []) == []
      and "no corpus evidence" in (r5.get("note") or ""), r5)
-r6 = ctl.handle("hunt bugs in bad_target.py")
+r6 = ctl.turn("hunt bugs in bad_target.py")
 gate("H13 non-parsing target refused", r6.get("status") == "abstain"
      and "does not parse" in str(r6.get("detail", "")), r6)
-r7 = ctl.handle("hunt bugs in nosuch_target_xyz.py")
+r7 = ctl.turn("hunt bugs in nosuch_target_xyz.py")
 gate("H14 missing target refused", r7.get("status") == "abstain", r7)
-r8 = ctl.handle("hunt bugs in target_bugs.py against /nope/xyz_dir")
+r8 = ctl.turn("hunt bugs in target_bugs.py against /nope/xyz_dir")
 gate("H15 missing corpus refused", r8.get("status") == "abstain"
      and "not a directory" in str(r8.get("detail", "")), r8)
-r9 = ctl.handle("hunt bugs in the garden")
+r9 = ctl.turn("hunt bugs in the garden")
 gate("H16 no hijack on garden phrase", r9.get("status") == "abstain"
      and "garden" in str(r9.get("detail", "")), r9)
 gate("H17 stopword idents not mined",

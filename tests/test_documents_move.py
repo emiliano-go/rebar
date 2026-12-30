@@ -16,7 +16,7 @@ class Ctl:
 
 def move(ctl, text):
     req = {"messages": [{"role": "user", "content": text}]}
-    moves = api_big_loop.moves(req, ctl, "u", None, engine=lambda m: {})
+    moves = api_big_loop.moves(req, ctl, "u", None)
     names = [m.name for m in moves]
     assert "engine" not in names
     return moves[names.index("documents")].run(text, None)

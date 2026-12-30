@@ -37,7 +37,7 @@ try:
     alice = tool_ctl.ToolCtl(user="alice", data=ROOT)
 
     # W1 teach -> local record + totem mirror
-    r = alice.handle("Remember that my sister is Maria")
+    r = alice.turn("Remember that my sister is Maria")
     rec = r.get("record", {})
     check("W1 teach done", r.get("status") == "done", r.get("status"))
     check("W1 totem_id on record", bool(rec.get("totem_id")), rec.get("totem_id"))
@@ -49,10 +49,10 @@ try:
           len(hits))
 
     # W3 supersede mirrors through the confirm gate
-    r = alice.handle("Remember that my sister is Ana")
+    r = alice.turn("Remember that my sister is Ana")
     check("W3 re-teach pending", r.get("status") == "pending_confirm",
           r.get("status"))
-    r = alice.handle("confirm")
+    r = alice.turn("confirm")
     check("W3 confirmed", r.get("status") == "done", r.get("status"))
     hits = tc.memory_search("sister", tags=["rebar", "fact", "user:alice"],
                             require_all_tags=True)
@@ -61,24 +61,24 @@ try:
           blob[:100])
 
     # W4 local query still works (deterministic path first)
-    r = alice.handle("What is my sister's name")
+    r = alice.turn("What is my sister's name")
     vals = [x.get("value") for x in r.get("records", [])]
     check("W4 local query Ana", "Ana" in vals, str(vals)[:80])
 
     # W5 forget mirrors the delete
-    r = alice.handle("Remove the fact about my sister")
+    r = alice.turn("Remove the fact about my sister")
     check("W5 remove pending", r.get("status") == "pending_confirm",
           r.get("status"))
-    r = alice.handle("confirm")
+    r = alice.turn("confirm")
     hits = tc.memory_search("sister", tags=["rebar", "fact", "user:alice"],
                             require_all_tags=True)
     check("W5 totem memory gone", not hits, len(hits))
 
     # W6 fallback: local record lost, totem remembers
-    alice.handle("Remember that my motto is carpe diem")
+    alice.turn("Remember that my motto is carpe diem")
     sqlite_store.save_records(alice.data, "facts", [])  # simulate local data loss
     alice2 = tool_ctl.ToolCtl(user="alice", data=ROOT)
-    r = alice2.handle("What is my motto")
+    r = alice2.turn("What is my motto")
     recs = r.get("records", [])
     check("W6 totem fallback returns carpe diem",
           r.get("source") == "totem" and
@@ -87,13 +87,13 @@ try:
 
     # W7 cross-user isolation on the fallback
     bob = tool_ctl.ToolCtl(user="bob", data=ROOT)
-    r = bob.handle("What is my motto")
+    r = bob.turn("What is my motto")
     check("W7 bob sees nothing", r.get("status") == "abstain", r.get("status"))
 
     # W8 wiring off: deterministic behavior unchanged, no totem_id
     del os.environ["REBAR_TOTEM"]
     carol = tool_ctl.ToolCtl(user="carol", data=ROOT)
-    r = carol.handle("Remember that my wifi is net5")
+    r = carol.turn("Remember that my wifi is net5")
     check("W8 off: teach still works", r.get("status") == "done",
           r.get("status"))
     check("W8 off: no totem_id",

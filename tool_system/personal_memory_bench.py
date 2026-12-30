@@ -46,12 +46,12 @@ FACTS = [("wifi", "net5"), ("locker code", "4417"), ("bike lock", "7712"),
 
 
 def teach(ctl, topic, value):
-    return ctl.handle("Remember that my %s is %s" % (topic, value))
+    return ctl.turn("Remember that my %s is %s" % (topic, value))
 
 
 def ask(ctl, q):
     """The value a person would read back, from the record the answer carries."""
-    r = ctl.handle(q)
+    r = ctl.turn(q)
     rows = r.get("records") or []
     return r, str((rows[0].get("value") if rows else "") or "")
 
@@ -89,8 +89,8 @@ def main():
           [(t, v or r.get("status")) for t, (r, v) in stranger])
 
     # --- 5. a correction replaces the value without losing the old one ----------
-    ctl.handle("change my wifi to net9")
-    ctl.handle("confirm")
+    ctl.turn("change my wifi to net9")
+    ctl.turn("confirm")
     r, now = ask(ctl, "What is my wifi?")
     check("a correction answers with the new value", now == "net9", now)
     check("a plain question is not read as a question about the past",
@@ -98,7 +98,7 @@ def main():
     # the store kept the replaced value all along; the question used to be
     # planned as an ordinary query, so it answered with today's value and the
     # history rode along as payload
-    hist = ctl.handle("what was my wifi before?")
+    hist = ctl.turn("what was my wifi before?")
     past = (hist.get("past") or [{}])[0]
     check("a past-tense question is answered with the earlier value",
           past.get("was") == "net5",
@@ -111,8 +111,8 @@ def main():
           str(hist.get("evidence"))[:60])
     # a topic that routes and was never corrected: the past tense is refused
     # with a reason a person can act on, rather than answered with today's value
-    ctl.handle("remember that my allergies is penicillin")
-    never = ctl.handle("what was my allergies before?")
+    ctl.turn("remember that my allergies is penicillin")
+    never = ctl.turn("what was my allergies before?")
     check("a value nobody replaced refuses the past tense",
           never.get("status") == "abstain" and never.get("reason") == "no_history",
           "%s %s" % (never.get("status"), never.get("reason")))
@@ -120,15 +120,15 @@ def main():
     # stops the same way in the present tense, so the limit is the router rather
     # than the past answer. It declines instead of inventing a history, which is
     # the property worth holding; the routing gap is measured and left visible
-    hard = ctl.handle("what was my locker code before?")
+    hard = ctl.turn("what was my locker code before?")
     check("an unroutable past question declines instead of inventing history",
           hard.get("status") == "abstain" and not hard.get("past"),
           "%s %s tool=%s" % (hard.get("status"), hard.get("reason"),
                              hard.get("tool")))
 
     # --- 6. forgetting stops the answer ----------------------------------------
-    ctl.handle("forget my bike lock")
-    ctl.handle("confirm")
+    ctl.turn("forget my bike lock")
+    ctl.turn("confirm")
     r, gone = ask(ctl, "What is my bike lock?")
     check("a forgotten fact stops answering", gone == "",
           "%s %s" % (r.get("status"), gone))
@@ -159,9 +159,9 @@ def main():
         mcp_client.client().close()
         mirror_data = tempfile.mkdtemp(prefix="rebar_bench_mdata_")
         m = tool_ctl.ToolCtl(user="bench", data=mirror_data)
-        m.handle("remember that my wifi is net7")
-        m.handle("change my wifi to net9")
-        m.handle("confirm")
+        m.turn("remember that my wifi is net7")
+        m.turn("change my wifi to net9")
+        m.turn("confirm")
         r, _ = ask(m, "What is my allergies?")
         check("a topic nobody taught is not answered with a neighbour's value",
               r.get("status") == "abstain" and not r.get("records"),

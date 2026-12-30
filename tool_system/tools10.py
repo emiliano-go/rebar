@@ -431,10 +431,10 @@ def _part3(S):
     S["total"] = 0
     for S["req"], S["gold"], S["follow"], S["fgold"], S["post"] in S["S"]:
         S["total"] += 1
-        S["out"] = S["ctl"].handle(S["req"])
+        S["out"] = S["ctl"].turn(S["req"])
         S["fails"] += check(S["req"], S["out"], S["gold"])
         if S["follow"]:
-            S["out2"] = S["ctl"].handle(S["follow"])
+            S["out2"] = S["ctl"].turn(S["follow"])
             if S["fgold"]:
                 S["fails"] += check("  -> %r" % S["follow"], S["out2"], S["fgold"])
         if S["post"]:

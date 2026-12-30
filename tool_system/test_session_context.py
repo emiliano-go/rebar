@@ -142,14 +142,14 @@ chk("C12 unknown session says empty", pairs == [], repr(pairs))
 # C13. "what did we just talk about" intent routes to the organ
 sc.record_turn("sess2", "add milk to the list", "added milk",
                user="default")
-r = ctl.handle("what did we just talk about")
+r = ctl.turn("what did we just talk about")
 out = r["reply"] if isinstance(r, dict) else str(r)
 chk("C13 session intent answers from store",
     "milk" in out.lower() and "recent turns" in out.lower(),
     out[:160].replace("\n", " "))
 
 # C14. ordinary question does NOT hit the session organ
-out = ctl.handle("what is the capital of France")
+out = ctl.turn("what is the capital of France")
 out = out if isinstance(out, str) else str(out.get("reply") or out)
 chk("C14 ordinary question not swallowed by organ",
     "context" not in out.lower() or "france" in out.lower(),

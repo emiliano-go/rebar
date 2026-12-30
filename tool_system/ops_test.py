@@ -387,14 +387,14 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 root = os.path.join(TMP, "engine")
 c = tool_ctl.ToolCtl(user="default", data=root)
-c.handle("spent 5 dollars on lunch")
+c.turn("spent 5 dollars on lunch")
 c.run_due_jobs()
 ok = len(c._load("expenses")) == 1
 gate("E1 a tick between turns leaves the archive untouched", ok)
 
 # an interrupted save must never leave a half-written archive: SQLite's
 # rollback journal is gone once the commit lands and both rows read back
-c.handle("spent 9 dollars on dinner")
+c.turn("spent 9 dollars on dinner")
 journal_leftovers = [f for f in os.listdir(root) if f.endswith("-journal")]
 two = [r for r in c._load("expenses")]
 gate("E2 no rollback journal outlives a committed save and both rows read",
@@ -556,7 +556,7 @@ import pipeline as _pl  # noqa: E402
 import run_ledger as _rl  # noqa: E402
 
 probe = tool_ctl.ToolCtl(user="default", data=os.path.join(TMP, "ledger_probe"))
-probe.handle("add milk to my shopping list")
+probe.turn("add milk to my shopping list")
 probe_pipe = {"name": "probe", "version": 1, "steps": [
     {"id": "a", "tool": "shopping", "action": "create",
      "args": {"item": "eggs"}, "depends_on": []},

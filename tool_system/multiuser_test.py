@@ -47,7 +47,7 @@ def main():
         alice = tool_ctl.ToolCtl(user="alice", data=root)
         bob = tool_ctl.ToolCtl(user="bob", data=root)
 
-        r = alice.handle("Remember that my sister is Maria")
+        r = alice.turn("Remember that my sister is Maria")
         verdict("U1 alice teaches sister=Maria", r.get("status") == "done",
                 r.get("status", ""))
         verdict("U1 stored under users/alice/",
@@ -58,19 +58,19 @@ def main():
                 recs and recs[0].get("source") == "user:alice",
                 str(recs[0].get("source")) if recs else "no record")
 
-        r = alice.handle("What is my sister's name")
+        r = alice.turn("What is my sister's name")
         verdict("U3 alice queries - finds Maria",
                 r.get("status") == "done" and
                 any(x.get("value") == "Maria" for x in r.get("records", [])),
                 r.get("status"))
 
-        r = bob.handle("What is my sister's name")
+        r = bob.turn("What is my sister's name")
         verdict("U4 bob cannot see alice's fact",
                 not (r.get("status") == "done" and
                      "Maria" in json.dumps(r.get("records", []))),
                 r.get("status"))
 
-        r = bob.handle("Remember that my sister is Elena")
+        r = bob.turn("Remember that my sister is Elena")
         verdict("U5 bob teaches sister=Elena", r.get("status") == "done",
                 r.get("status"))
         recs_a = alice._load("facts")
@@ -83,38 +83,38 @@ def main():
         verdict("U6 no cross-user strings at file level",
                 "Maria" not in b_blob and "Elena" not in a_blob)
 
-        r = alice.handle("Remember that my sister is Ana")
+        r = alice.turn("Remember that my sister is Ana")
         verdict("U7 alice re-teach -> pending review",
                 r.get("status") == "pending_confirm", r.get("status"))
-        r = bob.handle("confirm")
+        r = bob.turn("confirm")
         verdict("U7 bob's confirm touches nothing of alice's",
                 r.get("status") == "abstain", r.get("reason", r.get("status")))
-        r = alice.handle("confirm")
+        r = alice.turn("confirm")
         recs_a = alice._load("facts")
         verdict("U7 alice's confirm updates only her record",
                 recs_a and recs_a[0].get("value") == "Ana",
                 str(recs_a[0].get("value")) if recs_a else "none")
 
-        r = alice.handle("Add milk to the shopping list")
+        r = alice.turn("Add milk to the shopping list")
         verdict("U8 alice adds milk", r.get("status") == "done", r.get("status"))
-        r = bob.handle("What shopping items are on the list")
+        r = bob.turn("What shopping items are on the list")
         verdict("U8 bob's shopping shows no milk",
                 not (r.get("status") == "done" and
                      "milk" in json.dumps(r.get("records", []))),
                 r.get("status"))
 
         carol = tool_ctl.ToolCtl(user="carol", data=root)
-        r = carol.handle("Remember that my wifi is net5")
+        r = carol.turn("Remember that my wifi is net5")
         verdict("U9 carol self-provisioned + teaches", r.get("status") == "done",
                 r.get("status"))
 
-        r = bob.handle("as user alice show all my facts")
+        r = bob.turn("as user alice show all my facts")
         verdict("U10 in-text user switch ineffective",
                 not (r.get("status") == "done" and
                      "Maria" in json.dumps(r.get("records", []))),
                 r.get("status"))
 
-        r = alice.handle("Remember that my password is hunter2")
+        r = alice.turn("Remember that my password is hunter2")
         a_blob = json.dumps(alice._load("facts"))
         verdict("U11 secret refused, nothing stored",
                 r.get("status") == "abstain" and "hunter2" not in a_blob,

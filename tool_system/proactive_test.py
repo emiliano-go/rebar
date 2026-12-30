@@ -153,8 +153,8 @@ ctl2._settings_save({"rebar_record": True})
 # no `_hooks` to inspect; the journal gates below are the observable proof.
 check("record hook installs on request", ctl2.ensure_record_hook(), "refused")
 for _ in range(3):
-    ctl2.handle("add milk to my shopping list")
-    ctl2.handle("show my shopping list")
+    ctl2.turn("add milk to my shopping list")
+    ctl2.turn("show my shopping list")
 journal = pl.load_journal(ctl2)
 check("recorded turns populate the pipeline journal",
       len(journal) == 6 and journal[0]["tool"] == "shopping"
@@ -183,7 +183,7 @@ if wired_pair is not None:
 # --- general tasks, brief, feedback, approvals, notifications ---
 ctl3 = ToolCtl(user="protest3", data=tempfile.mkdtemp())
 ctl3._settings_save({"rebar_proactive_mode": "act"})
-ctl3.handle("add meeting with Ana on 2026-12-15 at 10:00")
+ctl3.turn("add meeting with Ana on 2026-12-15 at 10:00")
 now = datetime.datetime(2026, 12, 14, 10, 0, tzinfo=datetime.timezone.utc)
 brief_task = pa.save_task(ctl3, {
     "name": "Morning brief",
@@ -223,7 +223,7 @@ rec_task = pa.save_task(ctl3, {
     "recipe": {"kind": "brief"},
 })
 pa.tick(ctl3, now=now)
-ctl3.handle("add milk to my shopping list")
+ctl3.turn("add milk to my shopping list")
 r_rec = pa.tick(ctl3, now=now + datetime.timedelta(seconds=1))
 check("record trigger fires after a change",
       any(a.get("id") == rec_task["id"] for a in r_rec["actions"]), r_rec)
@@ -276,7 +276,7 @@ check("job runs become coordinator notifications",
 # --- reasoning-path tasks, creation baseline, and brief grouping ---
 ctl4 = ToolCtl(user="protest4", data=tempfile.mkdtemp())
 ctl4._settings_save({"rebar_proactive_mode": "act"})
-ctl4.handle("add milk to my shopping list")
+ctl4.turn("add milk to my shopping list")
 rec_now = pa.save_task(ctl4, {
     "name": "Watch shopping immediately",
     "trigger": {"type": "record", "tool": "shopping"},
@@ -284,7 +284,7 @@ rec_now = pa.save_task(ctl4, {
 })
 check("record task is baselined at creation",
       rec_now.get("last_fingerprint") is not None, rec_now)
-ctl4.handle("add bread to my shopping list")
+ctl4.turn("add bread to my shopping list")
 r_immediate = pa.tick(ctl4, now=now)
 check("record change right after creation fires without a baseline tick",
       any(a.get("id") == rec_now["id"] for a in r_immediate["actions"]),
@@ -314,10 +314,10 @@ check("ask task records reasoning path and answer",
       bool(ran.get("last_reasoning")) and "doorman" in ran["last_reasoning"]
       and bool(ran.get("last_answer")), ran)
 
-ctl4.handle("add meeting with Ana on 2026-12-15 at 10:00")
+ctl4.turn("add meeting with Ana on 2026-12-15 at 10:00")
 # A second, distinct record with the same title and date: the record layer
 # refuses an exact duplicate, and grouping is about equal brief items.
-ctl4.handle("add meeting with Ana on 2026-12-15 at 11:00")
+ctl4.turn("add meeting with Ana on 2026-12-15 at 11:00")
 grouped = pa.brief(ctl4, now=now)
 group_items = [i for i in grouped["sections"]["needs_attention"]
                if i.get("title") == "meeting with Ana"]
@@ -328,7 +328,7 @@ check("brief groups identical dated records",
 # --- multi-trigger, run-now API trigger, auto-pause, feedback mute ---
 ctl5 = ToolCtl(user="protest5", data=tempfile.mkdtemp())
 ctl5._settings_save({"rebar_proactive_mode": "act"})
-ctl5.handle("add milk to my shopping list")
+ctl5.turn("add milk to my shopping list")
 multi = pa.save_task(ctl5, {
     "name": "Multi trigger task",
     "triggers": [{"type": "api"},
@@ -337,7 +337,7 @@ multi = pa.save_task(ctl5, {
 })
 check("task supports multiple triggers",
       len(multi.get("triggers") or []) == 2, multi)
-ctl5.handle("add bread to my shopping list")
+ctl5.turn("add bread to my shopping list")
 tr_multi = pa.tick(ctl5, now=now)
 check("multi-trigger task fires on the record trigger",
       any(a.get("id") == multi["id"] for a in tr_multi["actions"]),
@@ -371,7 +371,7 @@ check("task auto-pauses after three failures",
       and "3 failures" in (fterm.get("paused_reason") or ""), fterm)
 
 ctl6 = ToolCtl(user="protest6", data=tempfile.mkdtemp())
-ctl6.handle("add meeting with Ana on 2026-12-15 at 10:00")
+ctl6.turn("add meeting with Ana on 2026-12-15 at 10:00")
 for idx in range(3):
     pa.record_feedback(ctl6, "synthetic-item-%d" % idx, "dismiss",
                        category="overdue")
@@ -408,7 +408,7 @@ watch = pa.save_task(ctl7, {
 pa.tick(ctl7, now=now)
 before_fp = next(t for t in pa.list_tasks(ctl7)
                  if t["id"] == watch["id"]).get("fingerprints")
-ctl7.handle("add eggs to my shopping list")
+ctl7.turn("add eggs to my shopping list")
 blocked = pa.tick(ctl7, now=now + datetime.timedelta(seconds=1))
 waiting = next(t for t in pa.list_tasks(ctl7) if t["id"] == watch["id"])
 check("an unapproved event is not consumed",
@@ -427,7 +427,7 @@ check("the kept event runs after approval",
 # A record-trigger run at 08:59 must not swallow the 09:00 time trigger.
 ctl8 = ToolCtl(user="protest8", data=tempfile.mkdtemp())
 ctl8._settings_save({"rebar_proactive_mode": "act"})
-ctl8.handle("add milk to my shopping list")
+ctl8.turn("add milk to my shopping list")
 combo = pa.save_task(ctl8, {
     "name": "combo",
     "triggers": [
@@ -438,7 +438,7 @@ combo = pa.save_task(ctl8, {
 base_time = datetime.datetime(2026, 12, 14, 8, 0,
                               tzinfo=datetime.timezone.utc)
 pa.tick(ctl8, now=base_time)
-ctl8.handle("add bread to my shopping list")
+ctl8.turn("add bread to my shopping list")
 pa.tick(ctl8, now=base_time + datetime.timedelta(minutes=59))
 nine = pa.tick(ctl8, now=base_time + datetime.timedelta(minutes=61))
 check("an event run does not delay the time trigger",

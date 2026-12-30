@@ -64,7 +64,7 @@ def child(case):
     import rebar_api
 
     ctl = tool_ctl.ToolCtl(user="code-grounding", data=os.environ["CASE_DATA"])
-    r = ctl.handle(os.environ["CASE_PROMPT"])
+    r = ctl.turn(os.environ["CASE_PROMPT"])
     print("CASE-RESULT " + json.dumps({"r": r, "text": rebar_api.render(r)}))
 
 

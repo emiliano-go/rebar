@@ -192,7 +192,7 @@ def unit_leakage():
     commands = []
 
     class FakeCtl:
-        def handle(self, text, **kw):
+        def turn(self, text, **kw):
             commands.append(text)
             return {"status": "done"}
 

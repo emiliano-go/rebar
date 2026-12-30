@@ -39,19 +39,19 @@ open(os.path.join(FOLDER, "parking.md"), "w").write(
     "Visitors register at the desk.\n")
 
 alice = tool_ctl.ToolCtl(user="alice", data=TMP)
-r = alice.handle("read the documents in %s" % FOLDER)
+r = alice.turn("read the documents in %s" % FOLDER)
 gate("ingest done", r.get("status") == "done"
      and r.get("action") == "ingest", json.dumps(r)[:100])
 
 # alice teaches her own facts
-r = alice.handle("remember that my office wifi is net5")
+r = alice.turn("remember that my office wifi is net5")
 gate("fact taught", r.get("status") == "done"
      and r.get("tool") == "facts", json.dumps(r)[:100])
-r = alice.handle("remember that my dentist is Dra. Rodriguez")
+r = alice.turn("remember that my dentist is Dra. Rodriguez")
 gate("fact 2 taught", r.get("status") == "done", json.dumps(r)[:100])
 
 # --- 1. the join fires: question subject overlaps a taught topic ------
-r = alice.handle("what is the office wifi")
+r = alice.turn("what is the office wifi")
 v = r.get("value", "")
 note = r.get("note") or ""
 gate("docs answer", r.get("status") == "done" and r.get("tool") == "docs"
@@ -64,7 +64,7 @@ gate("join never edits the doc text",
      "Related from your notes:" not in v and "acme-corp" in v, "")
 
 # --- 2. silence when nothing relates ----------------------------------
-r = alice.handle("what is parking")
+r = alice.turn("what is parking")
 v = r.get("value", "")
 note = r.get("note") or ""
 gate("no-match stays silent",
@@ -72,23 +72,23 @@ gate("no-match stays silent",
 
 # --- 3. isolation: bob's answer carries alice's docs but not her facts
 bob = tool_ctl.ToolCtl(user="bob", data=TMP)
-r = bob.handle("read the documents in %s" % FOLDER)
+r = bob.turn("read the documents in %s" % FOLDER)
 gate("bob ingest", r.get("status") == "done", "")
-r = bob.handle("what is the office wifi")
+r = bob.turn("what is the office wifi")
 v = r.get("value", "")
 note = r.get("note") or ""
 gate("bob never sees alice's facts",
      "net5" not in v and "Related from your notes:" not in note,
      json.dumps(note or v)[:160])
-r = bob.handle("remember that my office wifi is bob-home")
-r = bob.handle("what is the office wifi")
+r = bob.turn("remember that my office wifi is bob-home")
+r = bob.turn("what is the office wifi")
 v = r.get("value", "")
 note = r.get("note") or ""
 gate("bob's own facts join", "bob-home" in note, json.dumps(note)[-160:])
 
 # --- 4. the tool pipeline is untouched: possessive what-is still
 #        answers from facts first, not from the archive -----------------
-r = alice.handle("what is my office wifi")
+r = alice.turn("what is my office wifi")
 gate("facts-first still owns possessives",
      r.get("tool") == "facts" and "net5" in json.dumps(r), json.dumps(r)[:120])
 

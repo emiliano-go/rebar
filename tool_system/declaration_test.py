@@ -71,7 +71,7 @@ gate("its declared fields are read from a plain sentence",
      got.get("cost") == 60 and str(got.get("on", "")).startswith("2026"),
      {k: v for k, v in got.items() if not k.startswith("_")})
 
-res = ctl.handle(SENTENCE)
+res = ctl.turn(SENTENCE)
 gate("a plain sentence writes a record",
      res.get("status") == "done" and len(ctl._load("probes")) == 1, res)
 

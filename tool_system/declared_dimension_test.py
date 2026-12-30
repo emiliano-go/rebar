@@ -65,7 +65,7 @@ def gate(name, cond, note=""):
 
 
 def ask(text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 # 1. a count of rows is not a question about what is on hand
@@ -142,7 +142,7 @@ sqlite_store.save_records(ctl2.data, "expenses", [
 for text in ("which expense was the most expensive",
              "which expense cost the most",
              "what was my most expensive expense"):
-    r = ctl2.handle(text)
+    r = ctl2.turn(text)
     ext = r.get("extreme") or {}
     gate("the generic word names rows, not one row: %s" % text,
          r.get("status") == "done" and r.get("tool") == "expenses"
@@ -150,7 +150,7 @@ for text in ("which expense was the most expensive",
          (r.get("status"), r.get("reason"), r.get("tool"), ext.get("value"),
           r.get("count")))
 
-r = ctl2.handle("what expenses do i have")
+r = ctl2.turn("what expenses do i have")
 gate("the row filed under the generic word is still listed",
      r.get("status") == "done" and len(r.get("records") or []) == 3,
      (r.get("status"), r.get("reason"), len(r.get("records") or [])))

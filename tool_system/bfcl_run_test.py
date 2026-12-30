@@ -144,7 +144,7 @@ class FakeCtl:
         self.script = script
         self.queries = []
 
-    def handle(self, q):
+    def turn(self, q):
         self.queries.append(q)
         for prefix, r in self.script:
             if q == prefix:      # exact: an empty key must not shadow a retry

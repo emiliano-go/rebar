@@ -91,7 +91,7 @@ with open(os.path.join(CORPUS, "handbook.txt"), "w") as f:
             "data root.\n")
 ing = ctl._docs_ingest(CORPUS)
 gate("corpus ingests", ing.get("status") == "done", ing)
-out = ctl.handle("what is the mascot of the project")
+out = ctl.turn("what is the mascot of the project")
 gate("mascot question answers from the archive",
      out.get("status") == "done" and out.get("tool") == "docs", out)
 docs_turn = cm.cited_material("cite", 1)
@@ -119,7 +119,7 @@ def fake_condense(q):
 
 
 web_fetch.condense = fake_condense
-out = ctl.handle("search the web for what is a falcon")
+out = ctl.turn("search the web for what is a falcon")
 gate("web question answers from the web",
      out.get("status") == "done" and out.get("tool") == "web", out)
 web_turn = cm.cited_material("cite", 1)
@@ -167,7 +167,7 @@ gate("snapshot survives a restart",
 
 # C6. nothing is recorded when the turn abstained
 before = cm.cited_material("cite", 1)
-out = ctl.handle("qwx zzz plugh")
+out = ctl.turn("qwx zzz plugh")
 gate("nonsense turn abstains", out.get("status") != "done", out)
 gate("abstained turn records nothing",
      cm.cited_material("cite", 1) == before,

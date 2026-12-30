@@ -223,10 +223,10 @@ def teach_from_text(ctl, text, taught, role="user"):
                 key = (topic, value.lower())
                 if key in taught:
                     continue
-                r = ctl.handle("remember that my %s is %s" % (topic, value))
+                r = ctl.turn("remember that my %s is %s" % (topic, value))
                 status = r.get("status") if isinstance(r, dict) else None
                 if status == "pending_confirm":
-                    r = ctl.handle("yes")
+                    r = ctl.turn("yes")
                     status = r.get("status") if isinstance(r, dict) else None
                 if status == "done":
                     taught.add(key)
@@ -894,7 +894,7 @@ def run_case(index, q, work, timeout=None):
                                     for si in range(len(q.get("haystack_sessions") or []))]
             row["ingest_ok"] = bool(row["store"]["pairs"] or not row["n_sessions"])
             ctl = _ctl_for(row["question_date"], data_dir)
-            result = ctl.handle(q["question"])
+            result = ctl.turn(q["question"])
             row["result"] = result
             row["status"] = result.get("status") if isinstance(result, dict) else None
             row["reason"] = result.get("reason") if isinstance(result, dict) else None

@@ -40,7 +40,7 @@ def scratch():
 ctl, client = scratch()
 ctl._totem_note_procedure("olive oil", "separate")
 
-got = ctl.handle("is olive oil its own line")
+got = ctl.turn("is olive oil its own line")
 gate("a settled labelling rule answers the question it settles",
      got.get("status") == "done" and "own line" in str(got.get("answer") or ""),
      (got.get("status"), got.get("reason")))
@@ -53,10 +53,10 @@ gate("carrying a digest so the rule can be re-read rather than trusted",
 # The two refusals that keep this from being a guess. A label the store never
 # learned is declined even though the rule's own words match, and a paraphrase
 # sharing no content word is declined rather than reasoned about.
-saffron = ctl.handle("is saffron its own line")
+saffron = ctl.turn("is saffron its own line")
 gate("a label the store never learned is refused, though the rule words match",
      saffron.get("status") == "abstain", (saffron.get("status"), saffron.get("reason")))
-para = ctl.handle("how should olive oil be listed")
+para = ctl.turn("how should olive oil be listed")
 gate("and a paraphrase sharing no content word with the rule is refused",
      para.get("status") == "abstain", (para.get("status"), para.get("reason")))
 
@@ -70,7 +70,7 @@ client.memory_create(
               "anchor": [1024, 2048], "chars": 74,
               "observation": "a section of a document the owner ingested"},
     asserted_by="runtime")
-doc = ctl.handle("what is the tidal range at the north quay")
+doc = ctl.turn("what is the tidal range at the north quay")
 gate("documentary memory still answers beside it",
      doc.get("status") == "done" and "eleven feet" in str(doc.get("answer") or ""),
      (doc.get("status"), doc.get("source")))
@@ -78,7 +78,7 @@ gate("and the source says which store answered",
      doc.get("source") == "documentary memory", doc.get("source"))
 
 empty, _ = scratch()
-nothing = empty.handle("is olive oil its own line")
+nothing = empty.turn("is olive oil its own line")
 gate("an install that settled no rule refuses the question",
      nothing.get("status") == "abstain", (nothing.get("status"), nothing.get("reason")))
 

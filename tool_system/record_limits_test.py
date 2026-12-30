@@ -41,12 +41,12 @@ def gate(name, cond, detail=""):
 ctl = tool_ctl.ToolCtl(user="default", data=ROOT)
 
 # --- 1. the sentence's subject, not the tool's generic noun ------------
-r = ctl.handle("create an invoice for Rent")
+r = ctl.turn("create an invoice for Rent")
 rec = r.get("record") or {}
 gate("invoice for Rent is titled rent",
      r.get("status") == "done"
      and str(rec.get("title") or "").lower() == "rent", rec)
-r = ctl.handle("create an invoice for Laptop")
+r = ctl.turn("create an invoice for Laptop")
 rec2 = r.get("record") or {}
 gate("a second invoice is a second record",
      r.get("status") == "done" and not r.get("duplicate")
@@ -56,30 +56,30 @@ gate("both invoices are stored",
      [x.get("title") for x in ctl._load("invoices")])
 
 # --- 2. cross-tool noun ownership is a hint, not a veto ----------------
-r = ctl.handle("i spent 3 on tea")
+r = ctl.turn("i spent 3 on tea")
 rec = r.get("record") or {}
 gate("an expense for a shopping noun is recorded",
      r.get("status") == "done" and rec.get("item") == "tea"
      and rec.get("amount") == 3, r)
-r = ctl.handle("i spent 3 on pizza")
+r = ctl.turn("i spent 3 on pizza")
 gate("an unowned item is still offered, not refused",
      r.get("status") == "pending_confirm" and r.get("reason") is None,
      r.get("status"))
-r = ctl.handle("decline")
+r = ctl.turn("decline")
 
 # --- 3. set-like quantity updates --------------------------------------
-ctl.handle("add 2 milk to my shopping list")
-ctl.handle("add 5 milk to my shopping list")
+ctl.turn("add 2 milk to my shopping list")
+ctl.turn("add 5 milk to my shopping list")
 milk = next(x for x in ctl._load("shopping") if x.get("item") == "milk")
 gate("same-unit quantities add", milk.get("qty") == 7, milk)
 
-ctl.handle("add 10 g eggs to my shopping list")
-ctl.handle("add 3 eggs to my shopping list")
+ctl.turn("add 10 g eggs to my shopping list")
+ctl.turn("add 3 eggs to my shopping list")
 eggs = next(x for x in ctl._load("shopping") if x.get("item") == "eggs")
 gate("a count corrects a measured quantity",
      eggs.get("qty") == 3 and not eggs.get("unit"), eggs)
 
-ctl.handle("add 1 litre milk to my shopping list")
+ctl.turn("add 1 litre milk to my shopping list")
 milk = next(x for x in ctl._load("shopping") if x.get("item") == "milk")
 gate("an explicit new unit replaces the old measure",
      milk.get("qty") == 1 and milk.get("unit") == "litre", milk)

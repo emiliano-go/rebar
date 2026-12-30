@@ -25,7 +25,7 @@ for q in ["Hi", "Hello!", "How are you?", "what's up??", "who are you",
           "What can you do", "thanks", "BYE",
           "hi, add juice to the shopping list",
           "Hello, what shopping items do I have?"]:
-    out = ctl.handle(q)
+    out = ctl.turn(q)
     tag = out.get("status")
     extra = out.get("action") or out.get("reason") or ""
     print("%-42s -> %-12s %s" % (q, tag, extra))

@@ -47,18 +47,18 @@ def confirm_head(text, action):
 
 
 # 1. facts create: subject bold, value in code
-t1 = render(ctl.handle("remember that my dentist is Dra. Rodriguez"))
+t1 = render(ctl.turn("remember that my dentist is Dra. Rodriguez"))
 gate("facts create sentence",
      "your dentist is dra. rodriguez" in t1.lower() and "**" not in t1 and "`" not in t1, t1)
 
 # 2. facts query: bold header, bullet, bold topic, code value
-t2 = render(ctl.handle("what is my dentist"))
+t2 = render(ctl.turn("what is my dentist"))
 gate("facts query sentence",
      t2.strip().startswith("Your dentist is") and "Dra. Rodriguez" in t2
      and "**" not in t2 and "`" not in t2, t2)
 
 # 3. supersede pending: bold head, bold confirm/decline
-t3 = ctl.handle("remember that my dentist is Dr. House")
+t3 = ctl.turn("remember that my dentist is Dr. House")
 t3r = render(t3)
 gate("pending markdown",
      t3.get("status") == "pending_confirm"
@@ -66,13 +66,13 @@ gate("pending markdown",
      and " yes" in t3r.lower() and " no" in t3r.lower(), t3r)
 
 # 4. confirm -> edit: bold topic, code value
-t4 = render(ctl.handle("confirm"))
+t4 = render(ctl.turn("confirm"))
 # one confirmation register now: a past-tense verb, then the record sentence
 gate("edit sentence",
      "your dentist is now dr. house." in t4.lower() and "**" not in t4, t4)
 
 # 5. contacts create (ungated for this tool): kv markdown record
-c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
+c1 = render(ctl.turn("Add a contact for Pablo with a birthday on Friday"))
 _fri = datetime.date.today() + datetime.timedelta(
     days=(4 - datetime.date.today().weekday()) % 7)
 # the house date shape is month-day-year, the same one _date_text speaks
@@ -83,21 +83,21 @@ gate("contacts create sentence",
      and "**" not in c1 and "`" not in c1, c1)
 
 # 6. contacts query: a record set is a list, so even one row is a table
-c3 = render(ctl.handle("what contacts do I have"))
+c3 = render(ctl.turn("what contacts do I have"))
 gate("contacts query table",
      c3.startswith("| Title | Birthday |") and "Pablo" in c3
      and _fri_text in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
-c1b = ctl.handle("Change the Pablo contact to Tuesday")
+c1b = ctl.turn("Change the Pablo contact to Tuesday")
 c1br = render(c1b)
 gate("contacts edit pending markdown",
      c1b.get("status") == "pending_confirm"
      and confirm_head(c1br, "edit"), c1br)
-render(ctl.handle("confirm"))
+render(ctl.turn("confirm"))
 
 # 7. untaught facts topic: honest empty, no fake markdown
-n1 = render(ctl.handle("what is my office wifi"))
+n1 = render(ctl.turn("what is my office wifi"))
 # An untaught topic is a refusal that names the record type it looked in, so
 # the person knows which record to add or rephrase to - the old bare sentence
 # left them with nothing to act on.
@@ -105,7 +105,7 @@ gate("nonexistent plain",
      "facts" in n1.split("\n", 1)[0], n1)
 
 # 8. secret refused unchanged
-s1 = render(ctl.handle("remember that my password is hunter2"))
+s1 = render(ctl.turn("remember that my password is hunter2"))
 gate("secret refused",
      "I don't store secrets" in s1 and "**" not in s1, s1)
 
@@ -133,16 +133,16 @@ gate("abstain detail italic",
 gate("declined", render({"status": "declined"}) == "Okay, I left it as it was.")
 
 # 12. determinism: two consecutive asks render identically
-c4 = render(ctl.handle("what is my dentist"))
-c5 = render(ctl.handle("what is my dentist"))
+c4 = render(ctl.turn("what is my dentist"))
+c5 = render(ctl.turn("what is my dentist"))
 gate("render deterministic", c4 == c5 and "Dr. House" in c4)
 
 # 13. the arithmetic follows the question over the same rows
-render(ctl.handle("i spent 25 dollars on lunch on monday"))
-render(ctl.handle("i spent 12 dollars on lunch on friday"))
-q_sum = ctl.handle("how much did i spend in total")
-q_count = ctl.handle("how many expenses do i have")
-q_plain = ctl.handle("what expenses do i have")
+render(ctl.turn("i spent 25 dollars on lunch on monday"))
+render(ctl.turn("i spent 12 dollars on lunch on friday"))
+q_sum = ctl.turn("how much did i spend in total")
+q_count = ctl.turn("how many expenses do i have")
+q_plain = ctl.turn("what expenses do i have")
 gate("a spending question sums the rows",
      q_sum.get("aggregate") == "sum" and (q_sum.get("sum") or 0) == 37.0
      and "USD 37.00" in render(q_sum)
@@ -157,12 +157,12 @@ gate("a plain listing claims neither",
 
 # 14. grouping and extremes run over the same rows, and a shape the tool
 # cannot answer is refused instead of answered with the total of everything
-q_group = ctl.handle("how much did i spend by item")
-q_counted = ctl.handle("how many expenses per item")
-q_min = ctl.handle("what is my cheapest expense")
-q_max = ctl.handle("what is my most expensive expense")
-q_nofield = ctl.handle("how much did i spend by category")
-q_versus = ctl.handle("how much did i spend on lunch versus taxi")
+q_group = ctl.turn("how much did i spend by item")
+q_counted = ctl.turn("how many expenses per item")
+q_min = ctl.turn("what is my cheapest expense")
+q_max = ctl.turn("what is my most expensive expense")
+q_nofield = ctl.turn("how much did i spend by category")
+q_versus = ctl.turn("how much did i spend on lunch versus taxi")
 gate("a grouping question breaks the rows down",
      q_group.get("aggregate") == "group"
      and q_group.get("groups") == [{"key": "lunch", "count": 2,
@@ -184,7 +184,7 @@ gate("the dearest row is named",
 # a figure computed over rows read from a misspelled word says which word it
 # read, where the person can see it. The count alone cannot carry that: 2 rows
 # instead of some larger number looks like a filter the person asked for.
-q_read = ctl.handle("how much did i spend on lunhc")
+q_read = ctl.turn("how much did i spend on lunhc")
 gate("a word read to another says so on screen",
      q_read.get("status") == "done" and (q_read.get("sum") or 0) == 37.0
      and "lunhc is a misspelling" in render(q_read), render(q_read)[:140])

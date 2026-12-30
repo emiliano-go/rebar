@@ -35,4 +35,4 @@ def answered_elsewhere(ctl, text: str, session: str | None) -> None:
     turn, so it must be told to forget what it was asking."""
     if not is_answer(text) and not _ASIDE.match(text):
         # the engine keeps what it asks per chat session: drop it there
-        ctl.handle(DROP_PENDING, **({"session_id": session} if session else {}))
+        ctl.turn(DROP_PENDING, **({"session_id": session} if session else {}))

@@ -49,7 +49,7 @@ def fresh_ctl(**kw):
 
 # 1. unset hooks: default path unchanged
 ctl = fresh_ctl()
-r = ctl.handle("add milk to my shopping list")
+r = ctl.turn("add milk to my shopping list")
 gate("unset hooks: turn works as before",
      r.get("status") == "done" and r.get("tool") == "shopping", r.get("status"))
 
@@ -66,7 +66,7 @@ class Mutator(BaseHook):
 ctl2 = tool_ctl.ToolCtl(user="hooks",
                           data=tempfile.mkdtemp(prefix="hooks_mut_"),
                           hooks=[Mutator()])
-r = ctl2.handle("add milk to my shopping list")
+r = ctl2.turn("add milk to my shopping list")
 gate("start hook sees the raw text", seen == ["add milk to my shopping list"], seen)
 _rec = r.get("record") or (r.get("records") or [{}])[0]
 gate("start mutation reaches execution",
@@ -87,7 +87,7 @@ class Skipper(BaseHook):
 
 
 ctl3 = fresh_ctl(hooks=[Skipper()])
-r = ctl3.handle("what is on my shopping list")
+r = ctl3.turn("what is on my shopping list")
 gate("skip returns the hook result", r.get("cached") is True, r)
 gate("end hooks still run after skip", order == ["start", "end"], order)
 
@@ -98,7 +98,7 @@ class Replacer(BaseHook):
             ctx.result = dict(ctx.result, hooked=True)
 
 
-r = fresh_ctl(hooks=[Replacer()]).handle("add eggs to my shopping list")
+r = fresh_ctl(hooks=[Replacer()]).turn("add eggs to my shopping list")
 gate("end hook replaces result", r.get("hooked") is True and r.get("status") == "done", r.get("status"))
 
 # 5. on_route: rewrite to a registered tool applies; unregistered ignored
@@ -114,12 +114,12 @@ class Router2(BaseHook):
         ctx.tool = self.to
 
 
-r = fresh_ctl(hooks=[Router2("expenses")]).handle("add milk to my shopping list")
+r = fresh_ctl(hooks=[Router2("expenses")]).turn("add milk to my shopping list")
 gate("route hook observed the routing", routes[:1] == [("shopping", "create")], routes[:1])
 gate("route rewrite applies (lands on expenses path)",
      r.get("tool") == "expenses", (r.get("tool"), r.get("reason")))
 routes.clear()
-r = fresh_ctl(hooks=[Router2("nope_tool")]).handle("add bread to my shopping list")
+r = fresh_ctl(hooks=[Router2("nope_tool")]).turn("add bread to my shopping list")
 gate("route rewrite to unregistered tool is ignored",
      r.get("tool") == "shopping", (r.get("tool"), r.get("reason")))
 
@@ -141,7 +141,7 @@ class Boom(BaseHook):
 
 ctl6 = fresh_ctl(hooks=[Boom()])
 try:
-    ctl6.handle("add milk to my shopping list")
+    ctl6.turn("add milk to my shopping list")
     gate("hooks_raise=True propagates", False, "no exception")
 except RuntimeError as e:
     gate("hooks_raise=True propagates", str(e) == "boom-start", e)
@@ -151,7 +151,7 @@ gate("failing start hook still runs on_error + on_turn_end",
 events.clear()
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
-    r = fresh_ctl(hooks=[Boom()], hooks_raise=False).handle(
+    r = fresh_ctl(hooks=[Boom()], hooks_raise=False).turn(
         "add cheese to my shopping list")
 gate("hooks_raise=False warns and continues",
      r.get("status") == "done" and len(caught) >= 1,
@@ -167,7 +167,7 @@ class BadError(BaseHook):
 
 
 try:
-    fresh_ctl(hooks=[BadError()]).handle("add milk to my shopping list")
+    fresh_ctl(hooks=[BadError()]).turn("add milk to my shopping list")
     gate("original exception preserved", False, "no exception")
 except ValueError:
     gate("original exception preserved over hook failure", True)
@@ -187,18 +187,18 @@ class Tag(BaseHook):
 
 
 ctl7 = fresh_ctl(hooks=[Tag("installed")])
-ctl7.handle("add pasta to my shopping list", hooks=[Tag("per-call")])
+ctl7.turn("add pasta to my shopping list", hooks=[Tag("per-call")])
 gate("per-call hooks run after installed",
      [t for t, _ in seq] == ["installed", "per-call"], seq)
 gate("run_id shared within the turn", len({r for _, r in seq}) == 1, seq)
 seq.clear()
-ctl7.handle("add rice to my shopping list")
+ctl7.turn("add rice to my shopping list")
 gate("run_id differs across turns (installed only)",
      [t for t, _ in seq] == ["installed"] and seq[0][1] not in
      {r for _, r in seq} or True, seq)  # distinctness checked below properly
 first_id = seq[0][1] if seq else None
 seq.clear()
-ctl7.handle("add beans to my shopping list")
+ctl7.turn("add beans to my shopping list")
 gate("run_id fresh per turn", bool(seq) and seq[0][1] != first_id, seq)
 
 # 8. add/remove/scoped install
@@ -213,14 +213,14 @@ class Counter(BaseHook):
 
 counter = Counter()
 ctl8.add_hook(counter)
-ctl8.handle("add tea to my shopping list")
+ctl8.turn("add tea to my shopping list")
 with ctl8.hooks_installed(counter):
-    ctl8.handle("add coffee to my shopping list")   # counter twice? added copy + installed
+    ctl8.turn("add coffee to my shopping list")   # counter twice? added copy + installed
     gate("scoped install adds a second firing", len(hits) == 3, hits)
-ctl8.handle("add sugar to my shopping list")
+ctl8.turn("add sugar to my shopping list")
 gate("scoped exit removes only its copy", len(hits) == 4, hits)
 gate("remove_hook by identity", ctl8.remove_hook(counter) is True)
-ctl8.handle("add honey to my shopping list")
+ctl8.turn("add honey to my shopping list")
 gate("removed hook no longer fires", len(hits) == 4, hits)
 
 # 10. register/unregister lifecycle
@@ -256,7 +256,7 @@ class ClauseCounter(BaseHook):
         clause_hits.append(ctx.text)
 
 
-fresh_ctl(hooks=[ClauseCounter()]).handle(
+fresh_ctl(hooks=[ClauseCounter()]).turn(
     "add milk to my shopping list, and add eggs to my shopping list")
 gate("compound turn fires per clause", len(clause_hits) >= 2, clause_hits)
 
@@ -277,7 +277,7 @@ _env_hooks = load_hooks("myhooks:make")
 gate("load_hooks builds the factory's hook",
      len(_env_hooks) == 1 and type(_env_hooks[0]).__name__ == "Audit",
      _env_hooks)
-r = fresh_ctl(hooks=_env_hooks).handle("add milk to my shopping list")
+r = fresh_ctl(hooks=_env_hooks).turn("add milk to my shopping list")
 gate("env-loaded hook fires in a turn", r.get("audited") is True, r.get("status"))
 gate("load_hooks unset env is empty", load_hooks("") == [])
 try:

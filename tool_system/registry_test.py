@@ -101,8 +101,8 @@ else:
     os.environ["REBAR_ORGAN_RS_BIN"] = ORGAN
 
     # ---- R1: the flask 'post' hazard warns on py scaffolds ----
-    ctl.handle("read the whole repo at " + FLASK)
-    r1 = ctl.handle("scaffold warn_app from examples/tutorial/flaskr renaming "
+    ctl.turn("read the whole repo at " + FLASK)
+    r1 = ctl.turn("scaffold warn_app from examples/tutorial/flaskr renaming "
                     "post to review everywhere")
     w1 = r1.get("warnings") or []
     gate("R1a the measured post hazard warns",
@@ -113,15 +113,15 @@ else:
          "%s %s" % (r1.get("status"), r1.get("renames")))
 
     # ---- R2: safe measured pairs stay silent ----
-    r2 = ctl.handle("scaffold ok_app from examples/tutorial renaming "
+    r2 = ctl.turn("scaffold ok_app from examples/tutorial renaming "
                     "blog to reviews everywhere")
     gate("R2a the measured-safe blog->reviews map warns nothing",
          r2.get("status") == "done" and not (r2.get("warnings") or []),
          str(r2.get("warnings"))[:200])
 
     # ---- R3: the bash 'read' hazard warns on shell generates ----
-    ctl.handle("read the whole repo at " + BASH)
-    r3 = ctl.handle("generate z2 from examples/scripts/zprintf renaming "
+    ctl.turn("read the whole repo at " + BASH)
+    r3 = ctl.turn("generate z2 from examples/scripts/zprintf renaming "
                     "read to scan everywhere")
     w3 = r3.get("warnings") or []
     gate("R3a the measured read hazard warns on shell templates",
@@ -129,8 +129,8 @@ else:
          str(w3)[:300])
 
     # ---- R4: the py 'list' hazard warns on python generates ----
-    ctl.handle("read the whole repo at " + FASTAPI)
-    r4 = ctl.handle("generate items2 from "
+    ctl.turn("read the whole repo at " + FASTAPI)
+    r4 = ctl.turn("generate items2 from "
                     "docs_src/bigger_applications/app/routers/items.py renaming "
                     "list to items")
     w4 = r4.get("warnings") or []

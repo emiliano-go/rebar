@@ -42,7 +42,7 @@ ctl.do_create("shopping", {"item": "milk"})
 ctl.do_create("facts", {"title": "milk", "value": "two litres",
                         "source": "user:probe"})
 
-asked = ctl.handle("forget that my milk is two litres")
+asked = ctl.turn("forget that my milk is two litres")
 gate("a forget that quotes a value names the store that holds it",
      asked.get("status") == "pending_confirm" and asked.get("tool") == "facts",
      (asked.get("status"), asked.get("tool")))
@@ -50,7 +50,7 @@ gate("and the record it names is the fact, not the list row",
      (asked.get("record") or {}).get("id") == "f1",
      (asked.get("record") or {}).get("id"))
 
-done = ctl.handle("confirm")
+done = ctl.turn("confirm")
 gate("confirming removes the fact", done.get("status") == "done",
      done.get("status"))
 still = [r.get("id") for r in ctl._read("shopping")]
@@ -60,13 +60,13 @@ gate("the fact is gone", gone == [], gone)
 
 
 def said(text):
-    return ctl.handle(text)
+    return ctl.turn(text)
 
 
 # the binding the rule exists for: a bare demonstrative with nothing after it
 ctl2 = tool_ctl.ToolCtl(user="probe", data=tempfile.mkdtemp(prefix="ft2_"))
 ctl2.do_create("shopping", {"item": "bread"})
-bare = ctl2.handle("delete that")
+bare = ctl2.turn("delete that")
 gate("a bare 'delete that' still binds to the last record",
      bare.get("status") == "pending_confirm"
      and (bare.get("record") or {}).get("id") == "s1",
@@ -95,8 +95,8 @@ ctl4 = tool_ctl.ToolCtl(user="probe", data=tempfile.mkdtemp(prefix="ft4_"))
 ctl4.do_create("shopping", {"item": "milk"})
 ctl4.do_create("facts", {"title": "milk", "value": "two litres",
                          "source": "user:probe"})
-second = ctl4.handle("forget that my milk is two litres")
-ctl4.handle("confirm")
+second = ctl4.turn("forget that my milk is two litres")
+ctl4.turn("confirm")
 left = [r.get("id") for r in ctl4._read("shopping")]
 gate("the same sentence run twice still leaves the list alone",
      second.get("tool") == "facts" and left == ["s1"],
@@ -107,7 +107,7 @@ gate("the same sentence run twice still leaves the list alone",
 # offer to delete the list row that shares the noun
 ctl5 = tool_ctl.ToolCtl(user="probe", data=tempfile.mkdtemp(prefix="ft5_"))
 ctl5.do_create("shopping", {"item": "milk"})
-none = ctl5.handle("forget that my milk is two litres")
+none = ctl5.turn("forget that my milk is two litres")
 gate("a value nothing holds is refused, not confirmed",
      none.get("status") == "abstain" and none.get("reason") == "nonexistent",
      (none.get("status"), none.get("reason")))
@@ -115,7 +115,7 @@ gate("and nothing is left pending", ctl5.pending is None, ctl5.pending)
 gate("the row that shares the noun is untouched",
      [r.get("id") for r in ctl5._read("shopping")] == ["s1"],
      [r.get("id") for r in ctl5._read("shopping")])
-plain = ctl5.handle("forget my milk")
+plain = ctl5.turn("forget my milk")
 gate("a sentence quoting no value still offers the row",
      plain.get("status") == "pending_confirm"
      and (plain.get("record") or {}).get("id") == "s1",
@@ -123,7 +123,7 @@ gate("a sentence quoting no value still offers the row",
 
 ctl6 = tool_ctl.ToolCtl(user="probe", data=tempfile.mkdtemp(prefix="ft6_"))
 ctl6.do_create("expenses", {"item": "lunch", "amount": 12})
-ok = ctl6.handle("delete the expense of 12")
+ok = ctl6.turn("delete the expense of 12")
 gate("a value the record does hold is still deletable",
      ok.get("status") == "pending_confirm"
      and (ok.get("record") or {}).get("amount") == 12,

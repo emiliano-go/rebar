@@ -57,10 +57,10 @@ def stored_ids(tool):
     return {str(r.get("id")) for r in ctl._read(tool)}
 
 
-ctl.handle("remember that my wifi is net5")
+ctl.turn("remember that my wifi is net5")
 
 # ---- H1 a stored answer carries its evidence ------------------------------
-run = ctl.handle("what is my wifi")
+run = ctl.turn("what is my wifi")
 ev = run.get("evidence") or []
 rec = (run.get("records") or [{}])[0]
 verdict("H1 a stored answer names archive, record and window",
@@ -75,7 +75,7 @@ verdict("H2 every citation resolves to a stored record",
         bool(ev) and all(str(c.get("id")) in live for c in ev), ev)
 
 # ---- H3 an unanswerable personal question cites nothing ------------------
-miss = ctl.handle("what is my locker code")
+miss = ctl.turn("what is my locker code")
 verdict("H3 an unanswerable personal question abstains and cites nothing",
         miss.get("status") == "abstain" and not miss.get("evidence"),
         miss)
@@ -83,7 +83,7 @@ verdict("H3 an unanswerable personal question abstains and cites nothing",
 # ---- H4 a missing value is asked for, not invented -----------------------
 asked = []
 for phrase in ("log a coffee", "add a meeting"):
-    got = ctl.handle(phrase)
+    got = ctl.turn(phrase)
     if got.get("status") == "abstain" and got.get("reason") == "no_value":
         asked.append((phrase, got))
 verdict("H4 a missing value is asked for rather than invented",
@@ -97,7 +97,7 @@ verdict("H4b the refusal cites nothing",
 before = ctl._read("facts")[0]
 ctl.do_edit("facts", before, {"value": "net6"})
 after = ctl._read("facts")[0]
-evd = (ctl.handle("what is my wifi")).get("evidence") or []
+evd = (ctl.turn("what is my wifi")).get("evidence") or []
 verdict("H5 a corrected answer cites the window it is true for",
         bool(evd) and evd[0].get("since") == after.get("valid_from")
         and evd[0].get("since") != before.get("valid_from"), evd)
@@ -107,7 +107,7 @@ naked = []
 for phrase in ("what is my wifi", "what is the wifi", "tell me my wifi",
                "what is my plate", "what is my motto",
                "what is the procedure for sharpening the knives"):
-    got = ctl.handle(phrase)
+    got = ctl.turn(phrase)
     if got.get("status") == "done" and got.get("records") and not got.get("evidence"):
         naked.append((phrase, got.get("tool")))
 verdict("H6 no answer with records lacks evidence", not naked, naked)
@@ -120,7 +120,7 @@ verdict("H7 no citation names an archive the registry does not declare",
 # ---- H8 an abstention never carries evidence ----------------------------
 clean = True
 for phrase in ("what is my locker code", "who won the world cup in 1998 §"):
-    got = ctl.handle(phrase)
+    got = ctl.turn(phrase)
     if got.get("status") == "abstain" and got.get("evidence"):
         clean = False
 verdict("H8 an abstention never carries evidence", clean)
@@ -131,7 +131,7 @@ plain = {"id": "f9", "title": "spare key", "value": "under the mat",
 rows = ctl._load("facts")
 rows.append(plain)
 sqlite_store.save_records(ctl.data, "facts", rows)
-got = (ctl.handle("what is my spare key")).get("evidence") or []
+got = (ctl.turn("what is my spare key")).get("evidence") or []
 since = [c.get("since") for c in got if str(c.get("id")) == "f9"]
 verdict("H9 an unknown window is reported as unknown", since == ["unknown"],
         got)
@@ -145,8 +145,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # answer: every clean-answer check was passing on an abstention. A title that is
 # not a secret is what these gates are about, and the refusal keeps its own gate
 # in H8.
-ctl.handle("remember that my desk drawer is delta four")
-res = ctl.handle("what is my desk drawer")
+ctl.turn("remember that my desk drawer is delta four")
+res = ctl.turn("what is my desk drawer")
 verdict("H10 a clean answer passes its own check",
         res.get("status") == "done" and bool(res.get("evidence")), res)
 
@@ -165,8 +165,8 @@ verdict("H11 the answer is refused when the record moved under it",
 verdict("H11b a refusal hands back no values and no citation",
         not stale.get("records") and not stale.get("evidence"), stale)
 
-ctl.handle("remember that my spare tyre is in the shed")
-res2 = ctl.handle("what is my spare tyre")
+ctl.turn("remember that my spare tyre is in the shed")
+res2 = ctl.turn("what is my spare tyre")
 rows = [r for r in ctl._load("facts")
         if r.get("title") != "spare tyre"]
 sqlite_store.save_records(ctl.data, "facts", rows)
@@ -178,7 +178,7 @@ verdict("H12 the answer is refused when the record is gone",
         and gone.get("reason") == "verify_failed", gone)
 
 answer_path = os.path.join(ROOT, "answer.json")
-fresh = ctl.handle("what is my desk drawer")
+fresh = ctl.turn("what is my desk drawer")
 with open(answer_path, "w") as fh:
     json.dump(fresh, fh, indent=1)
 checker = [sys.executable, os.path.join(HERE, "verify_answer.py"),

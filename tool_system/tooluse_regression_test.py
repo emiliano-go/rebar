@@ -174,7 +174,7 @@ def main():
         "nouns": {"specific": [], "generic": []},
     }
     actl = ctl_for([album])
-    r = actl.handle("add the live album to my Road Trip playlist")
+    r = actl.turn("add the live album to my Road Trip playlist")
     gate("create names its subject in ordinary words",
          r.get("reason") != "no_subject", r)
 
@@ -242,7 +242,7 @@ def main():
         "nouns": {"specific": [], "generic": []},
     }
     qctl = ctl_for([qspec])
-    r = qctl.handle("solve the quadratic with a=1, b=-3, c=2")
+    r = qctl.turn("solve the quadratic with a=1, b=-3, c=2")
     rec = (r.get("records") or [r.get("record") or {}])
     gate("one call per request, not one record per argument",
          len(rec) == 1 and rec[0].get("a") == 1 and rec[0].get("b") == -3

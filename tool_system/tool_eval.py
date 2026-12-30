@@ -254,7 +254,7 @@ def main():
     fails = []
     print("=" * 78)
     for i, (req, gold) in enumerate(SCENARIO, 1):
-        out = ctl.handle(req)
+        out = ctl.turn(req)
         ok = check(gold, out, fails)
         if ok:
             npass += 1

@@ -43,16 +43,16 @@ def rows_of(text):
 
 
 # 1. one row is still a list: a table, never the one-line sentence
-render(ctl.handle("add milk to my shopping list"))
-one = render(ctl.handle("what is on my shopping list"))
+render(ctl.turn("add milk to my shopping list"))
+one = render(ctl.turn("what is on my shopping list"))
 check("1-row list is a table",
       one.startswith("| Item |") and "| Milk |" in one
       and "is on your shopping list" not in one, one)
 
 # 2. three rows: a table whose columns are exactly the fields the rows hold
-render(ctl.handle("add 2 tea to my shopping list"))
-render(ctl.handle("add bread to my shopping list"))
-three = render(ctl.handle("what is on my shopping list"))
+render(ctl.turn("add 2 tea to my shopping list"))
+render(ctl.turn("add bread to my shopping list"))
+three = render(ctl.turn("what is on my shopping list"))
 check("3-row list is a table",
       three.splitlines()[0] == "| Item | Qty |"
       and len(rows_of(three)) == 5, three)  # header + rule + 3 rows
@@ -63,10 +63,10 @@ check("a column no row has is not invented", "Bought" not in three, three)
 EMPTY = os.path.join(DATA, "empty")
 os.makedirs(EMPTY)
 ctl2 = tool_ctl.ToolCtl(user="alice", data=EMPTY)
-empty = render(ctl2.handle("what is on my shopping list"))
+empty = render(ctl2.turn("what is on my shopping list"))
 check("empty list unchanged", "saved" in empty and "record" not in empty,
       empty)
-made = render(ctl2.handle("add 2 tea to my shopping list"))
+made = render(ctl2.turn("add 2 tea to my shopping list"))
 check("create stays a sentence",
       "|" not in made and "tea" in made.lower() and "shopping list" in made, made)
 

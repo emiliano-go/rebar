@@ -156,7 +156,7 @@ def test_the_engine_answers_a_pasted_trace(tmp_path):
         "sys.path.insert(0, os.path.join(os.getcwd(), 'tool_system'))\n"
         "from engine_inproc import ToolCtl\n"
         "ctl = ToolCtl(user='explain_test', data=tempfile.mkdtemp())\n"
-        "out = ctl.handle(%r, session_id='explain-integration')\n"
+        "out = ctl.turn(%r, session_id='explain-integration')\n"
         "print(json.dumps({'tool': out.get('tool'), 'status': out.get('status'),\n"
         "                  'value': (out.get('value') or '')[:400]}))\n"
         % TRACE)

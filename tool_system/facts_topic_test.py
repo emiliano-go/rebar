@@ -57,10 +57,10 @@ ctl = tool_ctl.ToolCtl(data=ROOT)
 
 for topic, value in (("wifi", "net5"), ("bike lock", "7712"),
                      ("garage door", "up then left")):
-    ctl.handle("Remember that my %s is %s" % (topic, value))
+    ctl.turn("Remember that my %s is %s" % (topic, value))
 
 # --- T1 a reworded question narrows to its topic -------------------------
-out = ctl.handle("Do you remember my bike lock?")
+out = ctl.turn("Do you remember my bike lock?")
 rows = out.get("records") or []
 titles = [str(r.get("title", "")) for r in rows]
 verdict("T1a", "a reworded ask returns only its topic",
@@ -69,16 +69,16 @@ verdict("T1b", "and not the neighbouring records",
         "wifi" not in titles and "garage door" not in titles, titles)
 
 # --- T2 a topic nobody taught does not list the store --------------------
-out = ctl.handle("Do you remember my locker code?")
+out = ctl.turn("Do you remember my locker code?")
 rows = out.get("records") or []
 verdict("T2", "an unknown topic lists nothing",
         out.get("status") != "done" or not rows,
         [(r.get("title"), r.get("value")) for r in rows])
 
 # --- T3 a past question reads the earlier value --------------------------
-ctl.handle("change my wifi to net9")
-ctl.handle("confirm")
-out = ctl.handle("what was my wifi before?")
+ctl.turn("change my wifi to net9")
+ctl.turn("confirm")
+out = ctl.turn("what was my wifi before?")
 past = (out.get("past") or [{}])[0]
 verdict("T3a", "past asks are answered, not refused",
         out.get("status") == "done", out.get("status"))
@@ -88,8 +88,8 @@ verdict("T3c", "and the window it held",
         bool(past.get("since")), past.get("since"))
 
 # --- T4 a value nobody replaced has no history ---------------------------
-ctl.handle("remember that my allergies is penicillin")
-out = ctl.handle("what was my allergies before?")
+ctl.turn("remember that my allergies is penicillin")
+out = ctl.turn("what was my allergies before?")
 verdict("T4", "no replacement refuses as no_history",
         out.get("status") == "abstain" and out.get("reason") == "no_history",
         "%s %s" % (out.get("status"), out.get("reason")))

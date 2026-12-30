@@ -94,7 +94,7 @@ def stub(q, resort=False):
 
 ctl._auto_web = True
 ctl._web_lookup = stub
-out = ctl.handle("What is my locker code?")
+out = ctl.turn("What is my locker code?")
 verdict("S4a", "personal ask abstains as no_record",
         out.get("status") == "abstain" and out.get("reason") == "no_record",
         json.dumps(out)[:100])
@@ -103,7 +103,7 @@ verdict("S4b", "and the web was never consulted", called == [], str(called)[:80]
 # A sentence naming a thing a store declares keeps the routing reason: the
 # store does hold it, so "nothing in your records mentions that" would be a
 # claim about the records that is false.
-out = ctl.handle("how much have i blown on taxis")
+out = ctl.turn("how much have i blown on taxis")
 verdict("S4c", "a named store subject keeps no_tool",
         out.get("status") == "abstain" and out.get("reason") == "no_tool",
         json.dumps(out)[:100])
@@ -112,7 +112,7 @@ verdict("S4d", "and the web was never consulted for it", called == [],
 
 # --- S5 a general question still uses the declared external surface ----
 called.clear()
-out = ctl.handle("who won the world cup in 2022")
+out = ctl.turn("who won the world cup in 2022")
 verdict("S5a", "general ask uses the web surface", len(called) == 1,
         str(called)[:80])
 verdict("S5b", "and returns its answer",
@@ -123,11 +123,11 @@ verdict("S5b", "and returns its answer",
 saved = ctl.registry.get("surfaces")
 ctl.registry["surfaces"] = {}
 called.clear()
-out = ctl.handle("What is my locker code?")
+out = ctl.turn("What is my locker code?")
 verdict("S6a", "undeclared web still cannot answer a personal ask",
         called == [], str(called)[:80])
 called.clear()
-out = ctl.handle("who won the world cup in 2022")
+out = ctl.turn("who won the world cup in 2022")
 verdict("S6b", "and an undeclared web is not used at all",
         called == [], str(called)[:80])
 ctl.registry["surfaces"] = saved

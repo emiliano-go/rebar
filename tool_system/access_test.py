@@ -81,10 +81,10 @@ def gate(name, ok, detail=""):
 
 # 1. default open: no policy = today's single-user behavior
 c = ctl("alice", None)
-r = c.handle("add apples to my shopping list")
+r = c.turn("add apples to my shopping list")
 gate("open create works", r.get("status") == "done"
      and r.get("tool") == "shopping", json.dumps(r)[:200])
-r = c.handle("what is on my shopping list")
+r = c.turn("what is on my shopping list")
 gate("open query sees seeded", r.get("status") == "done"
      and any(x.get("item") == "bread" for x in r.get("records", [])),
      json.dumps(r)[:200])
@@ -92,21 +92,21 @@ gate("open query sees seeded", r.get("status") == "done"
 # 2. tool deny: alice loses meetings, keeps shopping
 pol = rebar_access.RulePolicy({"alice": {"deny": ["meetings:*"]}})
 c = ctl("alice", pol)
-r = c.handle("schedule a meeting with Nina on 2026-12-15 at 3pm")
+r = c.turn("schedule a meeting with Nina on 2026-12-15 at 3pm")
 gate("tool deny", r.get("status") == "abstain"
      and r.get("reason") == "access_denied"
      and r.get("tool") == "meetings", json.dumps(r)[:200])
-r = c.handle("add juice to my shopping list")
+r = c.turn("add juice to my shopping list")
 gate("tool deny leaves others open", r.get("status") == "done",
      json.dumps(r)[:200])
 
 # 3. action deny: expenses create refused, query allowed
 pol = rebar_access.RulePolicy({"alice": {"deny": ["expenses:create"]}})
 c = ctl("alice", pol)
-r = c.handle("i spent 25 dollars on lunch")
+r = c.turn("i spent 25 dollars on lunch")
 gate("action deny create", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
-r = c.handle("how much did i spend")
+r = c.turn("how much did i spend")
 gate("action deny keeps query", r.get("status") == "done"
      and r.get("tool") == "expenses", json.dumps(r)[:200])
 
@@ -114,9 +114,9 @@ gate("action deny keeps query", r.get("status") == "done"
 pol = rebar_access.RulePolicy({"alice": {"allow": ["shopping:*",
                                                   "expenses:query"]}})
 c = ctl("alice", pol)
-r = c.handle("add eggs to my shopping list")
+r = c.turn("add eggs to my shopping list")
 gate("allow shopping", r.get("status") == "done", json.dumps(r)[:200])
-r = c.handle("remember that my gym is Fitness One")
+r = c.turn("remember that my gym is Fitness One")
 gate("unlisted tool denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 
@@ -130,11 +130,11 @@ spec = {"name": "workouts", "keywords": ["workout", "exercise"],
 r = c.register_tool(spec)
 gate("admin deny direct", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
-r = c.handle("create a tool called workouts with keywords workout and "
+r = c.turn("create a tool called workouts with keywords workout and "
              "exercise for tracking my training")
 gate("admin chat pends first", r.get("status") == "pending_confirm",
      json.dumps(r)[:200])
-r = c.handle("confirm")
+r = c.turn("confirm")
 gate("admin deny at confirm", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 gate("admin pending consumed", c.pending is None, repr(c.pending))
@@ -154,21 +154,21 @@ gate("admin unregister boss", r.get("status") == "done"
 pol = rebar_access.RulePolicy({"alice": {"hide": {"shopping": ["bread"],
                                                  "facts": ["wifi"]}}})
 c = ctl("alice", pol)
-r = c.handle("what is on my shopping list")
+r = c.turn("what is on my shopping list")
 items = [x.get("item") for x in r.get("records", [])]
 gate("hide query", r.get("status") == "done" and "bread" not in items
      and "milk" in items, json.dumps(items))
-r = c.handle("mark bread as bought")
+r = c.turn("mark bread as bought")
 gate("hide edit -> nonexistent", r.get("status") == "abstain"
      and r.get("reason") in ("no_subject", "nonexistent", "ambiguous"),
      json.dumps(r)[:200])
-r = c.handle("remove bread from my shopping list")
+r = c.turn("remove bread from my shopping list")
 gate("hide delete -> nonexistent", r.get("status") == "abstain",
      json.dumps(r)[:200])
 on_disk = c._load("shopping")
 gate("hidden record never lost", any(x.get("item") == "bread"
                                      for x in on_disk), json.dumps(on_disk))
-r = c.handle("add milk to my shopping list")
+r = c.turn("add milk to my shopping list")
 gate("create beside hidden ok", r.get("status") == "done",
      json.dumps(r)[:200])
 on_disk = c._load("shopping")
@@ -176,7 +176,7 @@ gate("hidden survives create", sum(1 for x in on_disk
                                     if x.get("item") == "bread") == 1,
      json.dumps(on_disk))
 c2 = ctl("bob", None)
-r = c2.handle("what is on my shopping list")
+r = c2.turn("what is on my shopping list")
 gate("other user unfiltered", any(x.get("item") == "bread"
                                   for x in r.get("records", [])),
      json.dumps(r)[:200])
@@ -193,7 +193,7 @@ class Boom:
 
 
 c = local_ctl("alice", Boom())
-r = c.handle("add eggs to my shopping list")
+r = c.turn("add eggs to my shopping list")
 gate("broken policy denies", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 
@@ -207,7 +207,7 @@ class Garbage:
 
 
 c = local_ctl("alice", Garbage())
-r = c.handle("add eggs to my shopping list")
+r = c.turn("add eggs to my shopping list")
 gate("malformed result denies", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 
@@ -221,7 +221,7 @@ class BadFilter:
 
 
 c = local_ctl("alice", BadFilter())
-r = c.handle("what is on my shopping list")
+r = c.turn("what is on my shopping list")
 gate("broken filter hides all", r.get("status") == "done"
      and r.get("records", []) == [], json.dumps(r)[:200])
 gate("broken filter keeps disk", len(c._load("shopping")) >= 2, "")
@@ -242,11 +242,11 @@ class Flip:
 
 fl = Flip()
 c = local_ctl("alice", fl)
-r = c.handle("mark milk as bought")
+r = c.turn("mark milk as bought")
 gate("flip: pending forms", r.get("status") == "pending_confirm",
      json.dumps(r)[:200])
 fl.deny = True
-r = c.handle("confirm")
+r = c.turn("confirm")
 gate("flip: confirm denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 gate("flip: pending consumed", c.pending is None, repr(c.pending))
@@ -258,7 +258,7 @@ gate("flip: record untouched",
 # 9. docs gate
 pol = rebar_access.RulePolicy({"alice": {"deny": ["docs:*"]}})
 c = ctl("alice", pol)
-r = c.handle("read the documents in %s" % ROOT)
+r = c.turn("read the documents in %s" % ROOT)
 gate("docs ingest denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 

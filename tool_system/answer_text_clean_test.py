@@ -93,7 +93,7 @@ def finish(out, r, events, text):
 #    pasted after it.
 ctl = tool_ctl.ToolCtl(user="default", data=WORK)
 text = "add 2 tea to my shopping list"
-r = ctl.handle(text)
+r = ctl.turn(text)
 out = rebar_api.render(r)
 events = rebar_api.compose_trace(text, r, routed=r.get("tool"))
 gate("records turn answers", r.get("status") in ("done", "pending_confirm"), r)

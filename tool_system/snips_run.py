@@ -297,7 +297,7 @@ def main():
     slot_miss = Counter()
     for intent, text, slots in golds:
         total += 1
-        r = ctl.handle(text)
+        r = ctl.turn(text)
         _bm.add_provenance(prov, r)
         if r.get("status") == "pending_confirm":
             # the confirm gate is doctrine; the proposal IS the
@@ -305,7 +305,7 @@ def main():
             # utterance starts clean
             r = dict(r)
             r["changes"] = (ctl.pending or {}).get("changes") or {}
-            ctl.handle("wait")
+            ctl.turn("wait")
         if r.get("tool") != tools[intent]["name"]:
             ladder["wrong_route" if r.get("tool") else "no_route"] += 1
             continue

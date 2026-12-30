@@ -79,19 +79,19 @@ def scratch(inproc=False):
 
 # --- databases -------------------------------------------------------------
 ctl = scratch()
-early = ctl.handle("which client had more sales in the third quarter")
+early = ctl.turn("which client had more sales in the third quarter")
 gate("a database question with nothing connected is refused, not guessed",
      early.get("status") == "abstain", (early.get("status"),
                                         early.get("reason")))
 
 path = make_db()
-conn = ctl.handle("connect database %s" % path)
+conn = ctl.turn("connect database %s" % path)
 gate("connecting a sqlite file introspects and declares it",
      conn.get("status") == "done" and "sales" in str(conn.get("answer"))
      and "client:dimension" in str(conn.get("answer")),
      (conn.get("status"), str(conn.get("answer"))[:120]))
 
-q3 = ctl.handle("which client had more sales in the third quarter")
+q3 = ctl.turn("which client had more sales in the third quarter")
 gate("Q3 top client by sales is Globex with 900",
      q3.get("status") == "done" and "Globex" in q3.get("answer", "")
      and "900" in q3.get("answer", ""), q3.get("answer"))
@@ -101,33 +101,33 @@ gate("and the evidence carries the table, roles and summed rows",
      and ev.get("measure") == "amount"
      and ev.get("rows", [{}])[0] == {"key": "Globex", "value": 900}, ev)
 
-q1 = ctl.handle("which client had the most sales in the first quarter")
+q1 = ctl.turn("which client had the most sales in the first quarter")
 gate("Q1 top client by sales is Acme with 300",
      q1.get("status") == "done" and "Acme" in q1.get("answer", "")
      and "300" in q1.get("answer", ""), q1.get("answer"))
 
-grp = ctl.handle("how much sales by product in the second quarter")
+grp = ctl.turn("how much sales by product in the second quarter")
 gate("grouped Q2 sales by product: widget 600, gadget 250",
      grp.get("status") == "done" and "widget: 600" in grp.get("answer", "")
      and "gadget: 250" in grp.get("answer", ""), grp.get("answer"))
 
-cmp = ctl.handle("compare Acme and Beta sales in the third quarter")
+cmp = ctl.turn("compare Acme and Beta sales in the third quarter")
 gate("compare names both figures and the winner",
      cmp.get("status") == "done" and "Acme" in cmp.get("answer", "")
      and "500" in cmp.get("answer", "") and "350" in cmp.get("answer", "")
      and "Acme had more" in cmp.get("answer", ""), cmp.get("answer"))
 
-reg = ctl.handle("which region had more amount in the fourth quarter")
+reg = ctl.turn("which region had more amount in the fourth quarter")
 gate("a different dimension and measure word resolve the same way",
      reg.get("status") == "done" and "north" in reg.get("answer", "")
      and "60" in reg.get("answer", ""), reg.get("answer"))
 
-yr = ctl.handle("which client had more sales in q3 2026")
+yr = ctl.turn("which client had more sales in q3 2026")
 gate("q3 2026 notation and an explicit year filter agree",
      yr.get("status") == "done" and "Globex" in yr.get("answer", ""),
      yr.get("answer"))
 
-wipe = ctl.handle("delete from sales where client = 'Acme'")
+wipe = ctl.turn("delete from sales where client = 'Acme'")
 gate("a write against the database is refused as read-only",
      wipe.get("status") == "abstain"
      and wipe.get("reason") == "read_only",
@@ -136,12 +136,12 @@ after = sqlite3.connect(path).execute(
     "SELECT COUNT(*) FROM sales").fetchone()[0]
 gate("and the data is untouched afterwards", after == len(ROWS), after)
 
-emp = ctl.handle("which employee had more sales in the third quarter")
+emp = ctl.turn("which employee had more sales in the third quarter")
 gate("an undeclared dimension is refused by name, not mapped to the nearest",
      emp.get("status") == "abstain" and emp.get("reason") == "no_dimension"
      and "client" in str(emp.get("detail")), emp.get("detail"))
 
-lst = ctl.handle("list databases")
+lst = ctl.turn("list databases")
 gate("list databases shows the connection and its declared roles",
      lst.get("status") == "done" and "sales" in lst.get("answer", ""), lst)
 
@@ -164,12 +164,12 @@ def make_biz_db():
 
 
 bctl = scratch()
-bconn = bctl.handle("connect database %s" % make_biz_db())
+bconn = bctl.turn("connect database %s" % make_biz_db())
 gate("connecting the business table declares gains/expenses/spend measures",
      bconn.get("status") == "done" and "gains:measure" in str(bconn.get("answer")),
      (bconn.get("status"), str(bconn.get("answer"))[:140]))
 
-roi = bctl.handle("what is the roi per client in november")
+roi = bctl.turn("what is the roi per client in november")
 gate("named roi over a connected database uses the calc formula",
      roi.get("status") == "done" and "Acme" in roi.get("answer", "")
      and "200.00%" in roi.get("answer", "")
@@ -180,23 +180,23 @@ gate("and the evidence carries the named metric mode",
      ev.get("mode") == "named_metric" and ev.get("metric") == "roi"
      and ev.get("dimension") == "client", ev)
 
-asp = bctl.handle("roi on ad spend per campaign in november")
+asp = bctl.turn("roi on ad spend per campaign in november")
 gate("roi on ad spend switches the cost base to spend",
      asp.get("status") == "done" and "500.00%" in asp.get("answer", "")
      and "(gains - spend) / spend" in asp.get("answer", ""),
      asp.get("answer"))
 
-flt = bctl.handle("roi for acme in november")
+flt = bctl.turn("roi for acme in november")
 gate("a bare group-value filter answers only that group",
      flt.get("status") == "done" and "Acme" in flt.get("answer", "")
      and "Beta" not in flt.get("answer", ""), flt.get("answer"))
 
-grow = bctl.handle("revenue growth in november")
+grow = bctl.turn("revenue growth in november")
 gate("growth compares against the equal window before (3600 vs 1000)",
      grow.get("status") == "done" and "260.00%" in grow.get("answer", ""),
      grow.get("answer"))
 
-miss = ctl.handle("what is the roi per client in november")
+miss = ctl.turn("what is the roi per client in november")
 gate("named metric without the columns is refused naming them (sales db has amount only)",
      miss.get("status") == "abstain" and "gains" in str(miss.get("detail")),
      (miss.get("status"), miss.get("detail")))
@@ -233,7 +233,7 @@ def fake_research(topic, target_words):
 
 rctl._research_run = fake_research
 
-rep = rctl.handle("research about tide clocks and harbour bells and "
+rep = rctl.turn("research about tide clocks and harbour bells and "
                   "give me a 200 word report")
 ev = (rep.get("evidence") or [{}])[0]
 body = open(ev.get("file") or "/nonexistent").read() if ev.get("file") else ""
@@ -248,7 +248,7 @@ gate("and its material cites the owner's folder, with no research needed",
      ("tide clocks" in body.lower(), "harbour bells" in body.lower(), calls))
 
 calls_before = len(calls)
-rep2 = rctl.handle("research about quartz oscillators and give me a "
+rep2 = rctl.turn("research about quartz oscillators and give me a "
                    "200 word report")
 ev2 = (rep2.get("evidence") or [{}])[0]
 body2 = open(ev2.get("file") or "/nonexistent").read() if ev2.get("file") else ""
@@ -261,7 +261,7 @@ gate("a topic the folder does not hold is researched",
 rctl._research_run = lambda topic, tw: {
     "claims": [], "sources": [], "words": 0,
     "blocked": "search unreachable: connection refused"}
-rep3 = rctl.handle("research about unobtainium springs and give me a "
+rep3 = rctl.turn("research about unobtainium springs and give me a "
                    "200 word report")
 ev3 = (rep3.get("evidence") or [{}])[0]
 gate("when research is unreachable the gap is named, never filled in",
@@ -270,7 +270,7 @@ gate("when research is unreachable the gap is named, never filled in",
      and ev3.get("gaps") and "unobtainium" in str(ev3.get("gaps")),
      (rep3.get("status"), ev3.get("gaps")))
 
-rep4 = rctl.handle("give me a 1 page report on tide clocks")
+rep4 = rctl.turn("give me a 1 page report on tide clocks")
 ev4 = (rep4.get("evidence") or [{}])[0]
 gate("a page is 500 words when the length is asked for in pages",
      rep4.get("status") == "done" and ev4.get("target_words") == 500
@@ -278,39 +278,39 @@ gate("a page is 500 words when the length is asked for in pages",
      (rep4.get("status"), ev4.get("target_words"), ev4.get("topics")))
 
 # --- business math over the same book ---------------------------------------
-avg = ctl.handle("average sales by client in the third quarter")
+avg = ctl.turn("average sales by client in the third quarter")
 gate("average sales by client in Q3: Globex 900, Acme 250",
      avg.get("status") == "done" and "Globex: 900" in avg.get("answer", "")
      and "Acme: 250" in avg.get("answer", ""), avg.get("answer"))
 
-cnt = ctl.handle("how many sales by client in the third quarter")
+cnt = ctl.turn("how many sales by client in the third quarter")
 gate("count of sales by client in Q3: Acme 2, Beta 1, Globex 1",
      cnt.get("status") == "done" and "Acme: 2" in cnt.get("answer", "")
      and "Globex: 1" in cnt.get("answer", ""), cnt.get("answer"))
 
-tot = ctl.handle("total sales in the third quarter")
+tot = ctl.turn("total sales in the third quarter")
 gate("total sales in Q3 with no dimension named: 1750",
      tot.get("status") == "done" and "1750" in tot.get("answer", ""),
      tot.get("answer"))
 
-shr = ctl.handle("what share of sales in the third quarter did Globex have")
+shr = ctl.turn("what share of sales in the third quarter did Globex have")
 gate("Globex share of Q3 sales is 51.4 percent",
      shr.get("status") == "done" and "51.4%" in shr.get("answer", ""),
      shr.get("answer"))
 
-gro = ctl.handle("sales growth by client from second quarter to "
+gro = ctl.turn("sales growth by client from second quarter to "
                  "third quarter")
 gate("growth Q2->Q3 by client: Acme +400.0%, Globex +157.1%",
      gro.get("status") == "done" and "+400.0%" in gro.get("answer", "")
      and "+157.1%" in gro.get("answer", ""), gro.get("answer"))
 
-big = ctl.handle("which client had the largest single sale in the "
+big = ctl.turn("which client had the largest single sale in the "
                  "third quarter")
 gate("largest single sale names the row, not an aggregate",
      big.get("status") == "done" and "900" in big.get("answer", "")
      and "2026-07-21" in big.get("answer", ""), big.get("answer"))
 
-empty_q = ctl.handle("which client had more sales in the third quarter "
+empty_q = ctl.turn("which client had more sales in the third quarter "
                      "of 1999")
 gate("a period with no rows refuses as no_rows, not as a zero total",
      empty_q.get("status") == "abstain"
@@ -318,14 +318,14 @@ gate("a period with no rows refuses as no_rows, not as a zero total",
      (empty_q.get("status"), empty_q.get("reason")))
 
 # --- top-N lists, the CSV/XLSX offer, and the download buttons --------------
-top = ctl.handle("give me the top 2 clients by sales in the third quarter")
+top = ctl.turn("give me the top 2 clients by sales in the third quarter")
 gate("top-2 clients list ends with the CSV/XLSX offer",
      top.get("status") == "done" and "Globex" in top.get("answer", "")
      and "Want a CSV or XLSX?" in top.get("answer", "")
      and top.get("export_offer") is True,
      top.get("answer"))
 
-dl = ctl.handle("download the last list as csv")
+dl = ctl.turn("download the last list as csv")
 files = dl.get("downloads") or []
 body = open(files[0]["path"]).read() if files else ""
 gate("download-as-csv returns a download carrying the list",
@@ -335,8 +335,8 @@ gate("download-as-csv returns a download carrying the list",
      and "Globex" in body and "900" in body,
      (dl.get("status"), files))
 
-grp2 = ctl.handle("how much sales by product in the second quarter")
-yes = ctl.handle("yes")
+grp2 = ctl.turn("how much sales by product in the second quarter")
+yes = ctl.turn("yes")
 yfiles = yes.get("downloads") or []
 gate("saying yes to the offer returns both formats",
      yes.get("status") == "done" and len(yfiles) == 2
@@ -353,7 +353,7 @@ for f in yfiles:
             "widget" in zf.read("xl/worksheets/sheet1.xml").decode()
 gate("and the xlsx is a real workbook a reader can open", xlsx_ok)
 
-direct = ctl.handle("how much sales by client in the first quarter as xlsx")
+direct = ctl.turn("how much sales by client in the first quarter as xlsx")
 dfiles = direct.get("downloads") or []
 gate("asking for the format in the question attaches it immediately",
      direct.get("status") == "done" and len(dfiles) == 1
@@ -382,8 +382,8 @@ with open(csvpath, "w", newline="") as fh:
     w.writerow(["client", "product", "region", "amount", "sale_date"])
     w.writerows(ROWS)
 fctl = scratch()
-fc = fctl.handle("connect database %s" % csvpath)
-fq = fctl.handle("which client had more sales in the third quarter")
+fc = fctl.turn("connect database %s" % csvpath)
+fq = fctl.turn("which client had more sales in the third quarter")
 gate("a CSV file connects and answers the same question",
      fc.get("status") == "done" and fq.get("status") == "done"
      and "Globex" in fq.get("answer", "") and "900" in fq.get("answer", ""),
@@ -391,22 +391,22 @@ gate("a CSV file connects and answers the same question",
 
 # --- phrasing robustness: the way a person actually asks ----------------------
 import datetime as _dt
-money = ctl.handle("how much money did we make in the third quarter")
+money = ctl.turn("how much money did we make in the third quarter")
 gate("money is a measure word: Q3 total without naming a column",
      money.get("status") == "done" and "1750" in money.get("answer", ""),
      money.get("answer"))
 
-phrased = ctl.handle("which of my clients brought in the most revenue in q3")
+phrased = ctl.turn("which of my clients brought in the most revenue in q3")
 gate("clients/revenue phrasing resolves to client/amount",
      phrased.get("status") == "done"
      and "Globex" in phrased.get("answer", ""), phrased.get("answer"))
 
-low1 = ctl.handle("which client had the lowest sales in the first quarter")
+low1 = ctl.turn("which client had the lowest sales in the first quarter")
 gate("lowest inverts the ranking: Globex 50 in Q1",
      low1.get("status") == "done" and "Globex" in low1.get("answer", "")
      and "least" in low1.get("answer", ""), low1.get("answer"))
 
-bym = ctl.handle("sales by month in 2026")
+bym = ctl.turn("sales by month in 2026")
 gate("by month groups over the date column: 2026-07 totals 1200",
      bym.get("status") == "done" and "2026-07: 1200" in bym.get("answer", ""),
      bym.get("answer"))
@@ -420,7 +420,7 @@ _exp = {}
 for _c, _p, _r, _a, _d in ROWS:
     if int(_d[:4]) == _lq_year and (_lq - 1) * 3 < int(_d[5:7]) <= _lq * 3:
         _exp[_c] = _exp.get(_c, 0) + _a
-rel = ctl.handle("which client had the most sales last quarter")
+rel = ctl.turn("which client had the most sales last quarter")
 if _exp:
     gate("last quarter resolves relative to today (%d Q%d)" % (_lq_year, _lq),
          rel.get("status") == "done"
@@ -431,7 +431,7 @@ else:
          rel.get("status") == "abstain" and rel.get("reason") == "no_rows",
          (rel.get("status"), rel.get("reason")))
 
-topq = ctl.handle("top client last quarter")
+topq = ctl.turn("top client last quarter")
 gate("bare 'top client last quarter' is understood as a ranking question",
      topq.get("status") in ("done", "abstain"), topq.get("status"))
 

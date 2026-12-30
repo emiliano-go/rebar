@@ -137,13 +137,13 @@ def case_records(c, rng):
     for _ in range(rng.randint(4, 7)):
         tool, text = create_sentence(rng)
         before = c.state(user)
-        r = c.handle(user, text)
+        r = c.turn(user, text)
         c.check_create(user, tool, r, before, text)
         if r and r.get("status") == "pending_confirm":
             c.resolve(user, r, before, rng, tool, text)
         c.check_store(user, tool, text)
         if rng.random() < 0.4:
-            c.check_query(user, tool, c.handle(user, "show my %s" % tool))
+            c.check_query(user, tool, c.turn(user, "show my %s" % tool))
 
 
 def case_corrections(c, rng):
@@ -151,7 +151,7 @@ def case_corrections(c, rng):
     user = "alice"
     tool, text = create_sentence(rng)
     before = c.state(user)
-    r = c.handle(user, text)
+    r = c.turn(user, text)
     c.check_create(user, tool, r, before, text)
     if r and r.get("status") == "pending_confirm":
         c.resolve(user, r, before, rng, tool, text)
@@ -166,19 +166,19 @@ def case_corrections(c, rng):
     op = rng.choice(["delete", "edit", "restate", "stale"])
     before = c.state(user)
     if op == "delete":
-        r = c.handle(user, "delete the %s %s" % (label, tool.rstrip("s")))
+        r = c.turn(user, "delete the %s %s" % (label, tool.rstrip("s")))
     elif op == "edit":
         field = rng.choice(sorted(NUMBER_FIELDS & set(row)) or ["qty"])
-        r = c.handle(user, "change the %s %s to %s"
+        r = c.turn(user, "change the %s %s to %s"
                      % (label, field, rng.choice(["3", "7", "12.5"])))
     elif op == "restate":
-        r = c.handle(user, text)
+        r = c.turn(user, text)
     else:
         # a stale gate: arm one, do something else, then say yes
-        r = c.handle(user, "delete the %s %s" % (label, tool.rstrip("s")))
+        r = c.turn(user, "delete the %s %s" % (label, tool.rstrip("s")))
         if r and r.get("status") == "pending_confirm":
-            c.handle(user, "show my %s" % tool)
-            r2 = c.handle(user, rng.choice(CONFIRM))
+            c.turn(user, "show my %s" % tool)
+            r2 = c.turn(user, rng.choice(CONFIRM))
             if r2 and r2.get("status") == "done":
                 after = c.load(user, tool)
                 if any(x.get("id") == row.get("id") for x in after):
@@ -201,8 +201,8 @@ def case_determinism(c, rng):
         a = engine.ToolCtl(user="u", data=os.path.join(c.root, "det%d-a" % i))
         b = engine.ToolCtl(user="u", data=os.path.join(c.root, "det%d-b" % i))
         try:
-            r1 = norm(a.handle(text))
-            r2 = norm(b.handle(text))
+            r1 = norm(a.turn(text))
+            r2 = norm(b.turn(text))
             if r1 != r2:
                 c.fail("nondeterministic", "%r\n  A: %s\n  B: %s"
                        % (text, json.dumps(r1, default=str)[:300],
@@ -243,7 +243,7 @@ def case_paraphrase(c, rng):
             world = engine.ToolCtl(user="u", data=os.path.join(
                 c.root, "par-%s-%d" % (tool, i)))
             try:
-                r = world.handle(text)
+                r = world.turn(text)
                 rows = world._load((r or {}).get("tool") or tool)
                 results.append((text, norm(r), [core(x) for x in rows or []]))
             finally:
@@ -406,7 +406,7 @@ def case_mcp(c, rng):
         if not entry.get("description"):
             c.fail("manifest_empty_description", name)
 
-    seeded = ctl.handle("i spent 5 on coffee")
+    seeded = ctl.turn("i spent 5 on coffee")
     if not seeded or seeded.get("status") != "done":
         c.fail("mcp_seed_failed", seeded)
         return
@@ -503,23 +503,23 @@ def case_org(c, rng):
         c.tick()
         if (other._settings_load() or {}).get("org_marker") is not None:
             c.fail("org_settings_leak", "%s reads acme's settings" % name)
-    created = a.handle("i spent 5 on coffee")
+    created = a.turn("i spent 5 on coffee")
     if not created or created.get("status") != "done":
         c.fail("org_seed_failed", created)
         return
     for name, other in (("beta", b), ("alice", u)):
         c.tick()
-        r = other.handle("show my expenses")
+        r = other.turn("show my expenses")
         if any(x.get("item") == "coffee" for x in (r.get("records") or [])):
             c.fail("org_record_leak", "%s sees acme's coffee" % name)
-    armed = a.handle("delete the coffee expense")
+    armed = a.turn("delete the coffee expense")
     if armed and armed.get("status") == "pending_confirm":
-        b.handle("yes")
+        b.turn("yes")
         c.tick()
         if not any(x.get("item") == "coffee" for x in c.load("org-acme",
                                                             "expenses")):
             c.fail("cross_org_confirm_applied", "beta confirmed acme's gate")
-        a.handle("no")
+        a.turn("no")
 
 
 def case_edges(c, rng):
@@ -532,7 +532,7 @@ def case_edges(c, rng):
     ctl = c.worlds["alice"]
 
     def turn(text):
-        return ctl.handle(text)
+        return ctl.turn(text)
 
     r = turn("i spent 12.999 on lunch")
     rows = c.load("alice", "expenses")
@@ -616,7 +616,7 @@ def case_edges(c, rng):
                  "\U0001f600" * 500):
         c.tick()
         try:
-            r = ctl.handle(text)
+            r = ctl.turn(text)
         except Exception as exc:  # noqa: BLE001 - a crash is the finding
             c.fail("hostile_turn_crash", "%r: %s: %s"
                   % (text[:20], type(exc).__name__, exc))

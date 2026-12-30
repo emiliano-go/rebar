@@ -313,7 +313,7 @@ class TestChatCqFallbackHttpIntegration(unittest.TestCase):
     def test_conditional_write_mutation_guard_blocks_hypothetical_expense(self):
         with tempfile.TemporaryDirectory(prefix="rebar_cond_guard_") as tmpdir:
             ctl = rebar_api.tool_ctl.ToolCtl(user="cond_guard_user", data=tmpdir)
-            res = ctl.handle("if I spent over 50 dollars on coffee, tell me my motto")
+            res = ctl.turn("if I spent over 50 dollars on coffee, tell me my motto")
             self.assertEqual(res.get("status"), "abstain")
             self.assertNotEqual(res.get("status"), "done")
             loaded = sqlite_store.load_records(ctl.data, "expenses")

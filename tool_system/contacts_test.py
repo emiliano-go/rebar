@@ -66,65 +66,65 @@ def rec_field(field, val):
 
 
 # 1. create from data: noun-titled record, date field filled
-r = ctl.handle("Add a contact for Pablo with a birthday on Friday")
+r = ctl.turn("Add a contact for Pablo with a birthday on Friday")
 check(r, {"status": "done", "action": "create", "tool": "contacts",
           "record": rec_field("title", "pablo")}, "create Pablo (noun title)")
 check(r, {"record": rec_field("birthday", WEEK["friday"])},
       "  -> birthday resolved to the Friday of this week")
 
 # 2. create with a place field (hard field for this tool)
-r = ctl.handle("Add a contact for Lucia with a birthday on Wednesday in Montevideo")
+r = ctl.turn("Add a contact for Lucia with a birthday on Wednesday in Montevideo")
 check(r, {"status": "done", "action": "create",
           "record": rec_field("city", "Montevideo")}, "create Lucia (city)")
 
 # 3. create Ana
-r = ctl.handle("Add a contact for Ana with a birthday on Saturday in Berlin")
+r = ctl.turn("Add a contact for Ana with a birthday on Saturday in Berlin")
 check(r, {"status": "done", "record": rec_field("title", "ana")},
       "create Ana")
 
 # 4. gated edit: target classified by the date type
-r = ctl.handle("Change the Pablo contact to Tuesday")
+r = ctl.turn("Change the Pablo contact to Tuesday")
 check(r, {"status": "pending_confirm", "action": "edit"},
       "edit Pablo -> pending gate")
-r = ctl.handle("confirm")
+r = ctl.turn("confirm")
 check(r, {"status": "done", "record": rec_field("birthday", WEEK["tuesday"])},
       "  -> confirmed, birthday now Tuesday")
 
 # 5. query: list all
-r = ctl.handle("What contacts do I have?")
+r = ctl.turn("What contacts do I have?")
 check(r, {"status": "done", "action": "query", "records": n_records(3)},
       "query all (3 records)")
 
 # 5b. rename of a saved contact is a record edit, never a file operation
 # (a bare period in "Dr." once sent this to the file lane, and "rename" was
 # not an edit verb, so it was refused with a file-path message)
-r = ctl.handle("Rename the Pablo contact to Pablito")
+r = ctl.turn("Rename the Pablo contact to Pablito")
 check(r, {"status": "pending_confirm", "action": "edit", "tool": "contacts"},
       "rename Pablo contact -> edit, pending gate")
-r = ctl.handle("never mind")
+r = ctl.turn("never mind")
 check(r, {"status": "declined"}, "  -> rename declined")
-r = ctl.handle("Rename Dr. Ana contact to Ana Lopes")
+r = ctl.turn("Rename Dr. Ana contact to Ana Lopes")
 check(r, {"status": "pending_confirm", "action": "edit", "tool": "contacts"},
       "rename with a period in the name -> record edit, not files")
-r = ctl.handle("never mind")
+r = ctl.turn("never mind")
 check(r, {"status": "declined"}, "  -> second rename declined")
 
 # 6. delete is a declared action and stays behind the confirm gate
-r = ctl.handle("Delete the Ana contact")
+r = ctl.turn("Delete the Ana contact")
 check(r, {"status": "pending_confirm", "action": "delete"},
       "delete asks confirmation")
-r = ctl.handle("never mind")
+r = ctl.turn("never mind")
 check(r, {"status": "declined"}, "  -> delete declined")
 
 # 7. nonexistent record
-r = ctl.handle("Change the Pedro contact to Sunday")
+r = ctl.turn("Change the Pedro contact to Sunday")
 check(r, {"status": "abstain", "reason": "nonexistent"},
       "edit Pedro -> nonexistent")
 
 # 8. gate decline leaves state untouched
-r = ctl.handle("Change the Ana contact to Sunday")
+r = ctl.turn("Change the Ana contact to Sunday")
 check(r, {"status": "pending_confirm"}, "edit Ana -> pending gate")
-r = ctl.handle("never mind")
+r = ctl.turn("never mind")
 check(r, {"status": "declined"}, "  -> declined")
 state = ctl._load("contacts")
 ana = [x for x in state if x.get("title") == "ana"][0]
@@ -132,7 +132,7 @@ check({"v": ana.get("birthday")}, {"v": WEEK["saturday"]},
       "  -> Ana birthday unchanged")
 
 # 9. hard-field query: city excludes non-matching records
-r = ctl.handle("Show the contacts in Berlin")
+r = ctl.turn("Show the contacts in Berlin")
 check(r, {"status": "done", "records": title_of("ana")},
       "query hard field (city=Berlin -> Ana only)")
 

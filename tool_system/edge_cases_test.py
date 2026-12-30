@@ -90,7 +90,7 @@ def controller(name, auto_web=False):
 
 
 def say(c, text, files=None):
-    return c.handle(text, files=files)
+    return c.turn(text, files=files)
 
 
 # ---------- A/B. follow-ups after docs, web and record answers ----------

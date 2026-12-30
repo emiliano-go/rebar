@@ -321,7 +321,7 @@ def synthetic_archive():
         ing = ctl._docs_ingest(corpus)
         gate("the synthetic archive ingests", ing.get("status") == "done",
              ing)
-        r = ctl.handle("where does my sister live?")
+        r = ctl.turn("where does my sister live?")
         gate("a store with no record hands the question to the archive",
              isinstance(r, dict) and r.get("tool") == "docs"
              and r.get("status") == "done", r)

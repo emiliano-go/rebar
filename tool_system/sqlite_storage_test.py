@@ -37,7 +37,7 @@ def test_crud_and_wal():
     try:
         ctl = tool_ctl.ToolCtl(data=root, user="default")
         # Create
-        r = ctl.handle("add milk to my shopping list")
+        r = ctl.turn("add milk to my shopping list")
         assert r.get("status") == "done", f"create failed: {r}"
         # Read
         rows = ctl._load("shopping")
@@ -52,16 +52,16 @@ def test_crud_and_wal():
             conn.close()
         assert str(mode).lower() == "wal", f"expected WAL mode, got {mode!r}"
         # Update (mark bought / edit)
-        r2 = ctl.handle("change milk qty to 3")
+        r2 = ctl.turn("change milk qty to 3")
         if r2.get("status") == "pending_confirm":
-            r2 = ctl.handle("confirm")
+            r2 = ctl.turn("confirm")
         assert r2.get("status") == "done", f"edit failed: {r2}"
         rows = ctl._load("shopping")
         assert rows[0]["qty"] == 3, f"expected qty 3, got {rows}"
         # Delete
-        r3 = ctl.handle("remove milk from shopping")
+        r3 = ctl.turn("remove milk from shopping")
         if r3.get("status") == "pending_confirm":
-            r3 = ctl.handle("confirm")
+            r3 = ctl.turn("confirm")
         assert r3.get("status") == "done", f"delete failed: {r3}"
         rows = ctl._load("shopping")
         assert rows == [], f"expected empty shopping after delete, got {rows}"
@@ -130,7 +130,7 @@ def test_cross_process_concurrent_writes():
             "sys.path.insert(0, sys.argv[2]); "
             "import rebartools.tool_ctl as tc; "
             "c = tc.ToolCtl(data=sys.argv[3], user='default'); "
-            "r = c.handle('add ' + sys.argv[4] + ' to my shopping list'); "
+            "r = c.turn('add ' + sys.argv[4] + ' to my shopping list'); "
             "assert r.get('status') == 'done', r"
         )
         p1 = subprocess.Popen(

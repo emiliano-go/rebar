@@ -97,8 +97,8 @@ gate("a correction that names a request keeps the request",
 
 # 2. a dated correction lands and replaces, with the date it named
 ctl, client = scratch()
-ctl.handle("Remember that my home town is montevideo since 2019")
-got = ctl.handle("No, my home town is salto since 2022")
+ctl.turn("Remember that my home town is montevideo since 2019")
+got = ctl.turn("No, my home town is salto since 2022")
 rec = got.get("record") or {}
 gate("a correction phrased as one now lands", got.get("status") == "done",
      (got.get("status"), got.get("reason")))
@@ -122,8 +122,8 @@ if len(current) == 1 and len(replaced) == 1:
 
 # 3. an undated correction begins now rather than inheriting the old year
 ctl, client = scratch()
-ctl.handle("Remember that my home town is montevideo since 2019")
-got = ctl.handle("nope, my home town is salto")
+ctl.turn("Remember that my home town is montevideo since 2019")
+got = ctl.turn("nope, my home town is salto")
 rec = got.get("record") or {}
 gate("an undated correction lands too", got.get("status") == "done",
      got.get("status"))
@@ -144,7 +144,7 @@ else:
 # 4. the control: a determiner-led sentence is still not a correction
 ctl, client = scratch()
 before = len(facts(client))
-got = ctl.handle("no milk in the fridge")
+got = ctl.turn("no milk in the fridge")
 after = len(facts(client))
 gate("a determiner-led sentence still does not become a fact",
      after == before and got.get("status") != "done",

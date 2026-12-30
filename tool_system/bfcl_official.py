@@ -14,7 +14,7 @@ official checkers from ``bfcl-eval`` 2025.6.11 (the last v3 evaluator):
                  multi_turn_miss_param, multi_turn_long_context
 
 Each instance's own function list is registered in a fresh Rebar session and
-the user turn goes through ``ToolCtl.handle()``.  Rebar's structured calls are
+the user turn goes through ``ToolCtl.turn()``.  Rebar's structured calls are
 converted to the evaluator's decoded form and handed to the official checkers
 (``ast_checker``, ``multi_turn_checker``); relevance/irrelevance follow the
 official ``eval_runner`` logic.  The overall number uses the official v3
@@ -252,7 +252,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                               "tool": gate_decision.tool}
                     raw_calls = []
                 else:
-                    result = ctl.handle(query)
+                    result = ctl.turn(query)
                     raw_calls = calls_from_result(result, specs)
                     if _is_irrelevance(category) and gate is not None \
                             and raw_calls:
@@ -311,7 +311,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                             if forced_calls:
                                 result, raw_calls = forced, forced_calls
                     if not raw_calls:
-                        result = ctl.handle("%s (using %s)" % (query, hint))
+                        result = ctl.turn("%s (using %s)" % (query, hint))
                         raw_calls = calls_from_result(result, specs)
             elif raw_calls and not _is_irrelevance(category) \
                     and not _is_relevance(category):
@@ -338,7 +338,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                         retry = _forced_handle(query, specs, hint, category,
                                                idx, tag="retry")
                         if retry is None:
-                            retry = ctl.handle(query)
+                            retry = ctl.turn(query)
                         retried = calls_from_result(retry, specs)
                         if retried and _expects_one_call(category):
                             # the retry is still one request: a fan-out that

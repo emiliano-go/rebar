@@ -124,18 +124,18 @@ try:
     # refusal comes back as the call's error. Both are the same contract.
     tool_ctl.ToolCtl(user="bench", data=SCRATCH,
                      registry={"tools": entries() + [wrong]}
-                     ).handle("hello")
+                     ).turn("hello")
     refused, why = False, "accepted a keyword field named wine"
 except Exception as exc:
     refused, why = "wine" in str(exc), str(exc)[:80]
 check("a malformed entry is refused", refused, why)
 
 # --- 2. it routes on its own keywords -------------------------------------
-r = ctl.handle("What is in my cellar?")
+r = ctl.turn("What is in my cellar?")
 check("the unseen tool answers a query", r.get("tool") == "cellar", said(r))
 
 # --- 3. a record can be created through it --------------------------------
-created = ctl.handle("Add a rioja to the cellar with a vintage on 09/12/26")
+created = ctl.turn("Add a rioja to the cellar with a vintage on 09/12/26")
 check("a record is created", created.get("status") == "done", said(created))
 
 rows = []
@@ -147,7 +147,7 @@ check("the record is in the archive the entry named", len(rows) == 1,
       json.dumps(rows[:1])[:80])
 
 # --- 4. and comes back out ------------------------------------------------
-back = ctl.handle("What is in my cellar?")
+back = ctl.turn("What is in my cellar?")
 rows_back = back.get("records") or []
 check("the record answers a query",
       [r.get("title") for r in rows_back] == ["rioja"],
@@ -166,14 +166,14 @@ check("the unseen tool carries temporal validity", bool(ev.get("since")),
 
 # --- 5. the control: the same words with no cellar ------------------------
 blind = controller("blind", False)
-nr = blind.handle("What is in my cellar?")
+nr = blind.turn("What is in my cellar?")
 check("without the entry, nothing answers", nr.get("tool") != "cellar", said(nr))
-nc = blind.handle("Add a rioja to the cellar with a vintage on 09/12/26")
+nc = blind.turn("Add a rioja to the cellar with a vintage on 09/12/26")
 check("without the entry, no record is invented",
       nc.get("status") != "done" or nc.get("tool") != "cellar", said(nc))
 
 # --- 6. a tool is not a licence to invent ---------------------------------
-other = ctl.handle("Is there a barolo in my cellar?")
+other = ctl.turn("Is there a barolo in my cellar?")
 # `ask` echoes the question back, so it is not a claim: the answer fields are.
 _claim = {k: v for k, v in other.items() if k != "ask"}
 check("a wine that was never stored is not claimed",

@@ -32,14 +32,14 @@ def gate(name, cond, note=""):
 # a price. What the owner has in the cupboard is a different question and is
 # refused by name, so a lesson must not be built on it
 ctl = tool_ctl.ToolCtl(user="probe", data=DATA)
-ctl.handle("Remember that my coffee is dark")
+ctl.turn("Remember that my coffee is dark")
 asked = "how much did i buy milk for"
-before = ctl.handle(asked)
+before = ctl.turn(asked)
 gate("the question misroutes before any correction",
      before.get("tool") == "shopping", before.get("tool"))
 
 # the correction itself
-cor = ctl.handle("no, that's the expenses tool")
+cor = ctl.turn("no, that's the expenses tool")
 row = (ctl._corrections_get() or [{}])[0]
 gate("a correction of intent is answered, not swallowed",
      cor.get("status") in ("done", "abstain"), cor.get("status"))
@@ -60,8 +60,8 @@ gate("it changes no stored record: a correction of intent writes no row",
 # in the cupboard, and if that were recorded the system would answer "what do i
 # have" with "what did i spend" on every rewording of it
 stock_before = len(ctl._corrections_get() or [])
-ctl.handle("how much milk do i have")
-refused = ctl.handle("no, that's the expenses tool")
+ctl.turn("how much milk do i have")
+refused = ctl.turn("no, that's the expenses tool")
 gate("a correction of an on-hand question is refused by name",
      refused.get("status") == "abstain" and refused.get("reason") == "no_stock"
      and "on hand" in (refused.get("advice") or ""),
@@ -75,7 +75,7 @@ gate("a subject no row holds is refused, not totalled, when the tool is forced",
      (cor.get("status"), cor.get("reason"), cor.get("sum")))
 
 # the same question, asked again: the lesson holds
-again = ctl.handle(asked)
+again = ctl.turn(asked)
 gate("the same question is answered by the corrected tool next time",
      again.get("tool") == "expenses", again.get("tool"))
 gate("and it says so, so the owner can see the lesson working",
@@ -84,26 +84,26 @@ gate("and it says so, so the owner can see the lesson working",
      again.get("note"))
 
 # a different question is untouched by it
-other = ctl.handle("what is my coffee")
+other = ctl.turn("what is my coffee")
 gate("another question is not dragged along by the correction",
      other.get("tool") == "facts" and not other.get("corrected_tool"),
      (other.get("tool"), other.get("corrected_tool")))
 
 # sentences that only look like corrections
-ctl.handle("what is my coffee")
+ctl.turn("what is my coffee")
 only = len(ctl._corrections_get())
-bare = ctl.handle("no, that's the milk")
+bare = ctl.turn("no, that's the milk")
 gate("naming something that is not a tool corrects nothing",
      len(ctl._corrections_get()) == only and not bare.get("correction"),
      (len(ctl._corrections_get()), bare.get("reason")))
-req = ctl.handle("no, add milk to the shopping list")
+req = ctl.turn("no, add milk to the shopping list")
 gate("a sentence that carries a request is that request",
      req.get("action") == "create" and len(ctl._corrections_get()) == only,
      (req.get("action"), len(ctl._corrections_get())))
 
 # correcting the same question twice replaces rather than piles up
-ctl.handle(asked)
-ctl.handle("i meant shopping")
+ctl.turn(asked)
+ctl.turn("i meant shopping")
 gate("re-correcting replaces the earlier correction rather than piling up",
      len(ctl._corrections_get()) == only,
      len(ctl._corrections_get()))
@@ -114,7 +114,7 @@ gate("the later instruction is the one that stands",
 
 # a correction with nothing to correct
 fresh = tool_ctl.ToolCtl(user="probe", data=tempfile.mkdtemp(prefix="ic2_"))
-orphan = fresh.handle("that should have been the meds tool")
+orphan = fresh.turn("that should have been the meds tool")
 gate("a correction with no question to correct says so and keeps nothing",
      orphan.get("reason") == "no_tool"
      and fresh._corrections_get() == [], orphan.get("reason"))
@@ -128,8 +128,8 @@ forms = {
 seen = {}
 for sentence, want in forms.items():
     c2 = tool_ctl.ToolCtl(user="probe", data=tempfile.mkdtemp(prefix="ic3_"))
-    c2.handle("how much did i buy milk for")
-    r2 = c2.handle(sentence)
+    c2.turn("how much did i buy milk for")
+    r2 = c2.turn(sentence)
     seen[sentence] = (r2.get("correction") or {}).get("tool") or r2.get("tool")
 gate("each phrasing a person uses reaches the same tool",
      all(v == "expenses" for v in seen.values()), seen)

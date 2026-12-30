@@ -58,7 +58,7 @@ ctl._web_lookup = fake_lookup
 # 1. auto-web off: the offer is the answer, and nothing is searched
 ctl._auto_web = False
 calls.clear()
-r = ctl.handle("what is bash?")
+r = ctl.turn("what is bash?")
 gate("auto-web off returns an offer",
      r.get("status") == "abstain" and r.get("reason") == "no_tool", r)
 gate("the offer says it can search online",
@@ -80,7 +80,7 @@ gate("_web_definition offers instead of searching",
 
 # 2. the person agrees: "web" performs the lookup
 calls.clear()
-r2 = ctl.handle("web")
+r2 = ctl.turn("web")
 gate("typing web performs the lookup", bool(calls), calls)
 gate("the lookup answers the refused definition",
      r2.get("status") == "done" and r2.get("tool") == "web", r2)
@@ -88,7 +88,7 @@ gate("the lookup answers the refused definition",
 # 3. auto-web on: the lookup happens directly
 ctl._auto_web = True
 calls.clear()
-r3 = ctl.handle("what is bash?")
+r3 = ctl.turn("what is bash?")
 gate("auto-web on searches directly", bool(calls), calls)
 gate("auto-web on keeps the web answer",
      r3.get("status") == "done" and r3.get("tool") == "web", r3)

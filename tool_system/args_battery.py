@@ -200,9 +200,9 @@ def score(handler=None):
         ROOT = "/tmp/rebar_suites/args_item"
         shutil.rmtree(ROOT, ignore_errors=True)
         ctl = ToolCtl(user="default", data=ROOT)
-        r = ctl.handle(it["text"])
+        r = ctl.turn(it["text"])
         if r.get("status") == "pending_confirm":
-            ctl.handle("wait")
+            ctl.turn("wait")
         ok, why = _check(r, it["gold"])
         rows.append({"id": it["id"], "kind": it["kind"], "text": it["text"],
                      "status": r.get("status"), "tool": r.get("tool"),
