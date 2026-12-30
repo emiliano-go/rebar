@@ -54,7 +54,6 @@ KNOWN = Counter({
     ('tool_system/api_cq.py', 'organ.visual_organ'): 2,
     ('tool_system/api_get.py', 'organ.pointer_copy_runtime'): 1,
     ('tool_system/api_get.py', 'organ.visual_organ'): 1,
-    ('tool_system/api_graph_business.py', 'organ.internal'): 1,
     ('tool_system/api_graph_math.py', 'organ.internal'): 1,
     ('tool_system/api_graph_memory.py', 'organ.internal.fact_recall'): 3,
     ('tool_system/api_graph_reason.py', 'organ.internal'): 1,

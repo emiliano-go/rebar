@@ -7,7 +7,7 @@ import re
 import conversation_state
 from core_py.shared import pure_confirm, pure_decline
 from core_py.voice_lines import say
-business = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'business')
+from organ.graph import business_turn as business
 
 _WAITING: dict[str, business.Plan] = {}  # person and chat -> the change that asked for a yes
 _NO = re.compile(r"\s*(?:nope|cancel|stop|don't)[.!]?\s*$", re.IGNORECASE)
@@ -23,14 +23,15 @@ def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
         if _NO.match(text) or pure_decline(text):
             return {"text": say(None, "biz.cancelled"), "status": "done"}
         # anything else drops the plan: a later "yes" must not run it
-    got = business.answer(text, ctl._read, datetime.datetime.now().astimezone().date())
-    if got is None:
+    got = business.turn(text, ctl._read, datetime.datetime.now().astimezone().date())
+    if not got:
         return None
-    if isinstance(got, business.Plan):
-        _WAITING[user] = got
+    kind, value = got[0]
+    if kind == "plan":
+        _WAITING[user] = value
         conversation_state.bounded(_WAITING)
-        return {"text": got.intro, "status": "pending_confirm"}
-    return {"text": got, "status": "done"}
+        return {"text": value.intro, "status": "pending_confirm"}
+    return {"text": value, "status": "done"}
 
 
 def snapshot(user: str):
