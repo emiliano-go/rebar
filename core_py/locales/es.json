@@ -1542,6 +1542,18 @@
   "engine.confirm_cancel_job": [
    "¿Cancelar {ids} ({jobs})? Diga sí o no."
   ],
+  "engine.metric_lacks_columns": [
+   "a la métrica indicada le faltan columnas que este catálogo no tiene: {failures}"
+  ],
+  "engine.databases_read_only": [
+   "las bases de datos son de solo lectura aquí: haga una pregunta sobre los datos y se responde desde una conexión que no puede escribir"
+  ],
+  "engine.no_dimension_declared": [
+   "nada conectado tiene a la vez una agrupación y una medida que esta pregunta nombra. Agrupaciones: {dims}"
+  ],
+  "engine.no_group_named": [
+   "no se nombra ningún {dim} en la pregunta; los grupos son {groups}"
+  ],
   "table.count": [
    "Cantidad"
   ],

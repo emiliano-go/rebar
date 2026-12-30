@@ -1727,6 +1727,18 @@
   "engine.confirm_cancel_job": [
    "Cancel {ids} ({jobs})? Say yes or no."
   ],
+  "engine.metric_lacks_columns": [
+   "the named metric needs columns this catalogue lacks: {failures}"
+  ],
+  "engine.databases_read_only": [
+   "databases are read-only here: ask a question about the data and it is answered from a connection that cannot write"
+  ],
+  "engine.no_dimension_declared": [
+   "nothing connected has both a grouping and a measure this question names. Groupings: {dims}"
+  ],
+  "engine.no_group_named": [
+   "no {dim} named in the question; the groups are {groups}"
+  ],
   "table.count": [
    "Count"
   ],
