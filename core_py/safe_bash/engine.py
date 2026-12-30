@@ -53,10 +53,13 @@ temp-file + ``os.replace`` in the confined parent directory.
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 import os
 import stat as statmod
 import time
+
+from . import keyedit
 
 __all__ = ["Engine", "Policy", "Blocked", "ALLOWED_VERBS", "DSL_TEMPLATES"]
 
@@ -104,6 +107,16 @@ _FORBIDDEN_ANYWHERE = {"\x00"}
 # Verbs whose effect removes or replaces existing data and therefore want an
 # explicit confirmation (or a dry run) first.
 _DESTRUCTIVE = frozenset(("remove", "rmdir", "move", "copy"))
+
+
+
+def _all_at(data, needle):
+    """Byte offsets of every occurrence of needle, overlapping ones included."""
+    found, at = [], data.find(needle)
+    while at >= 0:
+        found.append(at)
+        at = data.find(needle, at + 1)
+    return found
 
 
 class Blocked(Exception):
@@ -864,7 +877,10 @@ class Engine:
         if count == 0:
             raise Blocked("old_not_found", path, path)
         if count > 1 and not all_occurrences:
-            raise Blocked("old_ambiguous", "%d occurrences" % count, path)
+            lines = [str(data[:at].count(b"\n") + 1)
+                     for at in _all_at(data, old)]
+            raise Blocked("old_ambiguous", "%d occurrences, on lines %s; make it unique"
+                          % (count, ", ".join(lines)), path)
         out = data.replace(old, new, -1 if all_occurrences else 1)
         if len(out) > self.p.max_write_bytes:
             raise Blocked("content_too_long")
@@ -873,25 +889,56 @@ class Engine:
         return eff, data, out
 
     def _do_edit(self, args, dry_run=False):
-        old = _unquote(args["old"]).encode("utf-8")
-        new = _unquote(args["new"]).encode("utf-8")
-        eff, data, out = self._replace_bytes(args["path"], old, new, False,
-                                            "edit")
+        path = args["path"]
+        old_text, new_text = _unquote(args["old"]), _unquote(args["new"])
+        data, _ = self._read_full(path, self.p.max_write_bytes)
+        keyed = self._keyed(path, data, old_text, new_text)
+        if keyed is not None:
+            out, eff = keyed
+        else:
+            eff, data, out = self._replace_bytes(
+                path, old_text.encode("utf-8"), new_text.encode("utf-8"),
+                False, "edit")
+            eff["shown"] = keyedit.shown(data, out)
         if dry_run:
             return eff
-        self._record({"op": "edit", "path": args["path"], "existed": True},
+        self._record({"op": "edit", "path": args["path"], "existed": True,
+                      "after_sha": hashlib.sha256(out).hexdigest()},
                      blob=data)
         self._atomic_write(args["path"], out)
         return eff
 
+    def _keyed(self, path, data, old, new):
+        """A structured file (JSON, YAML, TOML, INI, .env) is edited by its key or by one exact piece
+        of text that is not a key. (new bytes, effect) or None for any other file."""
+        try:
+            got = keyedit.edit(path, data, old, new)
+        except keyedit.KeyEditError as exc:
+            raise Blocked(exc.reason, exc.detail, path)
+        if got is None:
+            return None
+        out, shown = got
+        eff = {"op": "edit", "path": path, "occurrences": 1, "old_bytes": len(data),
+               "new_bytes": len(out), "sha256": hashlib.sha256(data).hexdigest()[:12],
+               "shown": shown}
+        return out, eff
+
     def _do_replace(self, args, dry_run=False):
         old = _unquote(args["old"]).encode("utf-8")
         new = _unquote(args["new"]).encode("utf-8")
+        try:
+            keyedit.check_all(args["path"], self._read_full(
+                args["path"], self.p.max_write_bytes)[0],
+                old.decode("utf-8"), new.decode("utf-8"))
+        except keyedit.KeyEditError as exc:
+            raise Blocked(exc.reason, exc.detail, args["path"])
         eff, data, out = self._replace_bytes(args["path"], old, new, True,
                                             "replace")
+        eff["shown"] = keyedit.shown(data, out)
         if dry_run:
             return eff
-        self._record({"op": "replace", "path": args["path"], "existed": True},
+        self._record({"op": "replace", "path": args["path"], "existed": True,
+                      "after_sha": hashlib.sha256(out).hexdigest()},
                      blob=data)
         self._atomic_write(args["path"], out)
         return eff
@@ -1136,6 +1183,8 @@ class Engine:
             raise Blocked("nothing_to_undo", "%d > %d"
                           % (n, len(self._entries)))
         if dry_run:
+            for entry in self._entries[-n:]:
+                self._check_undo(entry)
             return {"op": "undo", "count": n,
                     "entries": [{"op": "undo", "undo_op": e["op"],
                                  "path": e["path"]}
@@ -1148,9 +1197,20 @@ class Engine:
             self._rewrite_journal()
         return {"op": "undo", "count": n, "entries": done}
 
+    def _check_undo(self, entry):
+        """An edit is undone only while the file still holds what the edit wrote: a later outside
+        change is not overwritten by the undo."""
+        if not entry.get("after_sha"):
+            return
+        now, _ = self._read_full(entry["path"], self.p.max_write_bytes)
+        if hashlib.sha256(now).hexdigest() != entry["after_sha"]:
+            raise Blocked("changed_since_edit", "%s changed after that edit, so the undo was not run"
+                          % entry["path"], entry["path"])
+
     def _undo_entry(self, entry):
         op = entry["op"]
         path = entry["path"]
+        self._check_undo(entry)
         eff = {"op": "undo", "undo_op": op, "path": path}
         if op == "mkdir":
             parent, name = self._parent_fd(path)

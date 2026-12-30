@@ -2311,6 +2311,7 @@
   "shell.pending": ["Puedo cambiar archivos en este espacio de trabajo, pero solo después de que lo confirmes. Todavía no se ha cambiado nada: di sí para hacerlo, o no para dejar todo como está."],
   "shell.echo": ["¿Cambiar archivos? Di sí para seguir, o no para cancelar."],
   "shell.question": ["¿Ejecuto este plan de archivos?"],
+  "shell.shown_line": ["{file}, línea {line}:\n  antes: {before}\n  después: {after}"],
   "shell.changed_since": ["El espacio de trabajo cambió desde la vista previa, así que no lo ejecuté. Pídelo de nuevo para ver una vista previa nueva."],
   "shell.outside": ["esa ruta está fuera del espacio de trabajo"],
   "shell.name_inside": ["Nombra un archivo o una carpeta dentro del espacio de trabajo."],

@@ -2505,6 +2505,7 @@
   "shell.pending": ["I can change files in this workspace, but only after you confirm. Nothing has been changed yet: say yes to run it, or no to keep everything as it is."],
   "shell.echo": ["Change files? Say yes to go ahead, or no to cancel."],
   "shell.question": ["Run this file plan?"],
+  "shell.shown_line": ["{file}, line {line}:\n  before: {before}\n  after:  {after}"],
   "shell.changed_since": ["The workspace changed since the preview, so I did not run it. Ask again to see a fresh preview."],
   "shell.outside": ["that path is outside the workspace"],
   "shell.name_inside": ["Name a file or folder inside the workspace."],
