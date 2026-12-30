@@ -11,6 +11,7 @@ The system must understand how a sentence is COMPOSED, not match cases. For each
 
 | It learns | The question |
 |---|---|
+| **Act**, of the whole sentence | does it give information, want information, or want something done? |
 | **Link** | which thing does "12" belong to? |
 | **Role** | is it a price, a count, a date, a length of time, a person, a place or a code? |
 | **Status** | did it happen, is it planned, is it needed, or is it just true? |
