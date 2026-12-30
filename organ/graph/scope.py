@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import re
 
+from organ.graph import request
+
 # "tell me who...", "give us the...": the pronoun only says who is listening
 _LISTENER = re.compile(r"\b(?:tell|show|give|let|excuse|remind|find) (?:me|us)\b", re.IGNORECASE)
 # "how do I boil eggs", "can we freeze bread": about anyone, unless it also says "my" or "our"
 _ANYONE = re.compile(r"^\s*(?:and )?(?:how (?:do|can|would|should|to)|can|could|should|is it)\b", re.IGNORECASE)
 _MINE = re.compile(r"\b(?:my|mine|our|ours)\b", re.IGNORECASE)
 _FIRST = re.compile(r"\b(?:I|[Mm]e|[Mm]y|[Mm]ine|[Ww]e|us|[Oo]ur|[Oo]urs)\b|\b(?:i|we|We|My|Our)\b")
-_ASKED_OUT = re.compile(r"\b(?:search|look (?:it |this |that )?up|google|online|on the web|the internet)\b",
-                        re.IGNORECASE)
 
 
 def own(text: str) -> bool:
@@ -27,4 +27,4 @@ def own(text: str) -> bool:
 
 def asked_out(text: str) -> bool:
     """Did the asker themselves ask for an outside search?"""
-    return bool(_ASKED_OUT.search(text))
+    return request.asked_out(text)
