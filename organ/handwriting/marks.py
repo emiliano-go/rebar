@@ -43,6 +43,28 @@ def _data_root(data_root: str | os.PathLike[str] | None = None) -> Path:
     return _REPO_ROOT / "tool_system" / "rebartools" / "tool_data"
 
 
+def person(user: str | None) -> str:
+    """The folder name for whoever is signed in. A name with other characters (an email) gets a mark of
+    its own, so two people never share one folder."""
+    name = (user or "default").strip() or "default"
+    if _SAFE_USER.fullmatch(name) and name not in (".", ".."):
+        return name
+    return "%s-%s" % (re.sub(r"[^A-Za-z0-9_-]", "_", name), hashlib.sha256(name.encode("utf-8")).hexdigest()[:10])
+
+
+def mark_page(user: str, page: Any, text: str, data_root: str | os.PathLike[str] | None = None) -> dict[str, Any]:
+    """A page and what is written on it, line by line: every line becomes marks, and the model is judged
+    once at the end. The lines typed must be the lines on the page, or the letters would be learned wrong."""
+    typed = [line.strip() for line in text.splitlines() if line.strip()]
+    page_id, image = _resolve_page(user, page, data_root)
+    lines = segment_page(image).lines
+    if len(typed) != len(lines):
+        raise HandwritingError(f"{len(typed)} lines were typed and {len(lines)} were found on the page: type one line for each written line")
+    marked = [add_line_mark(user, page_id, line, words, data_root=data_root, auto_promote=False) for line, words in zip(lines, typed)]
+    result = _auto_promote(user, data_root)
+    return {"page_id": page_id, "lines": len(lines), "letters": sum(map(len, marked)), "model": result.to_dict() if result else None}
+
+
 def _check_user(user: str) -> str:
     if not isinstance(user, str) or not user.strip():
         raise HandwritingError("user must be a non-empty name")

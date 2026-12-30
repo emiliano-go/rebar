@@ -89,6 +89,26 @@ theorem promotion_iff
   · exact of_decide_eq_true
   · exact decide_eq_true
 
+/-- Is the line marked at this place kept for judging? Every fifth is. -/
+def heldBack (place : Nat) : Bool := place % 5 == 4
+
+/-- What a model trained when `n` lines were marked has learned from. -/
+def learned (n : Nat) : List Nat := (List.range n).filter (fun p => !heldBack p)
+
+/-- What a model is judged on when `n` lines are marked. -/
+def judged (n : Nat) : List Nat := (List.range n).filter heldBack
+
+/-- No line that judges, now or later, was learned from by any model, whenever it was trained. -/
+theorem never_learned {n m p : Nat} (h : p ∈ judged m) : p ∉ learned n := by
+  simp only [judged, learned, List.mem_filter] at *
+  intro c
+  simp [h.2] at c
+
+/-- From ten lines on there are two to judge by. -/
+theorem ten_give_two {n : Nat} (h : 10 ≤ n) : 4 ∈ judged n ∧ 9 ∈ judged n := by
+  simp only [judged, List.mem_filter, List.mem_range]
+  exact ⟨⟨by omega, by decide⟩, ⟨by omega, by decide⟩⟩
+
 end RebarPersonalPromotion
 
 /-- For the differential test: tab-separated

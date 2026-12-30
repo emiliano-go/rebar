@@ -258,6 +258,7 @@ def handle_visual_chat_turn(
     images: Sequence[Union[str, Dict[str, Any]]],
     text: str,
     ctl: Any = None,
+    user: str = "default",
     on_event: Any = None,
 ) -> Dict[str, Any]:
     """Route a multimodal `/v1/chat/completions` turn through the visual organ.
@@ -285,6 +286,7 @@ def handle_visual_chat_turn(
                 img_src,
                 question=text,
                 ctl=ctl,
+                user=user,
                     )
             results.append(res)
         except DetectorError:

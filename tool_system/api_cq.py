@@ -548,6 +548,14 @@ def run_cq_ocr_train(
     if not isinstance(lang, str):
         return 400, {"error": {"message": "lang must be a string"}}
 
+    if body.get("handwriting"):         # a page in the person's own hand: its letters are learned
+        from organ import handwriting
+        from organ.visual_image import load_image_input
+        try:
+            return 200, {"ok": True, **handwriting.mark_page(handwriting.person(user), load_image_input(source), corrected_text)}
+        except (handwriting.HandwritingError, ValueError) as exc:
+            return 400, {"error": {"message": str(exc)}}
+
     add_ocr_training_sample = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.ocr_self_train', 'add_ocr_training_sample')
 
     try:

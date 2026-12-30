@@ -319,9 +319,13 @@ def read(
         general_reader(page) if general_reader is not None else _default_general_reader(page)
     )
     general_lines = _normalise_general(raw_general)
-    matched = _match_lines(general_lines, page_shapes)
+    return join_lines(general_lines, [shapes for _line, shapes in _match_lines(general_lines, page_shapes)], model)
+
+
+def join_lines(general_lines: Sequence[dict[str, Any]], shapes: Sequence[LineShapes | None], model: dict[str, Any]) -> list[LineReading]:
+    """The general reader's lines, each with the shapes cut from the same place, joined with one person's model."""
     results: list[LineReading] = []
-    for index, (general_line, line_shapes) in enumerate(matched, start=1):
+    for index, (general_line, line_shapes) in enumerate(zip(general_lines, shapes), start=1):
         personal_words = _personal_words(line_shapes, model)
         results.append(
             _join_line(

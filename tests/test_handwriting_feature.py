@@ -2,12 +2,18 @@
 from __future__ import annotations
 
 import json
+import random
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+
 from PIL import Image, ImageDraw, ImageFont
 
+from organ.handwriting import personal
 from organ.handwriting import (
+    mark_page,
+    person,
     HandwritingError,
     add_line_mark,
     add_mark,
@@ -19,7 +25,6 @@ from organ.handwriting import (
     marks_path,
     page_path,
     predict_shapes,
-    printed_control_examples,
     promote_personal_model,
     read,
     save_model,
@@ -79,10 +84,12 @@ def data_root(tmp_path, monkeypatch):
 
 
 def _mark_page(user: str, text: str = "abc 123"):
+    """One marked line, and a model of it put in place by hand: judging a model has its own tests."""
     image = _line_image(text)
     page = segment_page(image)
     line = page.lines[0]
     marks = add_line_mark(user, image, line, text)
+    save_model(user, train_model_from_marks(marks, user=user))
     return image, page, line, marks
 
 
@@ -140,6 +147,8 @@ def test_add_mark_accepts_a_shape_and_trains_only_that_user(data_root):
     record = add_mark("alice", image, shape, "a")
     assert record["label"] == "a"
     assert record["bbox"] == list(shape.bbox)
+    assert not has_model("alice")               # one letter is no model: nothing could judge it
+    save_model("alice", train_model_from_marks([record], user="alice"))
     assert has_model("alice")
     assert not has_model("bob")
     with pytest.raises(HandwritingError, match="no personal handwriting model"):
@@ -176,48 +185,134 @@ def test_read_errors_when_model_or_general_lines_missing(data_root):
         read(image, "alice", general_reader=lambda _page: {"lines": []})
 
 
-def test_promotion_refuses_a_worse_model_and_keeps_old(data_root):
-    good_images = [_distinct_line_image("abc", index) for index in range(5)]
-    good_marks_by_page = []
-    for image in good_images:
-        page = segment_page(image)
-        marks = add_line_mark("alice", image, page.lines[0], "abc")
-        good_marks_by_page.append((image, page, marks))
-    old_model = load_model("alice")
-    old_id = old_model["model_id"]
-    holdout_key = f"{good_marks_by_page[-1][2][0]['page_id']}:{good_marks_by_page[-1][2][0]['line_index']}"
+def _general(monkeypatch, wrong, sure=0.2):
+    """The general reader, faked: it reads every line as `wrong`, and printed lines rightly unless told."""
+    printed = {image.tobytes(): text for image, text in personal.printed_lines()}
+    seen = []
 
-    # Corrupt the first four training lines and keep the fifth held back.
-    for image, page, marks in good_marks_by_page[:4]:
-        for mark in marks:
+    def read_line(image):
+        seen.append(1)
+        text = printed.get(image.tobytes())
+        return {"text": wrong if text is None else text, "confidence": sure if text is None else 0.99}
+    monkeypatch.setattr(personal, "general_line", read_line)
+    return seen
+
+
+def _mark_lines(user, count, label=None, text="abc", start=0):
+    for i in range(start, start + count):
+        image = _distinct_line_image(text, i)
+        line = segment_page(image).lines[0]
+        if label is None:
+            add_line_mark(user, image, line, text, auto_promote=False)
+        else:                                   # wrong letters learned, the right text typed
+            for shape in line.shapes:
+                add_mark(user, image, shape, label(), text=text, auto_promote=False)
+
+
+def test_too_few_lines_promote_nothing_and_say_how_many_are_missing(data_root, monkeypatch):
+    _general(monkeypatch, "abx")
+    _mark_lines("alice", 7)
+    result = promote_personal_model("alice")
+    assert not result.promoted and "3 more" in result.message and not has_model("alice")
+
+
+def test_a_first_model_has_to_beat_the_general_reader(data_root, monkeypatch):
+    _general(monkeypatch, "abx")
+    _mark_lines("alice", 10)
+    result = promote_personal_model("alice")
+    assert result.promoted and result.old_heldout == (2, 6) and result.new_heldout == (0, 6)
+    _general(monkeypatch, "abc")
+    _mark_lines("bob", 10)
+    assert not promote_personal_model("bob").promoted and not has_model("bob")       # nothing left to better
+
+
+def test_noise_is_never_promoted(data_root, monkeypatch):
+    rng = random.Random(3)
+    _general(monkeypatch, "abx")               # wrong and unsure: room for a better one
+    for n in (3, 10, 15, 25):
+        _mark_lines("noise%d" % n, n, label=lambda: rng.choice("qwzkvjhg"))
+        assert not promote_personal_model("noise%d" % n).promoted and not has_model("noise%d" % n)
+
+
+def test_a_line_that_judges_is_never_learned_from(data_root, monkeypatch):
+    _general(monkeypatch, "abx")
+    learned, judged = set(), set()
+    real_train, real_held = personal.train_model_from_marks, personal._held_lines
+
+    def train(marks, **kw):
+        marks = list(marks)
+        learned.update(personal._line_key(m) for m in marks)
+        return real_train(marks, **kw)
+
+    def held(user, marks, places, root):
+        judged.update(k for k, place in places.items() if personal.held_back(place))
+        return real_held(user, marks, places, root)
+    monkeypatch.setattr(personal, "train_model_from_marks", train)
+    monkeypatch.setattr(personal, "_held_lines", held)
+    for i in range(1, 16):
+        _mark_lines("alice", 1, start=i)
+        if i == 7:                              # withdrawn lines keep their place
+            withdraw_mark("alice", list_marks("alice")[0]["mark_id"], auto_promote=False)
+        promote_personal_model("alice")
+    assert len(judged) == 3 and not learned & judged
+
+
+def test_a_worse_model_does_not_replace_the_one_in_use(data_root, monkeypatch):
+    _general(monkeypatch, "abx")
+    _mark_lines("alice", 10)
+    old = promote_personal_model("alice").model_id
+    for mark in list_marks("alice"):
+        place = personal.line_places(list_marks("alice", include_withdrawn=True))[personal._line_key(mark)]
+        if not personal.held_back(place):
             withdraw_mark("alice", mark["mark_id"], auto_promote=False)
-        for shape in page.lines[0].shapes:
-            add_mark("alice", image, shape, "x", auto_promote=False)
-
-    result = promote_personal_model("alice", holdout_lines=[holdout_key])
-    assert result.promoted is False
-    assert "not replaced" in result.message
-    assert result.reason == "candidate did not read held-back lines strictly better"
-    assert load_model("alice")["model_id"] == old_id
-    assert last_promotion("alice")["promoted"] is False
+    _mark_lines("alice", 2, label=lambda: "x", start=20)
+    result = promote_personal_model("alice")
+    assert not result.promoted and "strictly better" in result.reason
+    assert load_model("alice")["model_id"] == old and last_promotion("alice")["promoted"] is False
 
 
-def test_promotion_refuses_a_candidate_that_worsens_printed_text(data_root):
-    examples = list(printed_control_examples())
-    printed_marks = [
-        {"label": label, "features": list(features)} for features, label in examples
-    ]
-    old_model = train_model_from_marks(printed_marks, user="alice")
-    save_model("alice", old_model)
-    image = _line_image("abc 123")
-    page = segment_page(image)
-    add_line_mark("alice", image, page.lines[0], "abc 123", auto_promote=False)
+def test_a_model_that_worsens_printed_text_is_refused(data_root, monkeypatch):
+    seen = _general(monkeypatch, "abx")
+    _mark_lines("alice", 10)
+    real = personal._errors
+    printed = personal.printed_lines()[0][0]
+    monkeypatch.setattr(personal, "_errors", lambda model, lines, said: (9, 62) if model and lines[0][0] is printed else real(model, lines, said))
+    result = promote_personal_model("alice")
+    assert not result.promoted and result.reason == "candidate made printed text worse"
+    count = len(seen)
+    promote_personal_model("alice")
+    assert len(seen) == count                   # each line is read by the general reader once
 
-    result = promote_personal_model("alice", printed_examples=examples)
-    assert result.promoted is False
-    assert result.reason == "candidate made printed text worse"
-    assert "not replaced" in result.message
-    assert load_model("alice")["model_id"] == old_model["model_id"]
+
+def test_a_page_typed_line_by_line(data_root, monkeypatch):
+    _general(monkeypatch, "abx")
+    image = Image.new("L", (600, 1500), 255)
+    for i in range(10):
+        ImageDraw.Draw(image).text((24, 20 + 145 * i), "abc", fill=0, font=_font())
+    with pytest.raises(HandwritingError, match="2 lines were typed and 10"):
+        mark_page("alice", image, "abc\nabc")
+    assert list_marks("alice") == []
+    got = mark_page("alice", image, "\n".join(["abc"] * 10))
+    assert got["lines"] == 10 and got["letters"] == 30 and got["model"]["promoted"]
+
+
+def test_names_that_are_no_folder_name_never_share_one():
+    assert person("alice") == "alice" and person(None) == "default"
+    assert len({person("a@b"), person("a_b"), person("a b"), person("..")}) == 4
+
+
+def test_the_picture_reader_uses_the_model_of_the_one_who_asks(data_root, monkeypatch):
+    from organ import visual_ocr
+    from organ.visual_core import OcrLine, OcrResult
+    image, _page, line, _marks = _mark_page("alice")
+    read_as = OcrResult(available=True, backend="tesseract", lang="eng", full_text="abx 123", lines=[OcrLine(1, "abx 123", 20.0, line.bbox, 2)],
+                        word_count=2, mean_confidence=20.0, low_confidence_warning=True, latency_ms=0.0)
+    got = visual_ocr._personal(image, read_as, "alice", True)
+    assert got.full_text == "abc 123" and got.backend.endswith("+personal")
+    assert visual_ocr._personal(image, read_as, "bob", True) is read_as
+    assert visual_ocr._personal(image, read_as, "alice", False) is read_as
+    sure = replace(read_as, lines=[OcrLine(1, "abx 123", 96.0, line.bbox, 2)])
+    assert visual_ocr._personal(image, sure, "alice", True).full_text == "abx 123"
 
 
 def test_withdrawing_all_marks_does_not_destroy_the_active_model(data_root):

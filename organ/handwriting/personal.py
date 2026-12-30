@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import secrets
@@ -24,10 +25,12 @@ from PIL import Image, ImageDraw, ImageFont
 from .errors import HandwritingError
 from .marks import handwriting_dir, list_marks
 from .promotion import should_promote
-from .shapes import FEATURE_DIM, FEATURE_VERSION, Shape, features_from_crop
+from .shapes import FEATURE_DIM, FEATURE_VERSION, Shape, load_page_image, segment_line, segment_page
 
 MODEL_VERSION = 1
 KNN_K = 5
+HOLD_EVERY = 5          # every fifth line a person marks is kept for judging
+MIN_HELD = 2            # with fewer than this nothing is judged
 MIN_PERSONAL_CONFIDENCE = 0.8
 PERSONAL_OVERRIDE_MAX_GENERAL_CONF = 0.85
 PRINTED_CHARS = string.ascii_letters + string.digits
@@ -320,84 +323,94 @@ def predict_shapes(
 
 
 @lru_cache(maxsize=1)
-def printed_control_examples() -> tuple[tuple[tuple[float, ...], str], ...]:
-    """Generate a deterministic printed-text control set from system fonts.
+def printed_lines() -> tuple[tuple[Image.Image, str], ...]:
+    """Printed lines the reader must not get worse at: the alphabet and digits, in the font that ships
+    with Pillow, so every machine draws the same ones."""
+    out = []
+    for text in (PRINTED_CHARS[i:i + 13] for i in range(0, len(PRINTED_CHARS), 13)):
+        image = Image.new("L", (40 + 34 * len(text), 90), 255)
+        ImageDraw.Draw(image).text((20, 16), text, fill=0, font=ImageFont.load_default(size=44))
+        out.append((image, text))
+    return tuple(out)
 
-    This is an alphabet/digit control, not a word list: it checks that a new
-    personal model has not become worse at ordinary printed glyphs.
-    """
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
-    ]
-    font = None
-    for candidate in candidates:
-        if Path(candidate).is_file():
-            try:
-                font = ImageFont.truetype(candidate, 48)
-                break
-            except OSError:
-                continue
-    if font is None:
-        try:
-            font = ImageFont.load_default(size=40)
-        except TypeError:
-            font = ImageFont.load_default()
-    examples: list[tuple[tuple[float, ...], str]] = []
+
+@lru_cache(maxsize=1)
+def printed_control_examples() -> tuple[tuple[tuple[float, ...], str], ...]:
+    """The printed characters one by one, for measuring the shapes alone (training/handwriting_measure.py)."""
+    out = []
     for char in PRINTED_CHARS:
         canvas = Image.new("L", (96, 112), 255)
-        draw = ImageDraw.Draw(canvas)
-        draw.text((12, 12), char, fill=0, font=font)
-        array = np.asarray(canvas, dtype=np.uint8)
-        ink = np.argwhere(array < 180)
-        if ink.size:
-            y0, x0 = ink.min(axis=0)
-            y1, x1 = ink.max(axis=0) + 1
-            crop = canvas.crop((int(x0), int(y0), int(x1), int(y1)))
-        else:
-            crop = canvas
-        examples.append((features_from_crop(crop), char))
-    return tuple(examples)
+        ImageDraw.Draw(canvas).text((12, 12), char, fill=0, font=ImageFont.load_default(size=48))
+        ink = np.argwhere(np.asarray(canvas) < 180)
+        (y0, x0), (y1, x1) = ink.min(axis=0), ink.max(axis=0) + 1
+        out.append((features_from_crop(canvas.crop((int(x0), int(y0), int(x1), int(y1)))), char))
+    return tuple(out)
 
 
-def _score_model(
-    model: dict[str, Any] | None,
-    examples: Sequence[tuple[Sequence[float], str]],
-) -> tuple[int, int]:
-    total = len(examples)
-    if total <= 0:
-        raise HandwritingError("cannot evaluate a model on an empty example set")
-    if model is None:
-        return total, total
-    prepared = model if "features_array" in model else _normalise_model(dict(model))
-    errors = 0
-    for features, expected in examples:
-        predicted, _confidence = _predict_array(
-            prepared["features_array"],
-            prepared["labels_list"],
-            int(prepared.get("k", KNN_K)),
-            features,
-        )
-        if predicted != expected:
-            errors += 1
-    return errors, total
+def held_back(place: int) -> bool:
+    """Is the line marked at this place (0, 1, 2 ...) kept for judging? Its place never changes, so no
+    model, old or new, has learned from a line that judges one. proofs/RebarPersonalModelPromotion.lean."""
+    return place % HOLD_EVERY == HOLD_EVERY - 1
 
 
-def _mark_examples(marks: Iterable[dict[str, Any]]) -> list[tuple[Sequence[float], str]]:
-    return [
-        (mark["features"], mark["label"])
-        for mark in _usable_marks(marks)
-    ]
+def line_places(marks: Iterable[dict[str, Any]]) -> dict[str, int]:
+    """Each line's place in the order lines were first marked. Withdrawn marks count, or places would move."""
+    out: dict[str, int] = {}
+    for mark in marks:
+        out.setdefault(_line_key(mark), len(out))
+    return out
 
 
-def _default_holdout(marks: Sequence[dict[str, Any]]) -> set[str]:
-    keys = sorted({_line_key(mark) for mark in marks})
-    if len(keys) < 5:
-        return set()
-    ranked = sorted(keys, key=lambda key: hashlib.sha256(key.encode("utf-8")).hexdigest())
-    count = max(1, round(len(keys) * 0.2))
-    return set(ranked[:count])
+def general_line(image: Image.Image) -> dict[str, Any]:
+    """The general handwriting reader on one line: {"text", "confidence"}."""
+    from organ.htr_organ import htr_available, recognize_line
+    from organ.visual_image import load_image_input
+
+    if not htr_available():
+        raise HandwritingError("the general handwriting reader is not installed: nothing to compare a personal model with")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    got = recognize_line(load_image_input(buffer.getvalue()))
+    if got is None:
+        raise HandwritingError("the general handwriting reader failed on a line")
+    return {"text": str(got.get("text") or ""), "confidence": float(got.get("confidence") or 0.0)}
+
+
+def _general_readings(user: str, images: Sequence[Image.Image], data_root: Any) -> list[dict[str, Any]]:
+    """Read once, kept beside the models: marking a line must not read every earlier one again."""
+    path = models_dir(user, data_root) / "general_lines.json"
+    kept = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    keys = [hashlib.sha256(repr(image.size).encode() + image.tobytes()).hexdigest()[:32] for image in images]
+    if fresh := {k: general_line(image) for k, image in zip(keys, images) if k not in kept}:
+        kept.update(fresh)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
+        temporary.write_text(json.dumps(kept, ensure_ascii=False), encoding="utf-8")
+        os.replace(temporary, path)
+    return [kept[k] for k in keys]
+
+
+def _distance(a: str, b: str) -> int:
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        last, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            last, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, last + (x != y))
+    return row[-1]
+
+
+def _errors(model: dict[str, Any] | None, lines: Sequence[tuple[Image.Image, str]], general: Sequence[dict[str, Any]]) -> tuple[int, int]:
+    """(wrong characters, characters) of the whole reader, as a page is read: the general reader joined
+    with this model, or by itself when there is none."""
+    from .read import join_lines
+
+    wrong = total = 0
+    for (image, text), said in zip(lines, general):
+        want = " ".join(text.split())
+        read = said["text"] if model is None else join_lines([{**said, "line_index": 1, "bbox": None}], [segment_line(image)], model)[0].text
+        wrong += min(len(want), _distance(" ".join(read.split()), want))
+        total += len(want)
+    return wrong, total
 
 
 def _rate(score: tuple[int, int]) -> str:
@@ -428,91 +441,63 @@ def _append_promotion_log(
     os.replace(temporary, last)
 
 
-def promote_personal_model(
-    user: str,
-    data_root: str | os.PathLike[str] | None = None,
-    *,
-    holdout_lines: Iterable[str] | None = None,
-    printed_examples: Iterable[tuple[Sequence[float], str]] | None = None,
-) -> PromotionResult:
-    """Train a candidate and replace the active model only if it passes.
+def _held_lines(user: str, marks: Sequence[dict[str, Any]], places: dict[str, int], data_root: Any) -> list[tuple[Image.Image, str]]:
+    """The lines kept for judging whose whole text was typed, cut from their saved pages."""
+    from .marks import page_path
 
-    The active model stays in place when the candidate is not strictly better
-    on held-back lines or makes the printed control worse.  The returned
-    result (and ``last_promotion.json``) tells the user why.
+    typed = {_line_key(m): m for m in marks if m.get("text") and held_back(places[_line_key(m)])}
+    out = []
+    for mark in typed.values():
+        page = load_page_image(page_path(user, mark["page_id"], data_root))
+        line = next(x for x in segment_page(page).lines if x.line_index == mark["line_index"])
+        x, y, w, h = line.bbox
+        out.append((page.crop((max(0, x - 8), max(0, y - 8), min(page.width, x + w + 8), min(page.height, y + h + 8))), mark["text"]))
+    return out
+
+
+def promote_personal_model(user: str, data_root: str | os.PathLike[str] | None = None) -> PromotionResult:
+    """Train a candidate and make it the active model only if the whole reader gets better with it.
+
+    Judged on lines it never learned from, against the active model, or against the general reader alone
+    when there is none; and printed text must not get worse. With too few lines nothing is judged and
+    nothing changes. The result, and ``last_promotion.json``, say why.
     """
     marks = _usable_marks(list_marks(user, data_root=data_root))
     if not marks:
         raise HandwritingError("no usable shape marks to train a personal model")
-    holdout = (
-        set(holdout_lines) if holdout_lines is not None else _default_holdout(marks)
-    )
-    train_marks = [mark for mark in marks if _line_key(mark) not in holdout]
-    eval_marks = [mark for mark in marks if _line_key(mark) in holdout]
-    if not train_marks:
-        train_marks = list(marks)
-    if not eval_marks:
-        eval_marks = list(train_marks)
-    candidate = train_model_from_marks(train_marks, user=user)
-    candidate_examples = _mark_examples(eval_marks)
-    new_heldout = _score_model(candidate, candidate_examples)
+    places = line_places(list_marks(user, include_withdrawn=True, data_root=data_root))
+    learn = [mark for mark in marks if not held_back(places[_line_key(mark)])]
+    lines = _held_lines(user, marks, places, data_root)
     old_model = load_model(user, data_root) if has_model(user, data_root) else None
-    old_heldout = _score_model(old_model, candidate_examples)
-
-    if printed_examples is None:
-        controls = list(printed_control_examples())
-    else:
-        controls = [(features, label) for features, label in printed_examples]
-    new_printed = _score_model(candidate, controls)
-    old_printed = _score_model(old_model, controls)
-
+    if len(lines) < MIN_HELD or not learn:
+        need = max(1, MIN_HELD * HOLD_EVERY - len(places))
+        result = PromotionResult(
+            False, f"Kept. About {need} more typed line{'s' * (need != 1)} before a personal model can be judged.",
+            "too few lines to hold any back", (0, 0), (0, 0), (0, 0), (0, 0),
+            old_model.get("model_id") if old_model else None)
+        _append_promotion_log(user, result, data_root)
+        return result
+    candidate, printed = train_model_from_marks(learn, user=user), list(printed_lines())
+    general = _general_readings(user, [image for image, _ in lines + printed], data_root)
+    of_held, of_printed = general[:len(lines)], general[len(lines):]
+    old_heldout, new_heldout = _errors(old_model, lines, of_held), _errors(candidate, lines, of_held)
+    old_printed, new_printed = _errors(old_model, printed, of_printed), _errors(candidate, printed, of_printed)
     allowed = should_promote(old_heldout, new_heldout, old_printed, new_printed)
+    before = "the model before" if old_model else "the general reader alone"
+    figures = (f"Held-back lines: {_rate(old_heldout)} wrong with {before}, {_rate(new_heldout)} with this one. "
+               f"Printed: {_rate(old_printed)} and {_rate(new_printed)}.")
     if allowed:
-        candidate["promotion"] = {
-            "old_heldout": list(old_heldout),
-            "new_heldout": list(new_heldout),
-            "old_printed": list(old_printed),
-            "new_printed": list(new_printed),
-        }
+        candidate["promotion"] = {"old_heldout": list(old_heldout), "new_heldout": list(new_heldout),
+                                  "old_printed": list(old_printed), "new_printed": list(new_printed)}
         save_model(user, candidate, data_root=data_root)
-        message = (
-            "Personal handwriting model updated: held-back error "
-            f"{_rate(old_heldout)} -> {_rate(new_heldout)}; printed error "
-            f"{_rate(old_printed)} -> {_rate(new_printed)}."
-        )
-        result = PromotionResult(
-            True,
-            message,
-            "held-back lines improved and printed control did not get worse",
-            old_heldout,
-            new_heldout,
-            old_printed,
-            new_printed,
-            candidate.get("model_id"),
-        )
+        reason, message = "held-back lines improved and printed control did not get worse", "Personal handwriting model updated. " + figures
     else:
-        if not (
-            new_heldout[0] * old_heldout[1] < old_heldout[0] * new_heldout[1]
-        ):
-            reason = "candidate did not read held-back lines strictly better"
-        else:
-            reason = "candidate made printed text worse"
-        message = (
-            "Personal handwriting model was not replaced: "
-            f"{reason}. Held-back error {_rate(old_heldout)} -> "
-            f"{_rate(new_heldout)}; printed error {_rate(old_printed)} -> "
-            f"{_rate(new_printed)}."
-        )
-        result = PromotionResult(
-            False,
-            message,
-            reason,
-            old_heldout,
-            new_heldout,
-            old_printed,
-            new_printed,
-            old_model.get("model_id") if old_model else None,
-        )
+        better = new_heldout[0] * old_heldout[1] < old_heldout[0] * new_heldout[1]
+        reason = "candidate made printed text worse" if better else "candidate did not read held-back lines strictly better"
+        message = f"Personal handwriting model was not replaced: {reason}. {figures}"
+    kept = candidate if allowed else old_model
+    result = PromotionResult(allowed, message, reason, old_heldout, new_heldout, old_printed, new_printed,
+                             kept.get("model_id") if kept else None)
     _append_promotion_log(user, result, data_root)
     return result
 

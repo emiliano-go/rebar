@@ -14,6 +14,7 @@ import re
 import subprocess
 import tempfile
 import time
+from dataclasses import replace
 from typing import Dict, List, Optional, Tuple
 
 from core_py import attest
@@ -701,13 +702,33 @@ def _read_ocr(
         payload = _ocr_cache_load(path)
         if payload is not None:
             cached = _ocr_from_payload(payload, safe_lang)
-            if cached is not None:
-                return cached
+            if cached is not None:      # what is kept is the first reader's result: the rest runs on it
+                return _personal(image, _maybe_htr(image, cached, lang), user, apply_personal)
     result = _extract_ocr_uncached(image, lang=lang, user=user,
                                    apply_personal=apply_personal)
     if path and result.available and not result.error:
         _ocr_cache_store(path, _ocr_payload(result))
-    return _maybe_htr(image, result, lang)
+    return _personal(image, _maybe_htr(image, result, lang), user, apply_personal)
+
+
+def _personal(image: ImagePayload, read: OcrResult, user: str, wanted: bool) -> OcrResult:
+    """The words the general readers were unsure of, read again by the model of this person's own
+    handwriting, when they have one. A failure of that model is an error, not a page without it."""
+    from organ import handwriting
+
+    name = handwriting.person(user)
+    if not wanted or not read.lines or not handwriting.has_model(name):
+        return read
+    joined = handwriting.read(
+        image, name, general_reader=lambda _page: [{"line_index": ln.line_index, "text": ln.text, "confidence": ln.confidence, "bbox": ln.bbox}
+                                                   for ln in read.lines])
+    changed = [i for i, new in enumerate(joined) if any(w.source == "personal" for w in new.words)]
+    if not changed:
+        return read
+    lines = [replace(ln, text=joined[i].text, confidence=100.0 * joined[i].confidence, word_count=len(joined[i].words)) if i in changed else ln
+             for i, ln in enumerate(read.lines)]
+    return replace(read, backend="%s+personal" % read.backend, lines=lines, full_text="\n".join(ln.text for ln in lines),
+                   word_count=sum(ln.word_count for ln in lines))
 
 
 def _maybe_htr(image: ImagePayload, base: OcrResult, lang: str) -> OcrResult:

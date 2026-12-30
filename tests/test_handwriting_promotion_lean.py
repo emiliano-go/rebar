@@ -59,3 +59,14 @@ def test_python_and_lean_promotion_agree_and_proof_compiles():
     ]
     assert [value == "true" for value in got] == ours
     assert any(ours) and not all(ours)
+
+
+@pytest.mark.skipif(not Path(LEAN).is_file(), reason="Lean is not installed")
+def test_the_same_lines_are_held_back_in_lean(tmp_path):
+    from organ.handwriting.personal import held_back
+
+    file = tmp_path / "Held.lean"
+    file.write_text(PROOF.read_text() + "\n#eval RebarPersonalPromotion.judged 60\n")
+    done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stdout[-600:]
+    assert done.stdout.strip().splitlines()[-1] == str([n for n in range(60) if held_back(n)])
