@@ -21,12 +21,10 @@ from pathlib import Path
 import numpy as np
 from safetensors.numpy import save_file
 
+from organ.graph.request import HEADS
 from training import rust_fit
 
 ROOT = Path(__file__).resolve().parents[2]
-ANSWER = ("date", "duration", "money", "count", "person", "place", "phone", "email", "role", "org", "name",
-          "color", "yesno", "preference", "choice", "other")
-HEADS = {"answer": ANSWER, "own": (False, True), "asked_out": (False, True), "referent": ("closed", "person", "thing")}
 VIEWS = {       # the words each table being replaced has for our labels
     "qtype": lambda k: {"date": "when", "person": "who", "place": "where"}.get(
         k, k if k in ("duration", "money", "count", "preference", "choice", "yesno") else "what"),
