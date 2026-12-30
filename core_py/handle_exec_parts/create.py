@@ -1,4 +1,5 @@
 """Create half of HandleExecMixin."""
+from core_py.shared_words import names_the_store
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -491,6 +492,9 @@ class CreateMixin:
         r = self._unclaimed_payload(text, tool, t, fields)
         if r is not None:
             return r
+        main = next((f for f in ("item", "title") if f in t["fields"]), "")
+        if names_the_store(str(fields.get(main) or ""), tool, t):    # "add a contact" names no contact
+            return {"status": "abstain", "reason": "no_value", "tool": tool}
         cur_f = next((f for f, ft in t["fields"].items()
                       if ft.split("@", 1)[0] == "value"
                       and ft.split("@", 1)[-1] == "currency"), None)

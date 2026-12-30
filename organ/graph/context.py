@@ -21,14 +21,22 @@ _NOT_NAMES = frozenset(
     "from source sources your my me you we our their his her them him monday tuesday wednesday thursday "
     "friday saturday sunday january february march april may june july august september october november "
     "december tell give show list find please hello thanks sorry".split())
+_CONTRACTION = re.compile(r"['\u2019](?:m|re|ve|ll|d|t)$", re.IGNORECASE)
+_THEIRS = re.compile(r"\b(?:its|their|his|her)\b", re.IGNORECASE)
 MAX_TURNS = 6
 
 
 def names(text: str) -> list[str]:
     """Capitalised runs that name something, in the order written."""
     out = []
-    for found in _NAME.findall(re.sub(r"https?://\S+|\S+\.(?:txt|md|pdf)\b", " ", text)):
-        words = found.split()
+    cleaned = re.sub(r"https?://\S+|\S+\.(?:txt|md|pdf)\b", " ", text)
+    for match in _NAME.finditer(cleaned):
+        found = match.group()
+        words = [w for w in found.split() if not _CONTRACTION.search(w)]
+        before = cleaned[:match.start()].rstrip(" \"'\u201c(*")
+        # one capitalised word opening a sentence is only how sentences are written
+        if len(words) == 1 and (not before or before[-1] in ".!?\n:") and len(cleaned.split()) > 1:
+            continue
         while words and words[0].lower() in _NOT_NAMES:
             words = words[1:]
         if words:
@@ -39,7 +47,7 @@ def names(text: str) -> list[str]:
 
 def unnamed(text: str) -> bool:
     """Does it speak of a he or a she that nothing in it names?"""
-    return bool(_SOMEONE.search(text)) and not names(text)
+    return bool(_SOMEONE.search(text) or _THEIRS.search(text)) and not names(text)
 
 
 def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:

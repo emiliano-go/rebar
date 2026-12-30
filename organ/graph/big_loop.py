@@ -373,10 +373,18 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
 
 def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None,
         value_of: Callable[[str, str], str] | None = None,
-        readings: Callable[[str], list[str]] | None = None) -> Result:
+        readings: Callable[[str], list[str]] | None = None,
+        prepare: Callable[[str], str] | None = None,
+        check: Callable[[Obs], Obs] | None = None) -> Result:
     """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
     head = head or RuleHead()
-    state = State(request, _split(request))
+    log: list = []
+    if prepare:             # references are filled in before the request is split
+        said, request = request, prepare(request)
+        log.append({"part": 0, "move": "prepare", "outcome": "changed" if request != said else "same"})
+    if check:
+        moves = [_checked(m, check) for m in moves]
+    state = State(request, _split(request), log=log)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
@@ -397,6 +405,14 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     except BaseException as exc:
         exc.graph, exc.loop = whole.graph, whole.log
         raise
+
+
+def _checked(move: Move, check: Callable[[Obs], Obs]) -> Move:
+    """The same move, its result checked before anything judges or keeps it."""
+    def run(part, state):
+        got = move.run(part, state)
+        return None if got is None else check(got)
+    return Move(move.name, run, move.writes, move.snapshot)
 
 
 def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,

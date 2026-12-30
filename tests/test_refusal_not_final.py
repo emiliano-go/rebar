@@ -3,12 +3,13 @@ from types import SimpleNamespace
 
 from organ.graph import big_loop as B
 from tool_system.loop_moves import records
+from tool_system.loop_moves.base import release
 
 
 def loop(got):
     turn = SimpleNamespace(ctl=SimpleNamespace(loop_lane=lambda *_a: dict(got)))
     later = B.Move("input", lambda part, state: B.Obs("done", "asked to add"), lambda _p: True)
-    return B.run("lunch 12 today", [records.moves(turn)["records"], later])
+    return B.run("lunch 12 today", [records.moves(turn)["records"], later], check=release)
 
 
 def test_a_refusal_of_the_words_goes_on():

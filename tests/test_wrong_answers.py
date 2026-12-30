@@ -1,0 +1,46 @@
+"""The shapes behind answering about something else."""
+from types import SimpleNamespace
+
+from organ.graph import act, big_loop as B, context
+from organ.graph.understand import Request, Tool
+
+MEETINGS = Tool("meetings", "", {"title": "keyword", "date": "date"}, ("query",))
+
+
+def read(text, when=None):
+    rows = [{"title": "dentist", "date": "2027-01-05"}]
+    ctl = SimpleNamespace(_read=lambda _name: rows)
+    return act.act(ctl, Request("meetings", "query", sure=1, text=text, when=when or {}), MEETINGS)
+
+
+def test_a_read_about_a_thing_no_record_mentions_finds_nothing():
+    assert read("when is my party").status == "missing"
+    assert read("when is my dentist").status == "done"
+    assert read("show my meetings").status == "done"
+
+
+def test_a_read_keeps_to_the_day_asked_about():
+    assert read("what is on then", {"date": "2027-02-01"}).status == "missing"
+
+
+def test_an_ordinary_word_is_not_a_name():
+    assert context.names("I'm not sure. If you like, ask again.") == []
+    assert context.names("We asked Ana Ruiz. I'm told Sam knows.") == ["Ana Ruiz", "Sam"]
+
+
+def test_an_unnamed_possessive_is_not_known_to_anyone_outside():
+    assert context.unnamed("and its capital?") and context.unnamed("and her email?")
+    assert not context.unnamed("what is Iceland and its capital?")
+
+
+def test_the_reference_step_and_the_check_run_inside_the_loop():
+    seen = []
+
+    def run(part, state):
+        seen.append(part)
+        return B.Obs("done", "raw")
+
+    res = B.run("delete it", [B.Move("a", run)], prepare=lambda t: "delete the milk",
+                check=lambda o: B.Obs("done", "checked"))
+    assert seen == ["delete the milk"] and res.text == "checked"
+    assert res.state.log[0] == {"part": 0, "move": "prepare", "outcome": "changed"}

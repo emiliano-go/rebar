@@ -665,7 +665,8 @@ def render(r):
 #: The lead over a value another organ already wrote, per tool. The clock's
 #: value is a full sentence of its own, so it gets none.
 _VALUE_LEADS = {"summarize": "summary.lead", "explain": "explain.lead",
-                "cq_semantic": "answer.lead", "research": "research.lead"}
+                "cq_semantic": "answer.lead", "research": "research.lead",
+                "claim_verify": "answer.lead"}
 
 
 def _render_core(r):

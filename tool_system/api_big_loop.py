@@ -23,7 +23,7 @@ from organ.graph.heads import ACTIONS
 from organ.graph.judge import LearnedHead
 
 import loop_moves
-from loop_moves.base import Turn, status_of  # noqa: F401  (status_of: api_turn)
+from loop_moves.base import Turn, release, status_of  # noqa: F401  (status_of: api_turn)
 
 _LOCKS: dict[str, threading.Lock] = {}
 _STAGED = ("handle", "turn", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
@@ -160,6 +160,24 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     return reply
 
 
+def _prepare(ctl: Any, staged: Any, text: str) -> str:
+    if hasattr(ctl, "_strip_polite_wrapper"):
+        text = ctl._strip_polite_wrapper(text)
+    return staged._prepare_referents(text) if hasattr(ctl, "_prepare_referents") else text
+
+
+def _check(ctl: Any, obs: Any) -> Any:
+    """Before a result is judged: read it off the store again, cite it, and let a refusal pass on."""
+    raw = obs.data.get("result")
+    if isinstance(raw, dict) and hasattr(ctl, "_verify") and "parts" not in raw:
+        verified = ctl._with_evidence(ctl._verify(raw))
+        if verified != raw:
+            from api_core import render
+            obs = big_loop.Obs(status_of(verified.get("status")), str(render(verified)), obs.value,
+                               {**obs.data, "result": verified})
+    return release(obs)
+
+
 def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            chat: str = "") -> dict[str, Any]:
     """One chat turn. Returns {"content", "tool_calls", "move",
@@ -168,8 +186,6 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
 
     original_request = extract_user_text(req.get("messages") or [{}])
     request = original_request
-    if hasattr(ctl, "_strip_polite_wrapper"):
-        request = ctl._strip_polite_wrapper(request)
     ask_request = request
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
@@ -180,8 +196,6 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     with _LOCKS.setdefault(str(ctl.data), threading.RLock()), stage_cm as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
-        if hasattr(ctl, "_prepare_referents"):
-            request = staged._prepare_referents(request)
         started, turn_id = time.perf_counter(), getattr(trace, "turn_id", "")
 
         def took() -> float:
@@ -190,7 +204,10 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             all_moves = moves(req, staged, user, trace)
             result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
                                   value_of=ctl.answer_value,
-                                  readings=lambda part: context.meanings(part, earlier))
+                                  readings=lambda part: context.meanings(part, earlier),
+                                  prepare=lambda text: _prepare(ctl, staged, text),
+                                  check=lambda obs: _check(staged, obs))
+            request = result.state.request
         except Exception as exc:
             from core_py import rebar_access
             if not isinstance(exc, rebar_access.AccessDenied):
@@ -219,54 +236,8 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             raise
         raw = result.data.get("result")
         if isinstance(raw, dict):
-            before_raw = raw
-            if raw.get("status") == "abstain":
-                try:
-                    claim_verify = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'claim_verify')
-                    checked = claim_verify.verify(ctl, ask_request)
-                    if checked is not None:
-                        raw = checked
-                except Exception:
-                    pass
-                try:
-                    try_cq_semantic_fallback = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_chat_fallback', 'try_cq_semantic_fallback')
-                    relaxed = try_cq_semantic_fallback(ctl, ask_request, raw)
-                    if relaxed is not None and relaxed is not raw:
-                        if (relaxed.get("status") == "done"
-                                or relaxed.get("reason") in (
-                                    "unresolved_referent",
-                                    "not_answerable_from_archive")):
-                            raw = relaxed
-                except Exception:
-                    pass
-            try:
-                from core_py.handle_core import _store_could_hold
-                if (raw.get("status") == "abstain"
-                        and raw.get("reason") == "no_tool"
-                        and ctl._personal_ask(request)
-                        and ctl._surface("web").get(
-                            "may_answer_personal") is not True):
-                    if _store_could_hold(request, ctl.tools):
-                        raw = dict(raw)
-                        raw.setdefault(
-                            "note",
-                            "asks about your own records, so it is not "
-                            "answered from the web")
-                    else:
-                        raw = {"status": "abstain", "reason": "no_record",
-                               "detail": ("nothing in your records mentions "
-                                          "that"),
-                               "note": ("asks about your own records, so it "
-                                        "is not answered from the web")}
-            except Exception:
-                pass
             raw.setdefault("ask", original_request.strip() or None)
             result.data["result"] = raw
-            if raw != before_raw:
-                from api_core import render
-                from organ.graph.big_loop import Result
-                result = Result(result.status, str(render(raw)), result.move,
-                                result.state, result.data)
             try:
                 ctl._last_ask = original_request.strip() or None
                 base = getattr(ctl, "_prev_turn_base", None)
@@ -294,20 +265,6 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                 local.discard()
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
-        raw = result.data.get("result")
-        if isinstance(raw, dict) and hasattr(ctl, "_verify") \
-                and result.move != "compound" and "parts" not in raw:
-            try:
-                verified = ctl._with_evidence(ctl._verify(raw))
-            except Exception:
-                verified = raw
-            if verified != raw:
-                result.data["result"] = verified
-                from api_core import render
-                from organ.graph.big_loop import Result
-                result = Result(result.status, str(render(verified)),
-                                result.move, result.state, result.data)
-                content = result.text
     if not nested_stage:
         record(ctl.data, request, result.status, result.state.graph, chat, result.state.log,
                turn_id, took())

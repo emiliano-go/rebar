@@ -121,7 +121,8 @@ class QueryMixin:
                 # list" for a subject that never existed. Reading it here cannot
                 # put a record in an answer, because naming the store is what
                 # leaves every row of it in place.
-                word = None
+                other = subject_word(_topic, _vocabulary(t) | {word})
+                word = None if not other or names_the_store(other, tool, t) else other
             if word and early is None and (word in _vocabulary(t)
                     or self._fuzzy_unique(word, _vocabulary(t))):
                 # a listing asks this store for its own contents, and a word the

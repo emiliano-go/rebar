@@ -18,6 +18,20 @@ _STATUS = {"done": "done", "smalltalk": "done", "applied": "done", "preview": "d
            "conflict": "ambiguous"}
 
 
+# refusals that only say this organ could not use these words. The screens ("unsupported"), access
+# and anything pending are answers, and stay final
+NOT_MINE = ("no_action", "no_value", "no_subject", "nonexistent", "no_record", "no_field",
+            "unsupported_field", "no_tool")
+
+
+def release(obs: Obs) -> Obs:
+    """A refusal of the words leaves the request to the other moves."""
+    raw = obs.data.get("result")
+    if not (isinstance(raw, dict) and raw.get("status") == "abstain" and raw.get("reason") in NOT_MINE):
+        return obs
+    return Obs("missing", obs.text, obs.value, {**obs.data, "released": True})
+
+
 def status_of(said: Any) -> str:
     return "done" if said is None else _STATUS.get(str(said), "failed")
 
