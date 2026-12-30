@@ -5,6 +5,9 @@ from organ.graph import big_loop
 
 class Ctl:
     """A document store whose answer is in the third batch of passages."""
+    def _strip_polite_wrapper(self, text):
+        return text
+
 
     docs = {}
 
@@ -91,3 +94,16 @@ def test_overlapping_windows_are_judged_once():
 
     assert engine._merged([("A\n\nB\n\nC", "f"), ("B\n\nC\n\nD", "f"), ("B\n\nC\n\nD", "g")]) == [
         ("A\n\nB\n\nC\n\nD", "f"), ("B\n\nC\n\nD", "g")]
+
+
+def test_the_loop_does_not_ask_for_the_questions_exact_words(monkeypatch):
+    """The reader accepted the quote; "take" against "takes" is no reason to drop it."""
+    from core_py import handle_gates
+
+    class Engine:
+        docs = {"ctx": {}}
+
+        def _docs_answer(self, text, reading=None):
+            return {"status": "done", "value": "The crossing takes 47 minutes.", "source": "ferry.md"}
+    got = handle_gates._docs_first_open_answer(Engine(), "how long does it take to cross?", {"judged": set()})
+    assert got and "47" in got["value"]

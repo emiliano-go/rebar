@@ -6,6 +6,9 @@ import api_big_loop
 
 
 class Ctl:
+    def _strip_polite_wrapper(self, text):
+        return text
+
     def __init__(self, answer):
         self.answer, self.asked = answer, []
 

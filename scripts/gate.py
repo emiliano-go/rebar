@@ -207,8 +207,10 @@ def main():
     rows = json.loads(Path(a.key).read_text())
     env = work / a.name / "engine.env"
     keep = [l for l in Path(a.env).read_text().splitlines()
-            if not l.startswith(("REBAR_TOOL_DATA=", "REBAR_API_PORT=", "REBAR_OBSERVE_DIR=", "REBAR_WEB_CACHE_DIR="))]
-    env.write_text("\n".join(keep + ["REBAR_TOOL_DATA=%s" % data, "REBAR_API_PORT=%d" % a.port,
+            if not l.startswith(("REBAR_TOOL_DATA=", "REBAR_API_PORT=", "REBAR_OBSERVE_DIR=", "REBAR_WEB_CACHE_DIR=",
+                                 "REBAR_ORGAN_RS_ARCHIVE="))]
+    env.write_text("\n".join(keep + ["REBAR_TOOL_DATA=%s" % data, "REBAR_ORGAN_RS_ARCHIVE=%s" % (work / a.name / "organ"),
+                                     "REBAR_API_PORT=%d" % a.port,
                                      "REBAR_OBSERVE_DIR=%s" % (work / a.name / "trace"),
                                      "REBAR_WEB_CACHE_DIR=%s" % (work / "web-cache")]) + "\n")
     env.chmod(0o600)

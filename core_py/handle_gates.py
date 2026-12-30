@@ -191,6 +191,8 @@ def _docs_first_open_answer(controller, text, reading=None):
         return None
     if not (ans.get("source") or ans.get("source_text") or ans.get("evidence")):
         return None
+    if reading is not None:     # the loop: its reader judged the passage, its head judges the
+        return ans              # answer, and the kind of message already chose documents
     if not _docs_answer_relevant(text, ans):
         return None
     try:

@@ -675,6 +675,8 @@ def _render_core(r):
     renders markdown; a raw curl consumer sees standard md source, which is
     the terminal lingua franca anyway."""
     st = r.get("status")
+    if r.get("text") and not r.get("tool"):     # a nested turn's reply: worded by the turn that made it
+        return str(r["text"])
     # A compound turn is answered by all of its parts: the aggregate status can be
     # partial or pending, and rendering only the lead record hid the rest.
     _parts_out = _render_parts(r)

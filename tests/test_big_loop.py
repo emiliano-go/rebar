@@ -271,3 +271,8 @@ def test_an_unsure_answer_to_a_reading_is_not_thrown_away():
     got = B.run("And the Amber Gull?", [B.Move("docs", docs)], head=Unsure(),
                 readings=lambda part: ["How heavy is the Amber Gull?"] if part.startswith("And") else [])
     assert got.text == "6,900 tonnes"
+
+
+def test_a_nested_turns_reply_is_shown_as_it_was_worded():
+    from api_core import render
+    assert "Which one?" in render({"status": "missing", "text": "Which one?", "move": "input"})
