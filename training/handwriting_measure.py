@@ -7,8 +7,8 @@ next to the manifest under ``images/``.  The registered IAM subset used by
 the report can be read with ``pyarrow`` and exported in this shape.
 
 For each writer the first lines supply up to ``max_marks`` marks (aligned
-from the known transcription to the segmented character cells).  Five
-following lines are held out and never marked.  A leave-one-writer-out model
+from the known transcription to the segmented character cells).  The next
+``test_lines`` lines are held out and never marked.  A leave-one-writer-out model
 is the general shape reader; the personal models are trained from the first
 50, 200, and 500 marks.
 """

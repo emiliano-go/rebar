@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from organ.handwriting.personal import holdout_disjoint, holdout_partition
 from organ.handwriting.promotion import should_promote
 
 PROOF = Path(__file__).resolve().parents[1] / "proofs" / "RebarPersonalModelPromotion.lean"
@@ -70,3 +71,40 @@ def test_the_same_lines_are_held_back_in_lean(tmp_path):
     done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stdout[-600:]
     assert done.stdout.strip().splitlines()[-1] == str([n for n in range(60) if held_back(n)])
+
+
+@pytest.mark.skipif(not Path(LEAN).is_file(), reason="Lean is not installed")
+def test_python_and_lean_holdout_partition_agree():
+    subprocess.run([LEAN, str(PROOF)], check=True, timeout=300)
+    rng = random.Random(23)
+    lines = [f"p{i}:{j}" for i in range(12) for j in range(4)]
+    cases = []
+    for _ in range(80):
+        held = rng.sample(lines, rng.randint(0, min(8, len(lines))))
+        marked = rng.sample(lines, rng.randint(0, len(lines)))
+        cases.append((held, marked))
+    feed = []
+    for held, marked in cases:
+        train, _evaluation = holdout_partition(marked, held)
+        feed.append(
+            "D\t" + ",".join(train) + "\t" + ",".join(held) + "\n"
+        )
+        feed.append(
+            "K\t" + ",".join(held) + "\t" + ",".join(marked) + "\n"
+        )
+    got = subprocess.run(
+        [LEAN, "--run", str(PROOF)],
+        input="".join(feed),
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=True,
+    ).stdout.splitlines()
+    assert len(got) == 2 * len(cases)
+    for index, (held, marked) in enumerate(cases):
+        disjoint, partitioned = got[2 * index], got[2 * index + 1]
+        train, evaluation = holdout_partition(marked, held)
+        assert disjoint == str(holdout_disjoint(train, held)).lower()
+        assert partitioned == ",".join(train)
+        assert not (set(train) & set(evaluation))
+        assert sorted(train + evaluation) == sorted(marked)

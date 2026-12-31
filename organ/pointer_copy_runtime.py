@@ -30,6 +30,12 @@ DEFAULT_ENCODER_RBCQ = (
 
 _NUM_SPAN_RE = re.compile(r"\d+(?:[.,]\d+)*")
 
+
+def check_num_allowed_exact(attested: Sequence[str], generated: str) -> bool:
+    """Every generated numeric span must be an exact attested string."""
+    allowed = set(attested)
+    return all(number in allowed for number in _NUM_SPAN_RE.findall(generated))
+
 _ELI5_RE = re.compile(
     r"\b(?:explain\s+like\s+i'?m\s+(?:five|5)|eli5|in\s+simple\s+terms|plain\s+english|simply\s+put)\b",
     re.I,
@@ -331,9 +337,8 @@ class _PointerCopyRuntime:
             if span_clean.lower() not in text.lower():
                 return None
             src_nums = set(_NUM_SPAN_RE.findall(src))
-            for num in _NUM_SPAN_RE.findall(text):
-                if num not in src_nums:
-                    return None
+            if not check_num_allowed_exact(sorted(src_nums), text):
+                return None
             return text
         except Exception:
             _fell_back()
