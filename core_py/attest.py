@@ -6,8 +6,9 @@
 
 `split` looks for such a cut. `valid` checks one, and is the Python twin of `valid` in
 proofs/RebarAttest.lean, where it is proven that a reply it accepts holds nothing else. Python also
-refuses an arithmetic equation whose sides do not agree (`equations_ok`). `split` is not trusted:
-whatever it gets wrong can only refuse a reply.
+refuses an arithmetic equation whose sides do not agree (`equations_ok`) and a rendered line that
+was only approximated by read pieces (`near_lines_ok`). `split` is not trusted: whatever it gets
+wrong can only refuse a reply.
 
 This says where words come from. It does not say that a page is right or that a quote answers the
 question: those are measured.
@@ -534,6 +535,60 @@ def fixed_lines(book: Ledger, lang: str | None = None) -> list[str]:
     return out
 
 
+_WORD = re.compile(r"\w+", re.UNICODE)
+
+
+def _close_words(a: tuple[str, ...], b: tuple[str, ...], limit: int = 2) -> bool:
+    """Whether two word lists differ by at most `limit` insertions, deletions or replacements."""
+    if abs(len(a) - len(b)) > limit:
+        return False
+    previous = list(range(len(b) + 1))
+    for i, left in enumerate(a, 1):
+        current = [i]
+        for j, right in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1,
+                               previous[j - 1] + (left != right)))
+        previous = current
+    return previous[-1] <= limit
+
+
+def near_lines_ok(reply: str, book: Ledger) -> bool:
+    """A rendered line is either said whole or not approximated by separate read pieces.
+
+    Exact rendered lines are allowed (including another line that shares most of its words);
+    a window of words within two edits of a rendered line that is not itself a rendered line
+    is a changed sentence and is refused.
+    """
+    known: list[tuple[str, ...]] = []
+    for line in [*_STATIC, *book.lines]:
+        words = tuple(_WORD.findall(line))
+        if len(words) >= 4 and words not in known:
+            known.append(words)
+    if not known:
+        return True
+    said = tuple(_WORD.findall(reply))
+    exact_spans: list[tuple[int, int]] = []
+    for line in known:
+        for at in range(len(said) - len(line) + 1):
+            if said[at:at + len(line)] == line:
+                exact_spans.append((at, at + len(line)))
+
+    def in_exact(at: int, end: int) -> bool:
+        return any(at < stop and start < end for start, stop in exact_spans)
+
+    for line in known:
+        size = len(line)
+        widths = range(max(1, size - 2), size + 3)
+        for width in widths:
+            for at in range(len(said) - width + 1):
+                if in_exact(at, at + width):
+                    continue
+                window = said[at:at + width]
+                if _close_words(line, window):
+                    return False
+    return True
+
+
 def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece], int]:
     """A cut of the reply, and how far it got: all the way, or where the first word nobody
     accounts for begins."""
@@ -630,4 +685,6 @@ def check(reply: str, book: Ledger | None = None) -> list[Piece]:
         if not equations_ok(reply):
             raise Unattested("an equation shown does not come to what it says")
         raise Unattested("nothing accounts for %r" % reply[far:far + 60])
+    if not near_lines_ok(reply, book):
+        raise Unattested("a rendered line was changed")
     return pieces

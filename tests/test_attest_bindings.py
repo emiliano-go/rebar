@@ -38,6 +38,44 @@ def test_a_word_dropped_from_a_rendered_line_is_not_rebuilt_from_reads():
         attest.stop(token)
 
 
+def test_a_changed_word_in_a_rendered_line_is_refused_even_when_sourced_elsewhere():
+    token = attest.start()
+    try:
+        lines_book()
+        attest.read("table", ["number 212 to expenses"])
+        line = say({"ask": "save lunch 14"}, "act.saved", kind="expenses", what="lunch, 14")
+        bad = "number 212 " + line.replace("Saved to ", "to ", 1)
+        with pytest.raises(attest.Unattested, match="rendered line"):
+            attest.check(bad)
+    finally:
+        attest.stop(token)
+
+
+def test_a_changed_answer_line_is_not_hidden_by_its_working():
+    token = attest.start()
+    try:
+        attest.read("asked", "what is 15% of 240")
+        attest.read("table", ["15", "240", "36", "100", "is"])
+        attest.work(("240", "15", "*", "100", "/"))
+        line = say(None, "math.percent_of", rate="15", base="240", result="36")
+        assert attest.check(line)
+        with pytest.raises(attest.Unattested, match="rendered line"):
+            attest.check("15% of 240 is 100.\n\n240 * 15 / 100 = 36")
+    finally:
+        attest.stop(token)
+
+
+def test_two_similar_rendered_lines_in_one_turn_are_both_allowed():
+    token = attest.start()
+    try:
+        lines_book()
+        first = say({"ask": "save lunch 14"}, "act.saved", kind="expenses", what="lunch, 14")
+        second = say({"ask": "save dinner 30"}, "act.saved", kind="expenses", what="dinner, 30")
+        assert attest.check(first + "\n\n" + second)
+    finally:
+        attest.stop(token)
+
+
 def test_a_value_in_a_rendered_line_still_needs_a_source():
     token = attest.start()
     try:
