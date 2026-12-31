@@ -5,8 +5,9 @@
   glue    spaces, punctuation and list marks
 
 `split` looks for such a cut. `valid` checks one, and is the Python twin of `valid` in
-proofs/RebarAttest.lean, where it is proven that a reply it accepts holds nothing else. `split` is
-not trusted: whatever it gets wrong can only refuse a reply.
+proofs/RebarAttest.lean, where it is proven that a reply it accepts holds nothing else. Python also
+refuses an arithmetic equation whose sides do not agree (`equations_ok`). `split` is not trusted:
+whatever it gets wrong can only refuse a reply.
 
 This says where words come from. It does not say that a page is right or that a quote answers the
 question: those are measured.
@@ -63,9 +64,11 @@ class Ledger:
     sums: list[Sum] = field(default_factory=list)                   # shown in the reply
     known: set = field(default_factory=set)
     rows: dict = field(default_factory=dict)                        # a record's fields -> its number
+    lines: list[str] = field(default_factory=list)                  # worded lines rendered this turn
 
 
 _LEDGER: ContextVar[Ledger | None] = ContextVar("attest", default=None)
+_STATIC: list[str] = []             # fixed lines rendered before a turn (module constants)
 
 
 def start() -> Any:
@@ -78,6 +81,19 @@ def stop(token: Any) -> None:
 
 def ledger() -> Ledger | None:
     return _LEDGER.get()
+
+
+def note_line(text: str) -> None:
+    """A worded line the program rendered, exactly as its slots filled it."""
+    book = _LEDGER.get()
+    if book is not None and text and text not in book.lines:
+        book.lines.append(text)
+
+
+def note_static(text: str) -> None:
+    """A fixed line rendered without slots before any turn started."""
+    if text and text not in _STATIC:
+        _STATIC.append(text)
 
 
 def read(kind: str, what: Any) -> Any:
@@ -219,7 +235,7 @@ def packed() -> dict[str, Any]:
     """The ledger of a call in another process, as plain data."""
     book = _LEDGER.get()
     return {"reads": [list(r) for r in book.reads], "works": [list(x) for x in book.works],
-            "counts": [list(x) for x in book.counts]} if book else {}
+            "counts": [list(x) for x in book.counts], "lines": list(book.lines)} if book else {}
 
 
 def unpack(data: dict[str, Any] | None) -> None:
@@ -241,6 +257,8 @@ def unpack(data: dict[str, Any] | None) -> None:
         work([again(x) for x in steps])
     for things in data["counts"]:
         counted(again(x) for x in things)
+    for line in data.get("lines", ()):
+        note_line(line)
 
 
 # ---- the checker (twin of the Lean one)
@@ -332,7 +350,96 @@ def valid(pieces: list[Piece], reply: str, wording: list[str], book: Ledger) -> 
         else:
             return False
         said.append(text)
-    return "".join(said) == reply and unstitched(pieces, reply, book) and bound(pieces, reply, book)
+    return ("".join(said) == reply and unstitched(pieces, reply, book)
+            and bound(pieces, reply, book) and equations_ok(reply))
+
+
+_ARITH = frozenset("0123456789.,+-*/%()$€£×÷^ ")
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _shown_number(text: str) -> Fraction | None:
+    text = text.strip().strip(".,; ").replace(",", "").replace("$", "").replace("€", "").replace("£", "")
+    text = text[:-1] if text.endswith("%") else text
+    if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", text):
+        return None
+    return Fraction(text)
+
+
+def _places(text: str) -> int:
+    text = text.strip().strip(".,; ").replace(",", "").replace("$", "").replace("€", "").replace("£", "")
+    text = text[:-1] if text.endswith("%") else text
+    return len(text.split(".", 1)[1]) if "." in text else 0
+
+
+def _evaluate(node: ast.AST) -> Fraction | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return Fraction(str(node.value))
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        value = _evaluate(node.operand)
+        return value if value is None or isinstance(node.op, ast.UAdd) else -value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)):
+        a, b = _evaluate(node.left), _evaluate(node.right)
+        if a is None or b is None:
+            return None
+        if isinstance(node.op, ast.Add):
+            return a + b
+        if isinstance(node.op, ast.Sub):
+            return a - b
+        if isinstance(node.op, ast.Mult):
+            return a * b
+        if isinstance(node.op, ast.Div):
+            return None if b == 0 else a / b
+        return a ** int(b) if b.denominator == 1 and -1000 <= int(b) <= 1000 else None
+    return None
+
+
+def _one_equation(left: str, right: str) -> bool:
+    """Whether a shown arithmetic equation holds; an unparsed one is not ours to judge."""
+    if _ISO_DATE.search(left) or _ISO_DATE.search(right):
+        return True
+    left = (left.replace("×", "*").replace("÷", "/").replace(",", "")
+            .replace("$", "").replace("€", "").replace("£", ""))
+    left = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", left).strip()
+    if not left:
+        return True
+    shown = _shown_number(right)
+    if shown is None:
+        return True
+    try:
+        got = _evaluate(ast.parse(left, mode="eval").body)
+    except SyntaxError:
+        return True
+    if got is None:
+        return True
+    places = _places(right)
+    return abs(got - shown) <= Fraction(1, 2 * 10 ** places) + Fraction(1, 10 ** 12)
+
+
+def equations_ok(reply: str) -> bool:
+    """Every arithmetic equation shown in the reply must come to what it says."""
+    for at, char in enumerate(reply):
+        if char != "=" or (at and reply[at - 1] in "=<>!") or reply[at + 1:at + 2] == "=":
+            continue
+        j = at
+        while j > 0 and reply[j - 1] in _ARITH:
+            j -= 1
+        k = at + 1
+        while k < len(reply) and reply[k] in _ARITH:
+            k += 1
+        left = reply[j:at].strip()
+        while (cut := left.rfind(". ")) >= 0:
+            left = left[cut + 2:].strip()
+        while left.startswith(("**", "--", "$$")) or left.startswith(("+", "-")):
+            if left.startswith(("$$", "**")):
+                left = left[2:].strip()
+            else:
+                break
+        right = reply[at + 1:k].strip()
+        if left and right and any(c.isdigit() for c in left):
+            if not _one_equation(left, right):
+                return False
+    return True
 
 
 def bound(pieces: list[Piece], reply: str, book: Ledger) -> bool:
@@ -411,6 +518,20 @@ def wording(lang: str | None = None) -> tuple[str, ...]:
                 walk(v)
     walk(voice_lines.catalog(lang)["messages"])
     return tuple(out)
+
+
+def fixed_lines(book: Ledger, lang: str | None = None) -> list[str]:
+    """Whole lines that may be said: static fixed text and this turn's rendered say() lines
+    whose fixed words and values are each accounted for by the catalog, reads and sums."""
+    base = wording(lang)
+    out: list[str] = []
+    for line in [*_STATIC, *book.lines]:
+        if line in out:
+            continue
+        pieces, _ = split(line, base, book)
+        if pieces and valid(pieces, line, list(base), book):
+            out.append(line)
+    return out
 
 
 def split(reply: str, words: tuple[str, ...], book: Ledger) -> tuple[list[Piece], int]:
@@ -503,8 +624,10 @@ def check(reply: str, book: Ledger | None = None) -> list[Piece]:
     book = book or _LEDGER.get()
     if book is None:
         raise Unattested("nothing was read: this reply was written outside the loop")
-    words = wording()
+    words = fixed_lines(book)
     pieces, far = split(reply, words, book)
-    if not valid(pieces, reply, list(words), book):
+    if not valid(pieces, reply, words, book):
+        if not equations_ok(reply):
+            raise Unattested("an equation shown does not come to what it says")
         raise Unattested("nothing accounts for %r" % reply[far:far + 60])
     return pieces

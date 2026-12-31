@@ -122,7 +122,13 @@ def say(r, key, /, _extra=(), lang=None, **slots):
     missing = sorted(_fields(frame) - set(slots))
     if missing:
         raise KeyError("message %r needs slots %s" % (key, ", ".join(missing)))
-    return frame.format(**slots)
+    text = frame.format(**slots)
+    from core_py import attest
+    if attest.ledger() is not None:
+        attest.note_line(text)
+    elif not _fields(frame):
+        attest.note_static(text)
+    return text
 
 
 def variants(key, lang=None):
