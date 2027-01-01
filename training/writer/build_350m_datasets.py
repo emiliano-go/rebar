@@ -22,8 +22,32 @@ def write_jsonl(path: Path, rows: list[dict]) -> int:
     return len(rows)
 
 
-def build_code_train(max_rows: int = 20000) -> list[dict]:
-    """Extract function/class AST samples from repo Python files."""
+def format_fim_sample(snippet: str, rng: random.Random) -> dict[str, str] | None:
+    """Split a code snippet into delexicalized <PREFIX>, <SUFFIX>, <MIDDLE> FIM format."""
+    lines = snippet.splitlines(keepends=True)
+    if len(lines) < 3:
+        return None
+    start = rng.randint(1, len(lines) - 2)
+    end = rng.randint(start + 1, len(lines) - 1)
+    prefix = "".join(lines[:start])
+    middle = "".join(lines[start:end])
+    suffix = "".join(lines[end:])
+    return {
+        "prefix": prefix,
+        "suffix": suffix,
+        "middle": middle,
+        "prompt": f"<PREFIX>{prefix}<SUFFIX>{suffix}<MIDDLE>",
+        "target": middle,
+    }
+
+
+def build_code_train(
+    max_rows: int = 20000,
+    fim_ratio: float = 0.30,
+    seed: int = 42,
+) -> list[dict]:
+    """Extract function/class AST samples from repo Python files (~30% as FIM tasks)."""
+    rng = random.Random(seed)
     rows: list[dict] = []
     py_files = sorted(
         p for p in REPO_ROOT.rglob("*.py")
@@ -46,15 +70,33 @@ def build_code_train(max_rows: int = 20000) -> list[dict]:
             if len(snippet) < 20 or len(snippet) > 4000:
                 continue
             doc = ast.get_docstring(node) or ""
-            rows.append({
-                "id": f"code:{rel}:{node.name}:{node.lineno}",
-                "task": "code",
-                "file": rel,
-                "symbol": node.name,
-                "kind": type(node).__name__,
-                "docstring": doc,
-                "target": snippet,
-            })
+            fim_data = format_fim_sample(snippet, rng) if rng.random() < fim_ratio else None
+            if fim_data is not None:
+                rows.append({
+                    "id": f"code:{rel}:{node.name}:{node.lineno}",
+                    "task": "code_fim",
+                    "fim": True,
+                    "file": rel,
+                    "symbol": node.name,
+                    "kind": type(node).__name__,
+                    "docstring": doc,
+                    "prefix": fim_data["prefix"],
+                    "suffix": fim_data["suffix"],
+                    "middle": fim_data["middle"],
+                    "prompt": fim_data["prompt"],
+                    "target": fim_data["target"],
+                })
+            else:
+                rows.append({
+                    "id": f"code:{rel}:{node.name}:{node.lineno}",
+                    "task": "code",
+                    "fim": False,
+                    "file": rel,
+                    "symbol": node.name,
+                    "kind": type(node).__name__,
+                    "docstring": doc,
+                    "target": snippet,
+                })
             if len(rows) >= max_rows:
                 return rows
     return rows

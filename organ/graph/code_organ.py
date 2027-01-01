@@ -42,6 +42,29 @@ def _cosine_sim(a: Counter[str], b: Counter[str]) -> float:
     return dot / (norm_a * norm_b) if norm_a and norm_b else 0.0
 
 
+def _extract_call_sites(tree: ast.AST, source: str, max_per_fn: int = 2) -> dict[str, list[str]]:
+    """Extract up to `max_per_fn` 1-hop call-site snippets per callee name."""
+    call_sites: dict[str, list[str]] = defaultdict(list)
+    lines = source.splitlines()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if isinstance(node.func, ast.Name):
+            callee = node.func.id
+        elif isinstance(node.func, ast.Attribute):
+            callee = node.func.attr
+        else:
+            continue
+        if len(call_sites[callee]) >= max_per_fn:
+            continue
+        seg = ast.get_source_segment(source, node)
+        if not seg and hasattr(node, "lineno") and 1 <= node.lineno <= len(lines):
+            seg = lines[node.lineno - 1].strip()
+        if seg and seg not in call_sites[callee]:
+            call_sites[callee].append(seg)
+    return dict(call_sites)
+
+
 class CodeOrgan:
     """Projects Python ASTs into TurnGraph with an 8-gram symbol index and vector search."""
 
@@ -61,6 +84,7 @@ class CodeOrgan:
     ) -> list[str]:
         """Parse Python source and commit function/param AST projections into `graph`."""
         tree = ast.parse(source, filename=filename)
+        call_sites = _extract_call_sites(tree, source, max_per_fn=2)
         node_ids: list[str] = []
 
         for node in ast.walk(tree):
@@ -89,6 +113,7 @@ class CodeOrgan:
                 "params": params,
                 "role_tokens": role_tokens,
                 "lineno": node.lineno,
+                "call_sites": call_sites.get(node.name, [])[:2],
             }
             node_id = graph.add("evidence", record, move=move, for_=for_)
             node_ids.append(node_id)
