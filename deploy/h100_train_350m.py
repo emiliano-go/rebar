@@ -19,7 +19,9 @@ import math
 import os
 import pathlib
 import random
+import re
 import time
+import unicodedata
 
 import torch
 import torch.nn as nn
@@ -118,6 +120,115 @@ def load_vocab(path: pathlib.Path) -> dict[str, int]:
     return {str(k): int(v) for k, v in raw.items() if isinstance(v, int)}
 
 
+_TOKEN_RE = re.compile(r"<[A-Za-z_]+>|\n|\t|[A-Za-z]+|[^\sA-Za-z]")
+_DIGIT_WORDS = {
+    "0": "zero",
+    "1": "one",
+    "2": "two",
+    "3": "three",
+    "4": "four",
+    "5": "five",
+    "6": "six",
+    "7": "seven",
+    "8": "eight",
+    "9": "nine",
+}
+_PUNCT_NORM = {
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2032": "'",
+}
+
+
+def tokenize_text(text: str, vocab: dict[str, int]) -> list[int]:
+    """Deterministic longest-match subword/character tokenizer.
+
+    Splits on whitespace/punctuation and falls back to longest-prefix subwords
+    and single characters in `vocab`. Never maps unknown tokens to `<ans>`.
+    """
+    unk_id = vocab.get("<unk>", 1)
+    nl_id = vocab.get("<nl>", 20)
+    tab_id = vocab.get("<tab>", 19)
+    out: list[int] = []
+    for tok in _TOKEN_RE.findall(text):
+        if tok == "<ABSTAIN>":
+            out.append(ABSTAIN_ID)
+            continue
+        if tok == "<EOS>":
+            out.append(EOS_ID)
+            continue
+        if tok == "\n":
+            out.append(nl_id)
+            continue
+        if tok == "\t":
+            out.append(tab_id)
+            continue
+        if tok in vocab:
+            out.append(vocab[tok])
+            continue
+        low = tok.lower()
+        if low in vocab:
+            out.append(vocab[low])
+            continue
+        i = 0
+        n = len(low)
+        while i < n:
+            matched = False
+            for j in range(min(n, i + 24), i, -1):
+                sub = low[i:j]
+                if sub in vocab:
+                    out.append(vocab[sub])
+                    i = j
+                    matched = True
+                    break
+            if not matched:
+                ch = low[i]
+                if ch in _DIGIT_WORDS and _DIGIT_WORDS[ch] in vocab:
+                    out.append(vocab[_DIGIT_WORDS[ch]])
+                elif ch in _PUNCT_NORM and _PUNCT_NORM[ch] in vocab:
+                    out.append(vocab[_PUNCT_NORM[ch]])
+                else:
+                    norm = "".join(
+                        c for c in unicodedata.normalize("NFKD", ch) if not unicodedata.combining(c)
+                    )
+                    if norm and norm in vocab:
+                        out.append(vocab[norm])
+                    else:
+                        out.append(unk_id)
+                i += 1
+    return out
+
+
+def detokenize_ids(ids: list[int], id_to_token: dict[int, str], tg: TurnGraph | None = None) -> str:
+    """Convert a sequence of target/predicted token IDs back to readable text."""
+    parts: list[str] = []
+    nodes = tg.nodes(live_only=False) if tg is not None else []
+    for tid in ids:
+        if tid == EOS_ID:
+            break
+        if tid == ABSTAIN_ID:
+            parts.append("<ABSTAIN>")
+        elif tid >= V_FIXED:
+            idx = tid - V_FIXED
+            if 0 <= idx < len(nodes):
+                parts.append(str(nodes[idx].payload.get("surface", f"<node:{idx}>")))
+            else:
+                parts.append(f"<node:{idx}>")
+        else:
+            tok = id_to_token.get(tid, "<unk>")
+            if tok == "<nl>":
+                parts.append("\n")
+            elif tok == "<tab>":
+                parts.append("\t")
+            else:
+                parts.append(tok)
+    return " ".join(parts)
+
+
 def row_to_turn_graph_and_seq(row: dict, vocab: dict[str, int]) -> tuple[TurnGraph, list[int], int]:
     g = TurnGraph()
     req_text = str(row.get("request") or row.get("question") or row.get("mode") or "task")[:120]
@@ -149,21 +260,17 @@ def row_to_turn_graph_and_seq(row: dict, vocab: dict[str, int]) -> tuple[TurnGra
     target_raw = row.get("target") or row.get("target_tokens") or []
     target_ids: list[int] = []
     if isinstance(target_raw, str):
-        target_raw = target_raw.split()
-    for item in target_raw[:128]:
-        if isinstance(item, dict) and "node" in item:
-            ni = id_map.get(int(item["node"]), 0)
-            target_ids.append(V_FIXED + ni)
-        elif isinstance(item, int):
-            target_ids.append(min(max(item, 0), V_FIXED - 1))
-        else:
-            s = str(item)
-            if s == "<ABSTAIN>":
-                target_ids.append(ABSTAIN_ID)
-            elif s == "<EOS>":
-                target_ids.append(EOS_ID)
+        target_ids = tokenize_text(target_raw, vocab)[:128]
+    else:
+        for item in target_raw[:128]:
+            if isinstance(item, dict) and "node" in item:
+                ni = id_map.get(int(item["node"]), 0)
+                target_ids.append(V_FIXED + ni)
+            elif isinstance(item, int):
+                target_ids.append(min(max(item, 0), V_FIXED - 1))
             else:
-                target_ids.append(vocab.get(s, vocab.get(s.lower(), 16)))
+                target_ids.extend(tokenize_text(str(item), vocab))
+        target_ids = target_ids[:128]
     if not target_ids or target_ids[-1] != EOS_ID:
         target_ids.append(EOS_ID)
     return g, prefix + target_ids, len(prefix)
@@ -246,6 +353,96 @@ def has_nonfinite_grads(params: list[nn.Parameter]) -> bool:
     return False
 
 
+def preflight_check(
+    rows: list[dict],
+    vocab: dict[str, int],
+    max_rows: int = 100,
+    max_unk_rate: float = 0.01,
+) -> tuple[int, int, float]:
+    """Hard pre-flight data guard on the first `max_rows` rows.
+
+    Raises RuntimeError if `<ans>` appears in any target sequence or if the
+    unknown-token rate exceeds `max_unk_rate` (default 1%).
+    """
+    ans_id = vocab.get("<ans>", 16)
+    unk_id = vocab.get("<unk>", 1)
+    total_tokens = 0
+    unk_tokens = 0
+    for idx, row in enumerate(rows[:max_rows]):
+        _, seq, pref_len = row_to_turn_graph_and_seq(row, vocab)
+        tgt_ids = seq[pref_len:]
+        if ans_id in tgt_ids:
+            raise RuntimeError(
+                f"Pre-flight data guard failed: <ans> (id={ans_id}) found in target of row {idx}"
+            )
+        total_tokens += len(tgt_ids)
+        unk_tokens += sum(1 for tid in tgt_ids if tid == unk_id)
+    unk_rate = unk_tokens / max(1, total_tokens)
+    if unk_rate > max_unk_rate:
+        raise RuntimeError(
+            f"Pre-flight data guard failed: unknown-token rate {unk_rate:.4%} "
+            f"({unk_tokens}/{total_tokens}) exceeds {max_unk_rate:.2%}"
+        )
+    return total_tokens, unk_tokens, unk_rate
+
+
+@torch.no_grad()
+def greedy_decode(
+    enc: nn.Module,
+    writer: nn.Module,
+    row: dict,
+    vocab: dict[str, int],
+    device: torch.device,
+    max_new_tokens: int = 64,
+) -> tuple[list[int], list[int], TurnGraph]:
+    """Greedy autoregressive decode from a row's graph+mode prefix."""
+    was_enc_train = enc.training
+    was_writer_train = writer.training
+    enc.eval()
+    writer.eval()
+    try:
+        tg, seq, pref_len = row_to_turn_graph_and_seq(row, vocab)
+        target_ids = seq[pref_len:]
+        cur = list(seq[:pref_len])
+        pg = project_turn_graph(tg, device=device)
+        with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
+            z = enc(pg)
+            pred_ids: list[int] = []
+            for _ in range(max_new_tokens):
+                inp = torch.tensor([cur], dtype=torch.long, device=device)
+                logits = writer(inp, z, pg.live_mask)[0, -1]
+                nxt = int(torch.argmax(logits).item())
+                pred_ids.append(nxt)
+                cur.append(nxt)
+                if nxt == EOS_ID:
+                    break
+        return target_ids, pred_ids, tg
+    finally:
+        enc.train(was_enc_train)
+        writer.train(was_writer_train)
+
+
+def log_generation_preview(
+    step: int,
+    enc: nn.Module,
+    writer: nn.Module,
+    sample_rows: list[dict],
+    vocab: dict[str, int],
+    id_to_token: dict[int, str],
+    device: torch.device,
+    max_new_tokens: int = 48,
+) -> None:
+    print(f"--- Generation preview (step {step}) ---", flush=True)
+    for idx, row in enumerate(sample_rows):
+        tgt_ids, pred_ids, tg = greedy_decode(
+            enc, writer, row, vocab, device, max_new_tokens=max_new_tokens
+        )
+        tgt_str = detokenize_ids(tgt_ids, id_to_token, tg)
+        pred_str = detokenize_ids(pred_ids, id_to_token, tg)
+        print(f"  [{idx}] TARGET: {tgt_str}", flush=True)
+        print(f"  [{idx}] PRED:   {pred_str}", flush=True)
+
+
 def run_preflight(
     enc: nn.Module,
     writer: nn.Module,
@@ -254,6 +451,12 @@ def run_preflight(
     device: torch.device,
     n_steps: int = 5,
 ) -> None:
+    tot_tok, unk_tok, unk_rate = preflight_check(rows, vocab, max_rows=100, max_unk_rate=0.01)
+    print(
+        f"Pre-flight data guard passed (checked {min(100, len(rows))} rows, "
+        f"tokens={tot_tok}, unk={unk_tok} [{unk_rate:.3%}], <ans>=0).",
+        flush=True,
+    )
     if n_steps <= 0:
         return
     print(f"Running {n_steps}-step pre-flight sanity check...", flush=True)
@@ -309,8 +512,10 @@ def main() -> None:
         torch.backends.cudnn.allow_tf32 = True
 
     vocab = load_vocab(pathlib.Path(args.vocab))
+    id_to_token = {v: k for k, v in vocab.items()}
     rows = load_rows(pathlib.Path(args.data_dir), args.max_per_file)
     assert rows, f"No training rows found in {args.data_dir}"
+    preview_rows = rows[:2]
     rng = random.Random(2027)
 
     model_dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
@@ -496,6 +701,15 @@ def main() -> None:
                 keep_last=3,
             )
             print(f"Saved atomic checkpoint: {saved.name} + latest.pt (step {step})", flush=True)
+            log_generation_preview(
+                step=step,
+                enc=enc,
+                writer=writer,
+                sample_rows=preview_rows,
+                vocab=vocab,
+                id_to_token=id_to_token,
+                device=device,
+            )
 
 
 if __name__ == "__main__":
