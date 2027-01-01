@@ -30,10 +30,13 @@ class UserPref:
     value: str
     role_tokens: list[str] = field(default_factory=list)
     active: bool = True
+    kind: str = "preference"
+    context: str = ""
+    weight: float = 1.0
 
 
 class UserProfileStore:
-    """Append-only JSONL store of per-user preferences, aliases, and style rules."""
+    """Append-only JSONL store of per-user preferences, aliases, styles, tool affinities, and constraints."""
 
     def __init__(self, path: pathlib.Path):
         self.path = path
@@ -43,12 +46,112 @@ class UserProfileStore:
                 if not line.strip():
                     continue
                 row = json.loads(line)
-                self.prefs[row["key"]] = UserPref(**row)
+                self.prefs[row["key"]] = UserPref(
+                    key=row["key"],
+                    value=row["value"],
+                    role_tokens=row.get("role_tokens", []),
+                    active=row.get("active", True),
+                    kind=row.get("kind", "preference"),
+                    context=row.get("context", ""),
+                    weight=float(row.get("weight", 1.0)),
+                )
 
-    def remember(self, key: str, value: str, role_tokens: list[str] | None = None) -> None:
-        pref = UserPref(key=key, value=value, role_tokens=role_tokens or key.split("_"), active=True)
+    def remember(
+        self,
+        key: str,
+        value: str,
+        role_tokens: list[str] | None = None,
+        *,
+        kind: str = "preference",
+        context: str = "",
+        weight: float = 1.0,
+    ) -> None:
+        pref = UserPref(
+            key=key,
+            value=value,
+            role_tokens=role_tokens or key.split("_"),
+            active=True,
+            kind=kind,
+            context=context,
+            weight=float(weight),
+        )
         self.prefs[key] = pref
         self._append(pref)
+
+    def remember_alias(self, alias: str, target: str) -> None:
+        """Store a recurring person, project, or account alias."""
+        clean = alias.strip().lower()
+        self.remember(
+            f"alias:{clean}",
+            f"{alias.strip()} = {target.strip()}",
+            role_tokens=["alias", clean],
+            kind="alias",
+            context=clean,
+            weight=1.5,
+        )
+
+    def remember_style(self, context: str, rule: str) -> None:
+        """Store a per-context output or formatting habit."""
+        ctx = context.strip().lower()
+        self.remember(
+            f"style:{ctx}",
+            rule.strip(),
+            role_tokens=["style", ctx],
+            kind="style",
+            context=ctx,
+            weight=1.5,
+        )
+
+    def remember_constraint(self, key: str, rule: str) -> None:
+        """Store a high-priority correction constraint so mistakes do not repeat."""
+        clean = key.strip().lower()
+        self.remember(
+            f"constraint:{clean}",
+            rule.strip(),
+            role_tokens=["constraint", clean],
+            kind="constraint",
+            context=clean,
+            weight=2.0,
+        )
+
+    def record_tool_affinity(self, topic: str, tool_name: str, increment: float = 1.0) -> float:
+        """Increment affinity weight between a topic and an MCP tool."""
+        t = topic.strip().lower() or "general"
+        tool = tool_name.strip()
+        key = f"tool_affinity:{t}:{tool}"
+        prev = self.prefs.get(key)
+        new_weight = (prev.weight if prev and prev.active else 0.0) + float(increment)
+        self.remember(
+            key,
+            tool,
+            role_tokens=["tool_affinity", t, tool],
+            kind="tool_affinity",
+            context=t,
+            weight=new_weight,
+        )
+        return new_weight
+
+    def top_tools_for_topic(self, topic: str, limit: int = 5) -> list[str]:
+        """Return the highest-affinity MCP tools for ``topic``."""
+        t = topic.strip().lower() or "general"
+        matches = [
+            p
+            for p in self.prefs.values()
+            if p.active and p.kind == "tool_affinity" and p.context == t
+        ]
+        matches.sort(key=lambda p: p.weight, reverse=True)
+        return [p.value for p in matches[:limit]]
+
+    def learn_from_turn_graph(self, record: dict) -> int:
+        """Extract tool affinities from a completed TurnGraph log record."""
+        topic = str(record.get("topic") or "general").strip().lower()
+        tools = record.get("tools") or ()
+        count = 0
+        for tool in tools:
+            if isinstance(tool, str) and tool.strip():
+                self.record_tool_affinity(topic, tool.strip(), increment=1.0)
+                count += 1
+        return count
 
     def forget(self, key: str) -> None:
         if key in self.prefs:
@@ -58,19 +161,37 @@ class UserProfileStore:
     def _append(self, pref: UserPref) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a") as f:
-            f.write(json.dumps({"key": pref.key, "value": pref.value,
-                                "role_tokens": pref.role_tokens, "active": pref.active}) + "\n")
+            f.write(
+                json.dumps(
+                    {
+                        "key": pref.key,
+                        "value": pref.value,
+                        "role_tokens": pref.role_tokens,
+                        "active": pref.active,
+                        "kind": pref.kind,
+                        "context": pref.context,
+                        "weight": pref.weight,
+                    }
+                )
+                + "\n"
+            )
 
     def inject_into_turn_graph(self, graph: TurnGraph, req_id: str) -> list[str]:
         """Inject all active user preferences as TurnGraph evidence nodes."""
         injected = []
-        for pref in self.prefs.values():
-            if not pref.active:
-                continue
+        active_prefs = [p for p in self.prefs.values() if p.active]
+        active_prefs.sort(key=lambda p: p.weight, reverse=True)
+        for pref in active_prefs:
             nid = graph.add(
                 "evidence",
-                {"subtype": "profile", "surface": pref.value,
-                 "role_tokens": ["user", "preference", *pref.role_tokens[:6]]},
+                {
+                    "subtype": "profile",
+                    "profile_kind": pref.kind,
+                    "context": pref.context,
+                    "weight": pref.weight,
+                    "surface": pref.value,
+                    "role_tokens": ["user", pref.kind, *pref.role_tokens[:6]],
+                },
                 move="user_profile",
                 for_=req_id,
             )
