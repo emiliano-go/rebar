@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 import pathlib
+import re
 import time
 import tracemalloc
 from collections import Counter, defaultdict
@@ -39,6 +40,46 @@ _SKIP_DIRS = frozenset(
         "build",
     }
 )
+
+_CALL_EXPR_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_NON_CALL_KEYWORDS = frozenset(
+    {
+        "if",
+        "elif",
+        "for",
+        "while",
+        "with",
+        "return",
+        "yield",
+        "def",
+        "class",
+        "lambda",
+        "except",
+        "assert",
+        "del",
+        "raise",
+        "switch",
+        "catch",
+        "match",
+        "fn",
+        "func",
+        "function",
+        "sizeof",
+        "typeof",
+    }
+)
+
+
+def _extract_callees(text: str) -> list[str]:
+    """Extract simple ``name(`` call target identifiers, skipping control keywords."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for ident in _CALL_EXPR_RE.findall(text):
+        if ident in _NON_CALL_KEYWORDS or ident in seen:
+            continue
+        seen.add(ident)
+        out.append(ident)
+    return out
 
 
 @dataclass(frozen=True)
@@ -149,7 +190,16 @@ class CodeEngram:
         self.entries: dict[str, EngramEntry] = {}
         self.ngram_index: dict[str, set[str]] = defaultdict(set)
         self.vectors: dict[str, Counter[str]] = {}
+        self.calls: dict[str, set[str]] = defaultdict(set)
+        self.called_by: dict[str, set[str]] = defaultdict(set)
+        self._name_to_entry_ids: dict[str, set[str]] = defaultdict(set)
         self.audit_log: list[AuditEvent] = []
+
+    def _add_call_edge(self, caller: str, callee: str) -> None:
+        if not caller or not callee or caller == callee:
+            return
+        self.calls[caller].add(callee)
+        self.called_by[callee].add(caller)
 
     def _emit_audit(self, event: str, elapsed_ms: float, payload: dict[str, Any]) -> AuditEvent:
         rec = AuditEvent(event=event, ts=time.time(), elapsed_ms=round(elapsed_ms, 3), payload=payload)
@@ -178,8 +228,10 @@ class CodeEngram:
             symbols = spec.extract_symbols(source, filename)
         except SyntaxError:
             return 0
+        lines = source.splitlines()
+        ordered = sorted(symbols, key=lambda s: s.lineno)
         added = 0
-        for sym in symbols:
+        for idx, sym in enumerate(ordered):
             raw_key = f"{spec.name}:{filename}:{sym.lineno}:{sym.name}"
             eid = hashlib.sha1(raw_key.encode("utf-8")).hexdigest()[:12]
             entry = EngramEntry(
@@ -195,11 +247,18 @@ class CodeEngram:
                 call_sites=tuple(sym.call_sites[:2]),
             )
             self._add_entry(entry)
+            body_start = max(sym.lineno, 0)
+            body_end = ordered[idx + 1].lineno - 1 if idx + 1 < len(ordered) else len(lines)
+            if body_start < body_end:
+                body_text = "\n".join(lines[body_start:body_end])
+                for callee in _extract_callees(body_text):
+                    self._add_call_edge(sym.name, callee)
             added += 1
         return added
 
     def _add_entry(self, entry: EngramEntry) -> None:
         self.entries[entry.entry_id] = entry
+        self._name_to_entry_ids[entry.name].add(entry.entry_id)
         for gram in extract_8grams(entry.name):
             self.ngram_index[gram].add(entry.entry_id)
         for p in entry.params:
@@ -207,6 +266,116 @@ class CodeEngram:
                 self.ngram_index[gram].add(entry.entry_id)
         vec_text = f"{entry.language} {entry.name} {entry.signature} {entry.docstring} {entry.file}"
         self.vectors[entry.entry_id] = Counter(_tokenize(vec_text))
+        for site in entry.call_sites:
+            for callee in _extract_callees(site):
+                self._add_call_edge(entry.name, callee)
+
+    def call_graph_neighbors(self, symbol_name: str, *, hops: int = 2) -> dict[str, list[str]]:
+        """Return cycle-safe BFS ``calls`` and ``called_by`` neighbors up to ``hops`` hops."""
+        def _bfs(adj: dict[str, set[str]]) -> list[str]:
+            if hops <= 0:
+                return []
+            visited: set[str] = {symbol_name}
+            frontier: set[str] = {symbol_name}
+            out: list[str] = []
+            for _ in range(hops):
+                next_frontier: set[str] = set()
+                for node in sorted(frontier):
+                    for nxt in sorted(adj.get(node, ())):
+                        if nxt not in visited:
+                            visited.add(nxt)
+                            next_frontier.add(nxt)
+                            out.append(nxt)
+                if not next_frontier:
+                    break
+                frontier = next_frontier
+            return out
+
+        return {
+            "calls": _bfs(self.calls),
+            "called_by": _bfs(self.called_by),
+        }
+
+    def inject_call_neighborhood(
+        self,
+        symbol_name: str,
+        graph: TurnGraph,
+        *,
+        hops: int = 2,
+        for_: str = "",
+        move: str = "code_engram",
+    ) -> dict[str, Any]:
+        """Commit up to ``hops``-hop caller/callee symbols as ``TurnGraph`` evidence nodes."""
+        t0 = time.perf_counter()
+        neighbors = self.call_graph_neighbors(symbol_name, hops=hops)
+        injected_node_ids: list[str] = []
+        seen_keys: set[tuple[str, str]] = set()
+
+        for relation in ("calls", "called_by"):
+            for nbr_name in neighbors[relation]:
+                eids = sorted(self._name_to_entry_ids.get(nbr_name, ()))
+                if eids:
+                    for eid in eids:
+                        key = (relation, eid)
+                        if key in seen_keys:
+                            continue
+                        seen_keys.add(key)
+                        entry = self.entries[eid]
+                        nid = graph.add(
+                            "evidence",
+                            {
+                                "subtype": "code_engram_call_graph",
+                                "relation": relation,
+                                "anchor_symbol": symbol_name,
+                                "engram_id": entry.entry_id,
+                                "language": entry.language,
+                                "kind": f"{entry.language}_{entry.kind}",
+                                "name": entry.name,
+                                "signature": entry.signature,
+                                "docstring": entry.docstring,
+                                "file": entry.file,
+                                "lineno": entry.lineno,
+                                "role_tokens": [relation, entry.kind, entry.name, entry.language],
+                            },
+                            move=move,
+                            for_=for_,
+                        )
+                        injected_node_ids.append(nid)
+                else:
+                    key = (relation, f"external:{nbr_name}")
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    nid = graph.add(
+                        "evidence",
+                        {
+                            "subtype": "code_engram_call_graph",
+                            "relation": relation,
+                            "anchor_symbol": symbol_name,
+                            "name": nbr_name,
+                            "role_tokens": [relation, nbr_name],
+                        },
+                        move=move,
+                        for_=for_,
+                    )
+                    injected_node_ids.append(nid)
+
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        summary = {
+            "symbol": symbol_name,
+            "hops": hops,
+            "calls": neighbors["calls"],
+            "called_by": neighbors["called_by"],
+            "injected_nodes": len(injected_node_ids),
+            "elapsed_ms": round(elapsed_ms, 2),
+        }
+        self._emit_audit("inject_call_neighborhood", elapsed_ms, summary)
+        return {
+            "symbol": symbol_name,
+            "neighbors": neighbors,
+            "injected_node_ids": injected_node_ids,
+            "elapsed_ms": round(elapsed_ms, 2),
+        }
 
     def index_directory(
         self,
