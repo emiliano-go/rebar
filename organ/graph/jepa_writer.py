@@ -131,7 +131,7 @@ def project_turn_graph(graph: TurnGraph, device: torch.device | str = "cpu") -> 
 class GraphJEPAEncoder(nn.Module):
     """<1M-param symmetry-breaking Graph-JEPA Encoder C + loop readiness head."""
 
-    def __init__(self, d_hidden: int = 128, d_out: int = 384, n_rounds: int = 2):
+    def __init__(self, d_hidden: int = 128, d_out: int = 384, n_rounds: int = 3):
         super().__init__()
         self.d_hidden = d_hidden
         self.d_out = d_out
@@ -142,6 +142,9 @@ class GraphJEPAEncoder(nn.Module):
         self.edge_emb = nn.Embedding(len(EDGE_KINDS), 16)
         self.msg_layers = nn.ModuleList([
             nn.Linear(d_hidden + 16 + 16, d_hidden) for _ in range(n_rounds)
+        ])
+        self.gate_layers = nn.ModuleList([
+            nn.Linear(d_hidden * 2, d_hidden) for _ in range(n_rounds)
         ])
         self.norms = nn.ModuleList([nn.RMSNorm(d_hidden) for _ in range(n_rounds)])
         self.ffns = nn.ModuleList([
@@ -170,7 +173,7 @@ class GraphJEPAEncoder(nn.Module):
             r_pool,
         ], dim=-1)  # [N, 128]
 
-        for msg_fn, norm, ffn in zip(self.msg_layers, self.norms, self.ffns):
+        for msg_fn, gate_fn, norm, ffn in zip(self.msg_layers, self.gate_layers, self.norms, self.ffns):
             agg = torch.zeros_like(h)
             if g.edge_src.numel() > 0:
                 m_in = torch.cat([h[g.edge_src], self.edge_emb(g.edge_kind), self.pos_emb(g.edge_pos)], dim=-1)
@@ -179,7 +182,8 @@ class GraphJEPAEncoder(nn.Module):
                 deg = torch.zeros(h.size(0), 1, device=h.device)
                 deg.index_add_(0, g.edge_dst, torch.ones(g.edge_dst.size(0), 1, device=h.device))
                 agg = agg / deg.clamp(min=1.0)
-            h = norm(h + agg)
+            gate = torch.sigmoid(gate_fn(torch.cat([h, agg], dim=-1)))
+            h = norm(h + gate * agg)
             h = h + ffn(h)
         return self.out_proj(h)  # [N, d_out]
 
@@ -206,6 +210,14 @@ def vicreg_jepa_loss(pred: torch.Tensor, target: torch.Tensor,
     off_diag = cov - torch.diag(torch.diag(cov))
     cov_loss = (off_diag ** 2).mean()
     return mse + var_w * var_loss + cov_w * cov_loss
+
+
+def contrastive_twin_loss(z_a: torch.Tensor, z_b: torch.Tensor, margin: float = 0.5) -> torch.Tensor:
+    """Push hard-negative swapped-role / negated / reverted twin pairs apart by at least margin."""
+    a = z_a.unsqueeze(0) if z_a.dim() == 1 else z_a
+    b = z_b.unsqueeze(0) if z_b.dim() == 1 else z_b
+    dist = F.pairwise_distance(a, b)
+    return F.relu(margin - dist).mean()
 
 
 class GQABlock(nn.Module):
