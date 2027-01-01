@@ -1,63 +1,37 @@
 # REBAR
 
-**A small model that finds evidence and copies the answer.**
+**A local-first Mixture of Organs that runs on CPU and RAM.**
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
 
-REBAR is a local-first answer engine. It does not try to know everything in its
-weights. It learns at runtime: it searches your files, your records, the web, or
-a tool, and when it finds the evidence it copies the answer from it. If it
-cannot find the evidence, it abstains and says why.
+REBAR is a local, CPU-native agent and answer engine. It does not store world knowledge in one large language model. It starts as a blank slate with only its memory, connects to external capabilities exclusively through MCP, and wakes only the small specialist organs needed for each turn.
 
-It is not a chatbot and not a general-purpose language model. It is an answer
-engine built around retrieval, selection, verification, and copy-first output.
-The model is not trying to sound smart. It is trying to be correct.
+## Core Principles
 
-## What it produces
+1. **Deterministic code first.** Arithmetic, calendars, formats, and schema checks run in exact code.
+2. **Small specialist neural networks inside one loop.** Learned heads handle ambiguity, routing, extraction, and grounded writing; everything runs through `organ/graph/big_loop.py` with no silent fallbacks.
+3. **Blank slate, MCP-only tools.** External tools (files, records, code, databases, calendars, bash, web) connect through MCP and are learned from their tool descriptions at runtime.
+4. **Provenance by construction.** Every emitted name, number, date, and citation comes from a live node in `TurnGraph`. Reverted or missing nodes are blocked by a Lean 4 verified scope mask (`proofs/RebarLoop.lean`, `proofs/RebarWriter.lean`).
 
-- Answers with the evidence they came from.
-- Tool calls with arguments bound from the request and the tool schema.
-- Verification results for claims against supplied evidence.
-- Named abstentions when the evidence or required argument is missing.
+## How a Turn Runs
 
-## How it answers
-
-1. **Route the request.** Decide whether this is a document question, a web
-   question, an image, a claim, a memory lookup, or a tool call.
-2. **Gather evidence.** Search files, read documents and images, query the web,
-   or call a tool. Keep the passages and values that can support an answer.
-3. **Decide.** Heads rank the evidence, point to a span, check the answer type,
-   and verify support.
-4. **Copy or abstain.** The answer is copied from the evidence, not composed
-   from memory. Missing or unsupported evidence becomes an abstention.
-
-REBAR's contract is simple: **small model + good evidence + correct selection =
-copied answer; no evidence = no answer.**
+1. **Inject context.** Active per-user preferences and prior turns (`State.past`) join the append-only `TurnGraph`.
+2. **Plan and gather.** `big_loop` runs specialist moves (documents, vision, HTR, web, memory, MCP tools) and scores the `TurnGraph` state with a shared Graph-JEPA encoder (`<1M` params) to decide what is ready and what is missing.
+3. **Write and verify.** The Graph-Bound Writer emits fixed grammar/glue tokens and live `TurnGraph` node IDs under a mode-specific Rust grammar mask (`ANSWER`, `COMPUTE`, `CODE`, `BASH`). Unit checks (`attest`, deterministic math/SQL, no-network Python sandbox, or `safe_bash`) verify the output.
+4. **Commit or rewind.** Passing results commit to `TurnGraph` with full parent lineage. Failures append an error node, rewind the KV-cache, and run another loop round or return a named abstention.
 
 ## Architecture
 
-There are three kinds of parts to know: **heads**, **organs**, and
-**organelles**.
-
-- **Heads** are the learned parts. Each makes one narrow judgment: which
-  evidence matters, which span answers the question, which tool to call, which
-  argument fills a slot, or whether the evidence supports the answer. A head
-  proposes; an organ decides.
-- **Organs** own a job end to end. They gather and shape the evidence the heads
-  work on: web research, document and visual reading, structured data,
-  verification, and execution and memory.
-- **Organelles** are the smaller machinery inside an organ: the query composer,
-  the evidence extractor, the answer selector, the grid/KV reader, the
-  OCR-quality gate, and the verification gate.
-
-The model is not one network and not one weight file. It is the active heads
-and organs working through the production path.
+- **Big Loop (`organ/graph/big_loop.py`, `organ/graph/turn_graph.py`):** Git-like append-only commit graph (`request`, `call`, `evidence`, `value`, `miss`, `change`, `reply`) with transactional staging and rollback.
+- **Shared Graph-JEPA (`organ/graph/jepa_organs.py`):** One `<1M` graph encoder over `State.known` powering loop readiness, move scoring, multi-hop web stopping, memory relations, and role-accurate tool binding.
+- **Graph-Bound Writer (`organ/graph/jepa_writer.py`, `decoder-rs/`):** Pure-Rust CQ3/CQ4 GQA decoder with `llguidance`-style grammar and live-node scope bitmasks.
+- **Specialist Organs (`organ/`, `model/`, `organ-rs/`, `encoder-rs/`, `htr-rs/`):** Dense retrieval (`embedder`, `me5`), reranking (`ranker`), extractive reading (`reader`), claim NLI (`claim_nli`), object detection (`dfine`, `owlv2`), vision tower (`vision_tower`), handwriting recognition (`trocr`), and deterministic business/math/calendar organelles.
+- **Per-User Learning (`organ/graph/user_profile.py`):** Injects user preferences and aliases into `TurnGraph` and adapts tiny per-user linear heads on CPU (`<30 KB` delta, zero backbone drift) when corrected.
 
 ## Quickstart
 
-REBAR requires Python 3.10 or newer. The bootstrap script creates the local
-environment and installs dependencies.
+REBAR requires Python 3.11 or newer and `uv`.
 
 ```bash
 git clone https://github.com/emiliano-go/rebar.git
@@ -65,35 +39,26 @@ cd rebar
 ./scripts/bootstrap.sh
 
 export REBAR_API_KEY=dev-secret
-.venv/bin/python tool_system/rebar_api.py
+uv run python tool_system/rebar_api.py
 ```
 
-Then ask a question:
+Send a chat turn:
 
 ```bash
 curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"question": "What was the Q3 cloud spend?", "top_k": 5}' \
-  http://127.0.0.1:8791/v1/rebar/ask
+  -d '{"model": "rebar", "messages": [{"role": "user", "content": "What was the Q3 cloud spend?"}]}' \
+  http://127.0.0.1:8791/v1/chat/completions
 ```
-
-The [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) covers
-the HTTP API, `rebar-code` MCP, the `dsh-rebar` UI, and the vision endpoint.
 
 ## Documentation
 
-- [Overview](https://rebar.emiliano-go.com/): what REBAR is and how it answers
-- [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/): install, run, and connect it
+- [Overview](https://rebar.emiliano-go.com/): what REBAR is and how it works
+- [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/): install, run, and connect MCP tools
 - [The Body](https://rebar.emiliano-go.com/body/): heads, organs, and organelles
-- [Architecture](https://rebar.emiliano-go.com/architecture/): the model and the pipeline
-- [Reference](https://rebar.emiliano-go.com/reference/): API, CLI, settings, environment, and reasons
+- [Architecture](https://rebar.emiliano-go.com/architecture/): `TurnGraph`, `big_loop`, Graph-JEPA, and the Graph-Bound Writer
+- [Reference](https://rebar.emiliano-go.com/reference/): API, CLI, settings, environment, and proofs
 - [Contributing](https://rebar.emiliano-go.com/contributing/): development, tests, and releases
-
-## Contributing
-
-Contributions are welcome. Start with the
-[Contributing](https://rebar.emiliano-go.com/contributing/) guide for the
-development setup, test commands, and release process.
 
 ## License
 
