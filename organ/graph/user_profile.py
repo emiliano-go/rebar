@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import pathlib
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import torch
@@ -244,3 +245,98 @@ def save_user_head_delta(organs: SharedJEPAOrgans, path: pathlib.Path) -> int:
     }
     torch.save(state, path)
     return path.stat().st_size
+
+
+@dataclass(frozen=True)
+class AdaptationGateResult:
+    """Outcome of a held-out gated online adaptation step."""
+
+    promoted: bool
+    rolled_back: bool
+    elapsed_ms: float
+    before_errors: int
+    after_errors: int
+    total: int
+
+    @property
+    def before_correct(self) -> int:
+        return self.total - self.before_errors
+
+    @property
+    def after_correct(self) -> int:
+        return self.total - self.after_errors
+
+
+def _eval_move_head_errors(
+    organs_cpu: SharedJEPAOrgans,
+    held_out: Sequence[tuple[TurnGraph, str]],
+) -> tuple[int, int]:
+    """Return exact ``(errors, total)`` counts on held-out ``(graph, expected_move)`` pairs."""
+    errors = 0
+    total = len(held_out)
+    with torch.no_grad():
+        for graph, expected_move in held_out:
+            target_idx = LOOP_MOVES.index(expected_move)
+            pg = project_turn_graph(graph, device="cpu")
+            z = organs_cpu.encoder(pg)
+            pooled = organs_cpu.pool_live(z, pg)
+            pred_idx = int(organs_cpu.move_scorer(pooled).argmax(dim=-1).item())
+            if pred_idx != target_idx:
+                errors += 1
+    return errors, total
+
+
+def gated_online_adapt_move_head(
+    organs: SharedJEPAOrgans,
+    graph: TurnGraph,
+    correct_move: str,
+    held_out: Sequence[tuple[TurnGraph, str]],
+    lr: float = 0.08,
+    steps: int = 8,
+) -> AdaptationGateResult:
+    """Run ``online_adapt_move_head`` behind the held-out promotion gate.
+
+    Mirrors the exact cross-multiplied integer error comparison from
+    ``proofs/RebarPersonalModelPromotion.lean``: snapshots ``move_scorer``
+    weights before adaptation, runs ``online_adapt_move_head``, evaluates on
+    ``held_out`` ``(graph, expected_move)`` pairs, and rolls back if held-out
+    accuracy regresses (``after_errors * before_total > before_errors * after_total``).
+    """
+    organs_cpu = organs.to("cpu")
+    before_state = {
+        k: v.detach().clone() for k, v in organs_cpu.move_scorer.state_dict().items()
+    }
+    before_errors, before_total = _eval_move_head_errors(organs_cpu, held_out)
+
+    elapsed_ms = online_adapt_move_head(
+        organs_cpu,
+        graph,
+        correct_move,
+        lr=lr,
+        steps=steps,
+    )
+    after_errors, after_total = _eval_move_head_errors(organs_cpu, held_out)
+
+    regressed = (
+        before_total > 0
+        and after_total > 0
+        and (after_errors * before_total > before_errors * after_total)
+    )
+    if regressed:
+        organs_cpu.move_scorer.load_state_dict(before_state)
+        return AdaptationGateResult(
+            promoted=False,
+            rolled_back=True,
+            elapsed_ms=elapsed_ms,
+            before_errors=before_errors,
+            after_errors=after_errors,
+            total=after_total,
+        )
+    return AdaptationGateResult(
+        promoted=True,
+        rolled_back=False,
+        elapsed_ms=elapsed_ms,
+        before_errors=before_errors,
+        after_errors=after_errors,
+        total=after_total,
+    )
