@@ -1,4 +1,4 @@
-"""Build a 6,144-token fixed vocabulary for the Stage A Writer."""
+"""Build a 16,384-token multilingual fixed vocabulary for the Stage A Writer."""
 
 from __future__ import annotations
 
@@ -8,12 +8,15 @@ import re
 from collections import Counter
 from pathlib import Path
 
-VOCAB_SIZE = 8192
+VOCAB_SIZE = 16384
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TRAIN_QA_PATH = REPO_ROOT / "data/open_plan/answer_gen_train.jsonl"
-TRAIN_REAL_PATH = REPO_ROOT / "data/open_real_80k/train.jsonl"
-VAL_QA_PATH = REPO_ROOT / "data/open_plan/answer_gen_val.jsonl"
-OUT_VOCAB_PATH = REPO_ROOT / "models/writer/fixed_vocab.json"
+MAIN_REPO_ROOT = Path("/home/eclipse/Documents/GitHub/rebar")
+LANG_DIR = MAIN_REPO_ROOT / "data/languages"
+LANG_CODES = ("en", "es", "pt", "fr", "de", "it", "nl")
+TRAIN_QA_PATH = MAIN_REPO_ROOT / "data/open_plan/answer_gen_train.jsonl"
+TRAIN_REAL_PATH = MAIN_REPO_ROOT / "data/open_real_80k/train.jsonl"
+VAL_QA_PATH = MAIN_REPO_ROOT / "data/open_plan/answer_gen_val.jsonl"
+OUT_VOCAB_PATH = MAIN_REPO_ROOT / "models/writer/fixed_vocab.json"
 
 SPECIAL_TOKENS = [
     "<pad>",
@@ -37,6 +40,13 @@ SPECIAL_TOKENS = [
     "<ok>",
     "<tab>",
     "<nl>",
+    "<LANG:en>",
+    "<LANG:es>",
+    "<LANG:pt>",
+    "<LANG:fr>",
+    "<LANG:de>",
+    "<LANG:it>",
+    "<LANG:nl>",
 ]
 
 PYTHON_BUILTINS = [
@@ -122,8 +132,24 @@ def extract_glue_counts(paths: list[Path]) -> Counter[str]:
     return counts
 
 
+def extract_multilang_glue(lang_dir: Path, codes: tuple[str, ...]) -> list[str]:
+    """Extract function_words and stopwords from language pack JSON files."""
+    words: list[str] = []
+    for code in codes:
+        path = lang_dir / f"{code}.json"
+        if not path.exists():
+            continue
+        with path.open("r", encoding="utf-8") as f:
+            data = json.load(f)
+        for key in ("function_words", "stopwords"):
+            for w in data.get(key, []):
+                if isinstance(w, str) and w.strip():
+                    words.append(w.strip().lower())
+    return words
+
+
 def build_vocab() -> dict:
-    """Construct the 6,144-token fixed vocabulary."""
+    """Construct the 16,384-token multilingual fixed vocabulary."""
     vocab: list[str] = []
     seen: set[str] = set()
 
@@ -143,6 +169,9 @@ def build_vocab() -> dict:
     n_sql = add_tokens(sql_tokens)
     n_punct = add_tokens(PUNCTUATION_TOKENS)
     n_md = add_tokens(MARKDOWN_CITATION_TOKENS)
+
+    multilang_words = extract_multilang_glue(LANG_DIR, LANG_CODES)
+    n_multilang = add_tokens(multilang_words)
 
     glue_counts = extract_glue_counts([TRAIN_QA_PATH, TRAIN_REAL_PATH])
     glue_candidates = [w for w, _ in glue_counts.most_common()]
@@ -166,6 +195,7 @@ def build_vocab() -> dict:
             "sql": n_sql,
             "punctuation": n_punct,
             "markdown_citation": n_md,
+            "multilang_glue": n_multilang,
             "glue_words": n_glue,
             "reserved": pad_idx,
         },
