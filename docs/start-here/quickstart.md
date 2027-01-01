@@ -1,21 +1,19 @@
-<!-- description: Install REBAR, start the local server, and run grounded question answering, verification, reranking, and visual queries. -->
+<!-- description: Install REBAR, start the local CPU + RAM server, and run grounded question answering, verification, reranking, and visual queries. -->
 
 # Quickstart
 
-By the end of this page you will have installed REBAR, started the local server,
-and asked it a question.
+Install REBAR, start the local server on CPU and RAM, and run your first query.
 
 ## Prerequisites
 
 | Requirement | Notes |
 |---|---|
-| Python 3.10+ | Runs the engine, API, and test suites. |
-| Rust (`cargo`) | Builds the retrieval and inference crates. |
+| Python 3.10+ | Runs `big_loop.py`, organs, API, and test suites. |
+| Rust (`cargo`) | Builds `decoder-rs` (CQ3/CQ4 + `llguidance`), `organ-rs`, and `core-rs`. |
 | Tesseract | Required for OCR in the vision endpoint. |
 | Linux / macOS | Windows works through WSL. |
 
-A GPU is not required. The server runs on CPU; neural weights are optional and
-loaded when present.
+A GPU is not required. REBAR runs natively on CPU and RAM.
 
 ## 1. Install
 
@@ -25,8 +23,7 @@ cd rebar
 ./scripts/bootstrap.sh
 ```
 
-`bootstrap.sh` creates `.venv`, installs the Python dependencies, and builds
-the Rust crates. It is safe to re-run; completed steps are skipped.
+`bootstrap.sh` creates `.venv`, installs the Python dependencies, and builds the Rust crates (`decoder-rs`, `organ-rs`, `core-rs`). It is safe to re-run; completed steps are skipped.
 
 ## 2. Start the server
 
@@ -35,8 +32,9 @@ export REBAR_API_KEY=dev-secret
 .venv/bin/python tool_system/rebar_api.py
 ```
 
-The server binds to `127.0.0.1:8791` by default. Set `REBAR_API_PORT` to change
-the port, or `REBAR_ALLOW_ANONYMOUS=1` for keyless local mode.
+The server binds to `127.0.0.1:8791` by default. Set `REBAR_API_PORT` to change the port, or `REBAR_ALLOW_ANONYMOUS=1` for keyless local mode.
+
+REBAR starts as a blank slate with MCP-only external tools. Connect external tools through `tool_system/rebar_mcp.py` as needed.
 
 ## 3. Ask a question
 
@@ -51,9 +49,7 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   http://127.0.0.1:8791/v1/rebar/ask
 ```
 
-Every answer either carries the evidence it came from or returns a named
-abstention reason. If the workspace has no matching document, the answer says
-so instead of guessing.
+Every answer is bound to `State.known` in `TurnGraph` via the Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`) or returns a named abstention reason.
 
 ### Verify a claim
 
@@ -108,10 +104,8 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
 
 ## 4. Connect a harness
 
-- **`rebar-code` MCP server**: connect an IDE or agent harness over stdio with
-  `tool_system/rebar_mcp.py`. See [Harness integration](../setup/harness-integration.md).
-- **`dsh-rebar` UI**: launch the local Concrete dashboard against
-  `http://127.0.0.1:8791`.
+- **`rebar-code` MCP server**: connect an IDE or agent harness over stdio with `tool_system/rebar_mcp.py`. See [Harness integration](../setup/harness-integration.md).
+- **`dsh-rebar` UI**: launch the local Concrete dashboard against `http://127.0.0.1:8791`.
 
 ## 5. Check the install
 
@@ -119,9 +113,7 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
 .venv/bin/python run_suites.py
 ```
 
-Suites use isolated data roots and do not modify user records. A suite that
-needs a weight or optional service this machine does not have is reported as
-skipped, not failed.
+Suites use isolated data roots and do not modify user records. A suite that needs a weight or optional service this machine does not have is reported as skipped, not failed.
 
 ## Troubleshooting
 
@@ -132,5 +124,4 @@ skipped, not failed.
 | OCR returns empty | Install the `tesseract` binary; low-confidence OCR abstains. |
 | `could not create .venv` | Install `python3-venv` on Debian/Ubuntu. |
 
-**Next:** [A turn, end to end](the-turn.md), or [Setup](../setup/index.md) for
-configuration and operation.
+**Next:** [A turn, end to end](the-turn.md), or [Setup](../setup/index.md) for configuration and operation.

@@ -1,17 +1,12 @@
-<!-- description: REBAR is a small copy-first answer engine. It finds evidence in files, records, images, tools, or the web and copies the answer when it can support it; otherwise it abstains. -->
+<!-- description: REBAR is a CPU + RAM native Mixture of Organs engine. It starts as a blank slate with MCP-only external tools, records facts in an append-only TurnGraph, and produces grounded output through a Graph-Bound Writer. -->
 
 # REBAR
 
-**A small model that finds evidence and copies the answer.**
+**A CPU + RAM native Mixture of Organs engine.**
 
-REBAR is a local-first answer engine. It does not try to know everything in its
-weights. It learns at runtime: it searches your files, your records, the web, or
-a tool, and when it finds the evidence it copies the answer from it. If it
-cannot find the evidence, it abstains and names the reason.
+REBAR runs on CPU and RAM without a GPU. It starts as a blank slate with MCP-only external tools: it reads files, records, images, and connected MCP tools, records every fact in an append-only `TurnGraph` (`State.known`), and produces grounded output or a named abstention.
 
-It is not a chatbot and not a general-purpose language model. The model is
-small and limited on purpose. Its work is retrieval, selection, verification,
-and copy-first output.
+It is not a general-purpose chatbot. The shared Graph-JEPA encoder (`jepa_organs.py`) is under 1M parameters. Per-user adaptation runs on CPU via context-injection and online head adaptation (`user_profile.py`), while the core loop (`big_loop.py`) and Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`) keep every output bound to `State.known`.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
@@ -20,8 +15,7 @@ and copy-first output.
 
 ### Get started
 
-Install REBAR, start the local server, and ask a question. You do not need to
-understand the heads to get an answer.
+Install REBAR, start the local server, and run a query.
 
 - [Quickstart](start-here/quickstart.md)
 - [What REBAR is](start-here/why-rebar.md)
@@ -29,7 +23,7 @@ understand the heads to get an answer.
 
 ### Understand the model
 
-Learn what the learned parts do and how an answer is produced.
+Learn how the Mixture of Organs, shared `<1M` Graph-JEPA encoder, and Graph-Bound Writer work together.
 
 - [The Body](body/index.md): heads, organs, and organelles
 - [Heads](body/heads.md)
@@ -38,61 +32,45 @@ Learn what the learned parts do and how an answer is produced.
 
 ### Run and extend it
 
-Connect the HTTP API, an MCP harness, or the UI; then read the reference for the
-exact surfaces.
+Connect the HTTP API, an MCP harness, or the UI; then read the reference for the exact surfaces.
 
 - [Setup](setup/index.md)
 - [HTTP API](reference/api.md)
 - [Reference](reference/index.md)
 - [Contributing](contributing/index.md)
 
-## How it answers
+## How a turn runs
 
-1. **Route the request.** Decide whether it is a document question, a web
-   question, an image, a claim, a memory lookup, or a tool call.
-2. **Gather evidence.** Search files, read documents and images, query the web,
-   or call a tool.
-3. **Decide.** Heads rank the evidence, point to a span, check the answer type,
-   and verify support.
-4. **Copy or abstain.** The answer is copied from the evidence, not composed
-   from memory. Missing or unsupported evidence becomes an abstention.
-
-REBAR's contract is simple: **small model + good evidence + correct selection =
-copied answer; no evidence = no answer.**
+1. **Enter the loop (`big_loop.py`).** The request enters with an append-only `TurnGraph` (`State.known`) and per-user context (`user_profile.py`).
+2. **Encode with Graph-JEPA (`jepa_organs.py`).** The shared `<1M` Graph-JEPA encoder embeds the graph state for the active organs and heads.
+3. **Act through organs.** Organs gather evidence from files, memory, images, or MCP-only external tools and append results to `State.known`.
+4. **Write with grammar masks (`jepa_writer.py`, `decoder-rs`).** The Graph-Bound Writer emits `ANSWER`, `COMPUTE`, `CODE`, or `BASH` using `decoder-rs` CQ3/CQ4 quantization and `llguidance` grammar masks, or abstains with a named reason.
 
 ## What it produces
 
-- **Answers** with the evidence they came from.
-- **Tool calls** with arguments bound from the request and the tool schema.
-- **Verification results** for claims against supplied evidence.
-- **Named abstentions** when the evidence or the required argument is missing.
+- **Answers (`ANSWER`)** grounded in `State.known` with source citations.
+- **Computations (`COMPUTE`)** for exact arithmetic and symbolic evaluation.
+- **Code and shell actions (`CODE`, `BASH`)** constrained by grammar masks and workspace policy.
+- **Named abstentions** when required evidence or tool capability is missing.
 
-Every answer is either grounded in evidence or says what stopped it. A quiet
-answer is not a promise about everything the model cannot see; the
-[limits](architecture/limits.md) page states those boundaries.
+The loop and writer invariants are formally verified in Lean 4 (`RebarLoop.lean`, `RebarWriter.lean`). See [limits](architecture/limits.md) for explicit system boundaries.
 
 ## The body
 
 REBAR has three kinds of parts:
 
-- **Heads** are learned components that make narrow judgments.
-- **Organs** own a job end to end and gather the evidence.
-- **Organelles** are the smaller machinery inside an organ.
+- **Heads** are learned components that attach to organs and score or select actions.
+- **Organs** own a job end to end and append facts to `State.known`.
+- **Organelles** are the specialized mechanisms inside an organ.
 
-See [The Body](body/index.md) for the map. The model is not one network and not
-one weight file; it is the active heads and organs working through the
-production path.
+See [The Body](body/index.md) for the full map.
 
 ## Go deeper
 
-- [Runtime learning](start-here/learns-at-runtime.md): why the weights stay
-  fixed while the workspace gets sharper.
+- [Runtime learning](start-here/learns-at-runtime.md): per-user context-injection and CPU online head adaptation (`user_profile.py`).
 - [Songe sleep cycle](start-here/songe-loop.md): optional offline adaptation.
-- [Architecture](architecture/index.md): the pipeline and the repository map.
-- [Web research](architecture/web-reasoning.md): how multi-hop web questions
-  are read.
-- [Reference](reference/index.md): API, CLI, settings, environment, and
-  abstention reasons.
+- [Architecture](architecture/index.md): `big_loop.py`, `TurnGraph`, Graph-JEPA, and `decoder-rs`.
+- [Reference](reference/index.md): API, CLI, settings, environment, and abstention reasons.
 
 ## Contributing and project resources
 
