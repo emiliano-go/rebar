@@ -1,63 +1,38 @@
-<!-- description: What the REBAR model is: a small set of learned heads attached to deterministic organs, with a copy-first output path. -->
+<!-- description: The REBAR model: Brain (<1M shared Graph-JEPA), Senses (specialist encoders + MCP-only tools), and Voice and Hands (350M Graph-Bound Writer). -->
 
 # The model
 
-REBAR is a small multi-head model attached to deterministic organs. The model
-does not try to carry the answer in its weights; it judges evidence that the
-organs retrieve.
+REBAR separates reasoning, perception, and generation into three layers: **Brain**, **Senses**, and **Voice and Hands**. The model does not carry world knowledge in its weights; it encodes `TurnGraph` (`State.known`) and emits grounded output from observed evidence.
 
-## What the model is
+## Brain, Senses, and Voice and Hands
 
-The model is the active heads plus the organs that run them through the
-production path. It is not one weight file, and the 150M encoder is one part of
-it, not the whole system.
+| Layer | Components | Role |
+|---|---|---|
+| **Brain** | `big_loop.py`, append-only `TurnGraph` (`State.known`), `<1M` shared Graph-JEPA (`jepa_organs.py`) | Encodes `State.known`, schedules organ calls, and enforces exit and repair gates. |
+| **Senses** | Specialist retrieval, reader, NLI, vision, and HTR encoders + MCP-only external tools | Gathers evidence from local state, files, images, and MCP tools, appending facts to `State.known`. |
+| **Voice and Hands** | 350M Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`) | Emits `ANSWER`, `COMPUTE`, `CODE`, or `BASH` constrained by `llguidance` grammar masks and `CQ3`/`CQ4` quantization. |
 
-The learned heads are:
-
-- **Discriminative heads**: relevance, span selection, verification, and
-  abstention.
-- **Pointer-copy head**: produces an answer by copying from the evidence.
-- **Vision and OCR heads**: read images, documents, charts, and handwriting.
-- **Tool-use heads**: plan a call, select a function, bind its arguments, and
-  keep state across turns.
-- **Verification head**: an optional NLI judge over an evidence sentence.
-
-A head makes a judgment or proposes a value. The owning organ applies its
-contract, grounding, and safety gates before the value is emitted.
+A head or encoder makes a judgment or proposes a value. The owning organ applies its contract, grounding, and safety gates before the value is committed to `State.known` or emitted.
 
 ## What a head is not
 
-A head is not an organ and not a generated narrative. It does not replace the
-retrieval that found the evidence, and it does not get the last word on whether
-an answer is adopted. A research artifact that is not on the shipped serving
-path is not a production head.
+A head is not an organ and not an unconstrained narrative generator. It does not replace the retrieval that found the evidence, and it does not get the last word on whether an answer is adopted. A research artifact that is not on the shipped serving path is not a production head.
 
 ## The output path
 
-1. The organ retrieves evidence and offers it to the relevant head.
-2. The head scores candidates, selects a span or value, and verifies support.
-3. The pointer-copy path emits the selected value; the renderer adds the
-   evidence and citation.
-4. A tool head emits a structured call with arguments bound from the request
-   and the schema.
-5. If the evidence or a required argument is missing, the organ abstains with a
-   reason.
-
-The answer is chosen from evidence first and copied second. This is why the
-model can be small: its job is selection and verification, not free-form
-writing.
+1. `big_loop.py` encodes `TurnGraph` (`State.known`) with the `<1M` shared Graph-JEPA encoder.
+2. Senses (specialist retrieval, reader, NLI, vision, HTR encoders, and MCP-only tools) gather evidence and append observations to `State.known`.
+3. The 350M Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`) generates `ANSWER`, `COMPUTE`, `CODE`, or `BASH` under Rust `llguidance` grammar masks.
+4. Contract, grounding, and safety gates verify the output against `State.known`.
+5. If required evidence or arguments are missing, the engine abstains with a named reason.
 
 ## The body
 
-Heads attach to organs. Organs own jobs end to end and are built from
-organelles. See [The Body](../body/index.md) for the full map and
-[Heads](../body/heads.md) and [Organs and organelles](../body/organs.md) for the
-directory.
+Heads attach to organs. Organs own jobs end to end and are built from organelles. See [The Body](../body/index.md) for the full map and [Heads](../body/heads.md) and [Organs and organelles](../body/organs.md) for the directory.
 
 ## Runtime
 
-The serving path runs the model and organs locally. The HTTP API, the MCP
-server, and the UI call the same engine through `ToolCtl`. The reference pages
+The serving path runs the Brain, Senses, and Voice and Hands locally on CPU and RAM. The HTTP API, the MCP server, and the UI call the same engine through `ToolCtl`. The reference pages list the environment variables, CLI commands, and API endpoints.
 describe the exact surfaces and configuration.
 
 ## Boundaries

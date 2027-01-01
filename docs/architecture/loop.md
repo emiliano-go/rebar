@@ -1,21 +1,16 @@
-<!-- description: The graph loop: run a step, feed the result back, decide the next step, with code checking every move. -->
+<!-- description: The graph loop: big_loop.py, append-only TurnGraph (State.known), <1M shared Graph-JEPA, and exit gates. -->
 
 # The graph loop
 
-The loop runs one call at a time through the executor, adds the result to the state, and decides
-what to do next. Code bounds it and checks every step.
+`big_loop.py` runs one step at a time over the append-only `TurnGraph` (`State.known`), encodes the current state with the `<1M` shared Graph-JEPA (`jepa_organs.py`), dispatches Senses (specialist encoders and MCP-only tools), and evaluates exit and repair gates.
 
-- A request is split into parts and worked one part at a time.
-- Finishing a part is the exit gate. Each part and each turn have a step budget.
-- A changing or sending action runs only if the request asked for it.
+- A request is decomposed into parts and worked one step at a time.
+- Every observation and tool result is appended to `State.known`; nothing in `TurnGraph` is overwritten.
+- Finishing all required parts is the exit gate. Each part and each turn have a step budget.
+- A mutating or external action runs only if the request asked for it.
 - A call that already succeeded, or keeps failing, is not repeated.
-- Organs exchange information only through the evidence graph, so every step can be traced.
+- Organs exchange information only through `TurnGraph` (`State.known`), so every step is traceable.
 
-## Next-step ranker
+## Exit and handoff
 
-A small ranker can choose each call: tools and argument values are candidates built by code, the
-model ranks them, and code verifies the choice. It can list the current folder before acting and
-checks that file names it uses were seen.
-
-It solves most tasks it was trained to expect and about half of unfamiliar ones. It is not used by
-the product.
+When `big_loop.py` reaches the exit gate (either sufficient evidence in `State.known` or budget exhaustion), it hands `State.known` to the 350M Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`) to emit `ANSWER`, `COMPUTE`, `CODE`, or `BASH` under Rust `llguidance` grammar masks, or a named abstention.

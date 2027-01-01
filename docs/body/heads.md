@@ -1,43 +1,31 @@
-<!-- description: The learned parts of REBAR: discriminative, pointer-copy, vision/OCR, tool-use, and verification heads, and what each one decides. -->
+<!-- description: The learned parts of REBAR: Brain (<1M shared Graph-JEPA), Senses (specialist encoders), and Voice and Hands (350M Graph-Bound Writer). -->
 
 # Heads
 
-Heads are the learned parts of the body. They attach to organs and change what
-an organ can see or propose. They do not replace the organ's gates: a head
-changes the probability of an answer; the organ decides whether the answer is
-accepted.
+Heads and encoders are the learned parts of the body. They attach to organs and change what an organ can see or propose. They do not replace the organ's gates: a head changes the probability of an answer; the organ decides whether the answer is accepted.
 
-A head is measured as part of the body, through the production path. A
-single-head run is an ablation, not a product measurement.
+A head is measured as part of the body, through the production path. A single-head run is an ablation, not a product measurement.
 
-## Discriminative core
+## Brain: Shared Graph-JEPA (`jepa_organs.py`)
 
-The core is a frozen encoder with four task heads. It answers the four
-judgments every grounded answer needs:
+The `<1M` parameter shared Graph-JEPA encoder runs inside `big_loop.py` on CPU. It encodes `TurnGraph` (`State.known`) so organs and heads share a compact representation of observed facts and tool results.
 
-| Sub-head | Question |
+## Senses: Specialist encoders
+
+Senses gather evidence from local state, files, images, and MCP-only external tools:
+
+| Encoder / Head | Question |
 |---|---|
-| Relevance | Which passages are about this request? |
-| Span | Which span is the answer? |
-| Verification | Does the evidence support or contradict the claim? |
+| Retrieval and reader | Which passages are relevant, and which span answers the request? |
+| NLI verification | Does the evidence support or contradict the claim? |
 | Abstention | Should this turn answer or abstain? |
+| Vision and HTR | What is in the image, document, chart, or handwriting? |
 
-The core scores passages, selects spans, checks support, and calibrates
-abstention. Deterministic guards and gates in the owning organ still decide
-what is emitted.
+Deterministic guards and gates in the owning organ decide what is committed to `State.known` and what is emitted.
 
-## Pointer-copy head
+## Voice and Hands: 350M Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`)
 
-The pointer-copy head turns verified evidence into an answer. It attends over
-the evidence and copies spans or values rather than writing from parametric
-memory. Numeric and structured output is constrained to values present in the
-evidence or produced by exact calculation.
-
-The long-form variant adds 2 to 4 sentence grounded realization, an optional
-bullet list, a source line, and `[STYLE: BRIEF|EXPLAIN|BULLETS]` control. It
-is still grounded in the verified span; the runtime rejects output that drops
-the span or invents a number. The deterministic answer card remains the
-default formatting layer.
+The 350M Graph-Bound Writer turns `State.known` into `ANSWER`, `COMPUTE`, `CODE`, or `BASH` output under Rust `llguidance` grammar masks and `CQ3`/`CQ4` quantization. It does not invent facts or numbers outside `State.known`; the runtime rejects output that drops grounding or violates the active grammar mask.
 
 ## Vision and OCR heads
 
