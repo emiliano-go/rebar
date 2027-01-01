@@ -45,7 +45,7 @@ class LanguageSpec:
     run_code: Callable[[str, float], dict[str, Any]] | None = None
 
 
-def _parse_param_list(raw_params: str) -> list[dict[str, Any]]:
+def _parse_param_list(raw_params: str, language: str = "generic") -> list[dict[str, Any]]:
     params: list[dict[str, Any]] = []
     if not raw_params.strip():
         return params
@@ -57,7 +57,13 @@ def _parse_param_list(raw_params: str) -> list[dict[str, Any]]:
         token = token.split("=")[0].strip()
         token = token.split(":")[0].strip()
         parts = [p for p in re.split(r"\s+", token) if p]
-        name = parts[-1].lstrip("*&") if parts else f"arg{pos}"
+        if not parts:
+            name = f"arg{pos}"
+        elif language in ("go", "sql"):
+            # Go (`x int`) and SQL (`col REAL`) put the identifier before the type.
+            name = parts[0].lstrip("*&")
+        else:
+            name = parts[-1].lstrip("*&")
         params.append({"name": name, "pos": pos, "takes": f"takes(pos={pos})"})
     return params
 
@@ -172,7 +178,7 @@ def _extract_generic_symbols(source: str, filename: str = "<string>", language: 
         if not parsed:
             continue
         kind, name, raw_params = parsed
-        params = _parse_param_list(raw_params)
+        params = _parse_param_list(raw_params, language=language)
         sig = f"{name}({', '.join(p['name'] for p in params)})"
         doc = ""
         if idx >= 2:

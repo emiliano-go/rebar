@@ -29,7 +29,15 @@ def extract_8grams(symbol: str) -> list[str]:
 
 
 def _tokenize(text: str) -> list[str]:
-    return [t.lower() for t in _TOKEN_RE.findall(text)]
+    out: list[str] = []
+    for raw in _TOKEN_RE.findall(text):
+        low = raw.lower()
+        out.append(low)
+        if "_" in low:
+            for part in low.split("_"):
+                if part:
+                    out.append(part)
+    return out
 
 
 def _cosine_sim(a: Counter[str], b: Counter[str]) -> float:
