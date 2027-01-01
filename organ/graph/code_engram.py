@@ -266,19 +266,23 @@ class CodeEngram:
         q_tokens = _tokenize(text)
         q_vec = Counter(q_tokens)
 
+        lang_filter = language.strip().lower()
         candidate_ids: set[str] = set()
         for tok in q_tokens:
             for gram in extract_8grams(tok):
                 candidate_ids.update(self.ngram_index.get(gram, ()))
+        if lang_filter:
+            candidate_ids = {eid for eid in candidate_ids if self.entries[eid].language == lang_filter}
         if not candidate_ids:
-            candidate_ids = set(self.entries.keys())
+            candidate_ids = (
+                {eid for eid, e in self.entries.items() if e.language == lang_filter}
+                if lang_filter
+                else set(self.entries.keys())
+            )
 
         scored: list[tuple[EngramEntry, float]] = []
-        lang_filter = language.strip().lower()
         for eid in candidate_ids:
             entry = self.entries[eid]
-            if lang_filter and entry.language != lang_filter:
-                continue
             sim = _cosine(q_vec, self.vectors[eid])
             if entry.name.lower() in text.lower():
                 sim += 0.35
