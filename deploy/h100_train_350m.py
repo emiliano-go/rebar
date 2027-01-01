@@ -159,13 +159,11 @@ def row_to_turn_graph_and_seq(row: dict, vocab: dict[str, int]) -> tuple[TurnGra
 
 def load_rows(data_dir: pathlib.Path, max_per_file: int) -> list[dict]:
     rows = []
-    for name in ("code_train.jsonl", "answer_train.jsonl", "compute_train.jsonl"):
-        p = data_dir / name
-        if not p.exists():
-            continue
+    files = sorted(p for p in data_dir.glob("*.jsonl") if not p.name.startswith("exam_"))
+    for p in files:
         with p.open() as f:
             for i, line in enumerate(f):
-                if i >= max_per_file:
+                if max_per_file > 0 and i >= max_per_file:
                     break
                 if line.strip():
                     rows.append(json.loads(line))
