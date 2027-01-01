@@ -185,6 +185,16 @@ impl WriterBlock {
     }
 }
 
+/// A single decoded token emitted during autoregressive decoding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StreamToken {
+    /// Decoded token ID: `[0, v_fixed)` for fixed vocabulary or
+    /// `[v_fixed, v_total)` for graph-pointer tokens.
+    pub token_id: usize,
+    /// `true` when `token_id >= v_fixed` (graph-pointer token).
+    pub is_graph_pointer: bool,
+}
+
 /// Pure-Rust GQA-4 KV-cache decoder.
 #[derive(Debug, Clone)]
 pub struct WriterDecoder {
@@ -298,6 +308,100 @@ impl WriterDecoder {
         rms_norm(&x, &self.norm_f, &mut h);
         h
     }
+
+    /// Autoregressive greedy streaming decode.
+    ///
+    /// Starting from `start_token`, runs one transformer step at a time using
+    /// `emb_table` (`[v_total, d_model]`, row-major) and `lm_head`
+    /// (`[v_total, d_model]`, row-major), emitting each decoded [`StreamToken`]
+    /// immediately to `on_token` as soon as its step finishes.
+    ///
+    /// Decoding stops immediately when:
+    /// - `eos_token` is decoded (not emitted),
+    /// - `on_token` returns `false`,
+    /// - `max_new_tokens` tokens have been generated, or
+    /// - `cache` reaches `cache.max_seq`.
+    pub fn decode_stream<F>(
+        &self,
+        cache: &mut KVCache,
+        emb_table: &[f32],
+        lm_head: &[f32],
+        start_token: usize,
+        eos_token: usize,
+        max_new_tokens: usize,
+        mut on_token: F,
+    ) where
+        F: FnMut(StreamToken) -> bool,
+    {
+        let d = self.cfg.d_model;
+        assert!(d > 0, "d_model must be > 0");
+        assert_eq!(emb_table.len() % d, 0, "emb_table length must be a multiple of d_model");
+        assert_eq!(lm_head.len(), emb_table.len(), "lm_head and emb_table must have the same shape");
+        let v_total = emb_table.len() / d;
+        assert!(v_total > 0, "vocabulary must be non-empty");
+        assert!(start_token < v_total, "start_token out of range");
+
+        let mut logits = vec![0.0f32; v_total];
+        let mut cur_token = start_token;
+
+        for _ in 0..max_new_tokens {
+            if cache.len() >= cache.max_seq {
+                break;
+            }
+            let emb = &emb_table[cur_token * d..(cur_token + 1) * d];
+            let h = self.step(emb, cache);
+            matvec_row_major(lm_head, v_total, d, &h, &mut logits);
+
+            let mut best_id = 0usize;
+            let mut best_val = f32::NEG_INFINITY;
+            for (i, &v) in logits.iter().enumerate() {
+                if v > best_val {
+                    best_val = v;
+                    best_id = i;
+                }
+            }
+
+            if best_id == eos_token {
+                break;
+            }
+
+            let tok = StreamToken {
+                token_id: best_id,
+                is_graph_pointer: best_id >= self.cfg.v_fixed,
+            };
+            if !on_token(tok) {
+                break;
+            }
+            cur_token = best_id;
+        }
+    }
+
+    /// Autoregressive greedy batch decode returning all generated tokens up to
+    /// `max_new_tokens` or `eos_token` (exclusive).
+    pub fn decode_batch(
+        &self,
+        cache: &mut KVCache,
+        emb_table: &[f32],
+        lm_head: &[f32],
+        start_token: usize,
+        eos_token: usize,
+        max_new_tokens: usize,
+    ) -> Vec<StreamToken> {
+        let mut out = Vec::new();
+        self.decode_stream(
+            cache,
+            emb_table,
+            lm_head,
+            start_token,
+            eos_token,
+            max_new_tokens,
+            |tok| {
+                out.push(tok);
+                true
+            },
+        );
+        out
+    }
 }
 
 #[cfg(test)]
@@ -364,5 +468,141 @@ mod tests {
         let out_after = dec.step(&emb3, &mut cache);
         assert_eq!(cache.len(), 4);
         assert_eq!(out_before, out_after);
+    }
+
+    fn make_test_decoder_and_tables(
+        v_fixed: usize,
+        v_total: usize,
+    ) -> (WriterConfig, WriterDecoder, Vec<f32>, Vec<f32>) {
+        let cfg = WriterConfig {
+            n_layers: 2,
+            d_model: 16,
+            n_q: 4,
+            n_kv: 2,
+            d_ff: 32,
+            v_fixed,
+            max_seq: 16,
+        };
+        let mut dec = WriterDecoder::new(cfg);
+        for (li, blk) in dec.blocks.iter_mut().enumerate() {
+            for (i, w) in blk.wq.iter_mut().enumerate() {
+                *w = ((i + li * 7) % 11) as f32 * 0.05 - 0.25;
+            }
+            for (i, w) in blk.wk.iter_mut().enumerate() {
+                *w = ((i + li * 5) % 9) as f32 * 0.05 - 0.2;
+            }
+            for (i, w) in blk.wv.iter_mut().enumerate() {
+                *w = ((i + li * 3) % 7) as f32 * 0.05 - 0.15;
+            }
+            for (i, w) in blk.wo.iter_mut().enumerate() {
+                *w = ((i + li * 13) % 10) as f32 * 0.04 - 0.18;
+            }
+            for (i, w) in blk.w_gate.iter_mut().enumerate() {
+                *w = ((i + li) % 13) as f32 * 0.03 - 0.18;
+            }
+            for (i, w) in blk.w_up.iter_mut().enumerate() {
+                *w = ((i + li * 2) % 11) as f32 * 0.03 - 0.15;
+            }
+            for (i, w) in blk.w_down.iter_mut().enumerate() {
+                *w = ((i + li * 4) % 9) as f32 * 0.03 - 0.12;
+            }
+        }
+        let d = cfg.d_model;
+        let emb_table: Vec<f32> = (0..v_total * d)
+            .map(|i| ((i * 7 + 3) % 13) as f32 * 0.08 - 0.48)
+            .collect();
+        let lm_head: Vec<f32> = (0..v_total * d)
+            .map(|i| ((i * 11 + 5) % 17) as f32 * 0.06 - 0.45)
+            .collect();
+        (cfg, dec, emb_table, lm_head)
+    }
+
+    #[test]
+    fn decode_stream_matches_batch_token_for_token() {
+        let (cfg, dec, emb_table, lm_head) = make_test_decoder_and_tables(8, 12);
+        let mut cache_batch = KVCache::new(cfg.n_layers, cfg.n_kv, cfg.head_dim(), cfg.max_seq);
+        let mut cache_stream = KVCache::new(cfg.n_layers, cfg.n_kv, cfg.head_dim(), cfg.max_seq);
+
+        let batch = dec.decode_batch(&mut cache_batch, &emb_table, &lm_head, 0, usize::MAX, 6);
+        let mut streamed = Vec::new();
+        dec.decode_stream(
+            &mut cache_stream,
+            &emb_table,
+            &lm_head,
+            0,
+            usize::MAX,
+            6,
+            |tok| {
+                assert_eq!(tok.is_graph_pointer, tok.token_id >= cfg.v_fixed);
+                streamed.push(tok);
+                true
+            },
+        );
+
+        assert_eq!(streamed.len(), 6);
+        assert_eq!(streamed, batch);
+        assert_eq!(cache_stream.len(), 6);
+        assert_eq!(cache_batch.len(), 6);
+    }
+
+    #[test]
+    fn decode_stream_stops_immediately_on_early_callback_false() {
+        let (cfg, dec, emb_table, lm_head) = make_test_decoder_and_tables(8, 12);
+        let mut cache_batch = KVCache::new(cfg.n_layers, cfg.n_kv, cfg.head_dim(), cfg.max_seq);
+        let mut cache_stream = KVCache::new(cfg.n_layers, cfg.n_kv, cfg.head_dim(), cfg.max_seq);
+
+        let full = dec.decode_batch(&mut cache_batch, &emb_table, &lm_head, 0, usize::MAX, 6);
+        let mut streamed = Vec::new();
+        dec.decode_stream(
+            &mut cache_stream,
+            &emb_table,
+            &lm_head,
+            0,
+            usize::MAX,
+            6,
+            |tok| {
+                streamed.push(tok);
+                streamed.len() < 2
+            },
+        );
+
+        assert_eq!(streamed.len(), 2);
+        assert_eq!(streamed, full[..2]);
+        // Only 2 autoregressive steps were executed — did not wait for full sequence.
+        assert_eq!(cache_stream.len(), 2);
+    }
+
+    #[test]
+    fn decode_stream_stops_immediately_on_eos() {
+        let (cfg, dec, emb_table, lm_head) = make_test_decoder_and_tables(8, 12);
+        let mut cache_probe = KVCache::new(cfg.n_layers, cfg.n_kv, cfg.head_dim(), cfg.max_seq);
+        let full = dec.decode_batch(&mut cache_probe, &emb_table, &lm_head, 0, usize::MAX, 6);
+        // Use the 3rd generated token (index 2) as EOS if distinct from indices 0..2;
+        // otherwise pick the first index where full[i].token_id first appears.
+        let eos_idx = (1..full.len())
+            .find(|&i| !full[..i].iter().any(|t| t.token_id == full[i].token_id))
+            .unwrap_or(0);
+        let eos_token = full[eos_idx].token_id;
+
+        let mut cache_stream = KVCache::new(cfg.n_layers, cfg.n_kv, cfg.head_dim(), cfg.max_seq);
+        let mut streamed = Vec::new();
+        dec.decode_stream(
+            &mut cache_stream,
+            &emb_table,
+            &lm_head,
+            0,
+            eos_token,
+            6,
+            |tok| {
+                streamed.push(tok);
+                true
+            },
+        );
+
+        assert_eq!(streamed.len(), eos_idx);
+        assert_eq!(streamed, full[..eos_idx]);
+        assert!(!streamed.iter().any(|t| t.token_id == eos_token));
+        // Exactly eos_idx + 1 steps ran (including the step that produced EOS).
+        assert_eq!(cache_stream.len(), eos_idx + 1);
     }
 }
