@@ -98,8 +98,6 @@ impl Phase {
     }
 }
 
-const WS: &str = " \t\r\n";
-
 #[inline]
 fn is_ws(ch: char) -> bool {
     matches!(ch, ' ' | '\t' | '\r' | '\n')
@@ -270,17 +268,6 @@ impl NumTrie {
             }
         }
         nxt
-    }
-
-    fn transition(&self, states: &[String], piece: &str) -> Vec<String> {
-        let mut cur: Vec<String> = states.to_vec();
-        for ch in piece.chars() {
-            cur = self.transition_char(&cur, ch);
-            if cur.is_empty() {
-                break;
-            }
-        }
-        cur
     }
 
     fn accepts_end(&self, states: &[String]) -> bool {

@@ -11,8 +11,13 @@ from __future__ import annotations
 
 import pathlib
 import random
+import sys
 import tempfile
 import time
+
+_REPO_ROOT = str(pathlib.Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import torch
 import torch.nn.functional as F
@@ -347,6 +352,10 @@ def main() -> None:
         print(f"  {name:48s}: {ok:3d}/{n:3d} ({100*ok/n:5.1f}%)")
     print(f"  {'TOTAL':48s}: {tot_ok:3d}/{tot_n:3d} ({100*tot_ok/tot_n:5.1f}%)")
     assert tot_ok == tot_n, f"Generalization failures: {tot_n - tot_ok}"
+
+
+def test_generalization_600() -> None:
+    main()
 
 
 if __name__ == "__main__":
