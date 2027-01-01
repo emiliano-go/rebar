@@ -113,54 +113,58 @@ def test_contract_planner_reports_syntax_error() -> None:
     assert res.violations[0].reason == "syntax_error"
 
 
-def test_ambiguity_gate_asks_once_and_remembers_in_profile(tmp_path: pathlib.Path) -> None:
+def test_ambiguity_gate_mcp_schema_and_profile_memory(tmp_path: pathlib.Path) -> None:
     profile_path = tmp_path / "profile.jsonl"
     profile = UserProfileStore(profile_path)
     gate = AmbiguityGate(profile)
 
+    schema = {
+        "type": "object",
+        "required": ["repo", "branch"],
+        "properties": {
+            "repo": {"type": "string", "description": "Target repository"},
+            "branch": {"type": "string", "enum": ["main", "develop"]},
+        },
+    }
+
     graph1 = TurnGraph()
-    req1 = graph1.request("Build a backend API for orders")
-    res1 = gate.check("Build a backend API for orders", graph1, for_node=req1)
+    req1 = graph1.request("Deploy my repo")
+    res1 = gate.check_mcp_schema("github.deploy", schema, {"repo": "rebar"}, graph1, for_=req1)
+    assert res1.is_ambiguous is True
+    assert res1.unresolved[0].key == "mcp:github.deploy:branch"
+    assert "branch" in (res1.clarifying_question or "")
 
-    assert res1.unresolved_slot is not None
-    assert res1.unresolved_slot.key == "framework"
-    assert res1.clarifying_question is not None
-    assert len(res1.node_ids) == 1
-    amb_node = graph1.nodes()[res1.node_ids[0]]
-    assert amb_node["kind"] == "miss"
-    assert amb_node["data"]["kind"] == "ambiguity"
-    assert amb_node["data"]["slot"] == "framework"
+    # Answer once and persist to UserProfileStore
+    gate.resolve_and_remember("mcp:github.deploy:branch", "main", graph1, for_=req1)
 
-    # Answer once and persist to UserProfileStore.
-    resolved_nid = gate.resolve_and_remember("framework", "fastapi", graph1, for_node=req1)
-    assert graph1.nodes()[resolved_nid]["data"]["kind"] == "ambiguity_resolved"
-
-    # Next turn with a reloaded profile resolves silently without asking.
-    reloaded_profile = UserProfileStore(profile_path)
-    gate2 = AmbiguityGate(reloaded_profile)
+    # Next turn with reloaded profile resolves silently
+    gate2 = AmbiguityGate(UserProfileStore(profile_path))
     graph2 = TurnGraph()
-    req2 = graph2.request("Build a new backend service for inventory")
-    res2 = gate2.check("Build a new backend service for inventory", graph2, for_node=req2)
-
-    assert res2.unresolved_slot is None
-    assert res2.clarifying_question is None
-    assert res2.resolved["framework"] == "fastapi"
-    assert res2.resolved_from_profile["framework"] == "fastapi"
-    assert len(res2.node_ids) == 1
-    ev_node = graph2.nodes()[res2.node_ids[0]]
-    assert ev_node["kind"] == "evidence"
-    assert ev_node["data"]["kind"] == "ambiguity_resolved_from_profile"
+    res2 = gate2.check_mcp_schema("github.deploy", schema, {"repo": "rebar"}, graph2)
+    assert res2.is_ambiguous is False
+    assert res2.resolved_from_profile["branch"] == "main"
 
 
-def test_ambiguity_gate_skips_when_specified_in_request(tmp_path: pathlib.Path) -> None:
+def test_ambiguity_gate_graph_collision_and_score_margin(tmp_path: pathlib.Path) -> None:
     profile = UserProfileStore(tmp_path / "profile.jsonl")
     gate = AmbiguityGate(profile)
-    graph = TurnGraph()
+    g = TurnGraph()
 
-    res = gate.check("Create a FastAPI backend with Postgres database and USD billing", graph)
-    assert res.unresolved_slot is None
-    assert res.clarifying_question is None
-    assert res.resolved["framework"] == "fastapi"
-    assert res.resolved["database"] == "postgres"
-    assert res.resolved["currency"] == "usd"
-    assert res.resolved_from_profile == {}
+    # Competing live candidates in TurnGraph
+    col = gate.check_graph_collision("contact:lau", ["laura@work.com", "lau@personal.com"], g)
+    assert col.is_ambiguous is True
+    assert col.unresolved[0].kind == "graph_collision"
+
+    gate.resolve_and_remember(col.unresolved[0].key, "laura@work.com", g)
+    col2 = gate.check_graph_collision("contact:lau", ["laura@work.com", "lau@personal.com"], g)
+    assert col2.is_ambiguous is False
+    assert col2.resolved_from_profile["contact:lau"] == "laura@work.com"
+
+    # Near-tied JEPA move scores
+    margin = gate.check_score_margin("next_move", {"web": 0.48, "docs": 0.45, "math": 0.07}, g, min_margin=0.15)
+    assert margin.is_ambiguous is True
+    assert margin.unresolved[0].kind == "low_score_margin"
+
+    # Clear winner (margin >= 0.15) is not ambiguous
+    clear = gate.check_score_margin("next_move", {"web": 0.85, "docs": 0.10}, g, min_margin=0.15)
+    assert clear.is_ambiguous is False
