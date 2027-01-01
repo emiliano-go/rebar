@@ -8,7 +8,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-VOCAB_SIZE = 6144
+VOCAB_SIZE = 8192
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRAIN_QA_PATH = REPO_ROOT / "data/open_plan/answer_gen_train.jsonl"
 TRAIN_REAL_PATH = REPO_ROOT / "data/open_real_80k/train.jsonl"

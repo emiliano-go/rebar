@@ -22,7 +22,7 @@ def write_jsonl(path: Path, rows: list[dict]) -> int:
     return len(rows)
 
 
-def build_code_train(max_rows: int = 2000) -> list[dict]:
+def build_code_train(max_rows: int = 20000) -> list[dict]:
     """Extract function/class AST samples from repo Python files."""
     rows: list[dict] = []
     py_files = sorted(
@@ -60,7 +60,7 @@ def build_code_train(max_rows: int = 2000) -> list[dict]:
     return rows
 
 
-def build_answer_train(max_rows: int = 5000) -> list[dict]:
+def build_answer_train(max_rows: int = 50000) -> list[dict]:
     """Build answer_train.jsonl from data/open_plan/answer_gen_train.jsonl."""
     rows: list[dict] = []
     if not ANSWER_SRC.exists():
@@ -84,7 +84,7 @@ def build_answer_train(max_rows: int = 5000) -> list[dict]:
     return rows
 
 
-def build_compute_train(n_rows: int = 1000, seed: int = 42) -> list[dict]:
+def build_compute_train(n_rows: int = 10000, seed: int = 42) -> list[dict]:
     """Generate deterministic arithmetic, unit, and aggregation compute samples."""
     rng = random.Random(seed)
     rows: list[dict] = []

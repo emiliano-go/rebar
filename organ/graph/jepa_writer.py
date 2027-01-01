@@ -30,7 +30,7 @@ MISSING_ID = 8
 CITE_OPEN = 9
 CITE_CLOSE = 10
 
-V_FIXED = 6144
+V_FIXED = 8192
 NODE_KINDS = (*TG_KINDS, "symbol", "param", "var", "error")
 KIND_TO_ID = {k: i for i, k in enumerate(NODE_KINDS)}
 EDGE_KINDS = ("parent", "for", "takes", "returns", "calls", "extracted_from", "cites", "from_turn")
