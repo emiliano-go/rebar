@@ -7,11 +7,26 @@ Supports injectable backend for testing and enforces RebarWriter.lean live-node 
 """
 from __future__ import annotations
 
-from typing import Any, Protocol, runtime_checkable
+import inspect
+from typing import Any, Callable, Protocol, runtime_checkable
 
 from core_py import loud
 from organ.graph.errors import GraphError
 from organ.graph.turn_graph import TurnGraph
+
+
+def _invoke_with_optional_language(fn: Callable[..., Any], arg: Any, language: str) -> Any:
+    """Call `fn(arg, language=language)` if it accepts `language`, else `fn(arg)`."""
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return fn(arg)
+    params = sig.parameters
+    if "language" in params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    ):
+        return fn(arg, language=language)
+    return fn(arg)
 
 
 @runtime_checkable
@@ -35,8 +50,16 @@ def _load_default_backend() -> AudioBackend:
 class AudioOrgan:
     """CPU STT/TTS organ wired into TurnGraph."""
 
-    def __init__(self, backend: AudioBackend | None = None) -> None:
+    def __init__(
+        self,
+        backend: AudioBackend | None = None,
+        *,
+        stt_fn: Callable[..., str] | None = None,
+        tts_fn: Callable[..., bytes] | None = None,
+    ) -> None:
         self._backend = backend
+        self._stt_fn = stt_fn
+        self._tts_fn = tts_fn
 
     def _require_backend(self) -> AudioBackend:
         if self._backend is None:
@@ -51,18 +74,23 @@ class AudioOrgan:
         for_: str = "",
         move: str = "audio_stt",
         source: str = "[AUDIO]",
+        language: str = "auto",
     ) -> tuple[str, str]:
-        """Transcribe audio via local backend and project into TurnGraph as an `evidence` node.
+        """Transcribe audio via local backend or `stt_fn` and project into TurnGraph as an `evidence` node.
 
         Returns `(node_id, transcript)`.
         """
-        backend = self._require_backend()
-        transcript = backend.transcribe(audio)
+        if self._stt_fn is not None:
+            transcript = _invoke_with_optional_language(self._stt_fn, audio, language)
+        else:
+            backend = self._require_backend()
+            transcript = backend.transcribe(audio)
         node_id = graph.add(
             "evidence",
             {
                 "modality": "audio_stt",
                 "transcript": transcript,
+                "language": language,
                 "provenance": [source],
             },
             move=move,
@@ -78,6 +106,7 @@ class AudioOrgan:
         from_node: str | None = None,
         for_: str = "",
         move: str = "audio_tts",
+        language: str = "auto",
     ) -> bytes:
         """Synthesize a voice reply.
 
@@ -88,13 +117,17 @@ class AudioOrgan:
             live = graph.nodes(live_only=True)
             if from_node not in live:
                 raise GraphError("unknown_or_reverted_node", from_node)
-        backend = self._require_backend()
-        audio_bytes = backend.synthesize(text)
+        if self._tts_fn is not None:
+            audio_bytes = _invoke_with_optional_language(self._tts_fn, text, language)
+        else:
+            backend = self._require_backend()
+            audio_bytes = backend.synthesize(text)
         graph.add(
             "reply",
             {
                 "modality": "audio_tts",
                 "text": text,
+                "language": language,
                 "byte_len": len(audio_bytes),
                 "from_node": from_node,
             },
