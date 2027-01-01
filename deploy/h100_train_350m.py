@@ -74,8 +74,15 @@ class GraphBoundWriter350M(nn.Module):
     def embed_sequence(self, ids: torch.Tensor, z_graph: torch.Tensor) -> torch.Tensor:
         is_node = ids >= self.v_fixed
         fixed_ids = ids.clamp(max=self.v_fixed - 1)
-        node_idx = (ids - self.v_fixed).clamp(min=0, max=z_graph.size(0) - 1)
-        return torch.where(is_node.unsqueeze(-1), z_graph[node_idx], self.tok_emb(fixed_ids))
+        tok_e = self.tok_emb(fixed_ids)
+        if z_graph.dim() == 2:
+            node_idx = (ids - self.v_fixed).clamp(min=0, max=z_graph.size(0) - 1)
+            node_e = z_graph[node_idx]
+        else:
+            node_idx = (ids - self.v_fixed).clamp(min=0, max=z_graph.size(1) - 1)
+            gather_idx = node_idx.unsqueeze(-1).expand(-1, -1, z_graph.size(-1))
+            node_e = torch.gather(z_graph, 1, gather_idx)
+        return torch.where(is_node.unsqueeze(-1), node_e, tok_e)
 
     def forward(
         self,
@@ -91,9 +98,14 @@ class GraphBoundWriter350M(nn.Module):
                 x = blk(x)
         h = self.norm_f(x)
         logits_fixed = F.linear(h, self.tok_emb.weight)
-        logits_graph = torch.matmul(self.ptr_proj(h), z_graph.T)
-        if live_mask is not None:
-            logits_graph = logits_graph.masked_fill(~live_mask.view(1, 1, -1), -1e4)
+        if z_graph.dim() == 2:
+            logits_graph = torch.matmul(self.ptr_proj(h), z_graph.T)
+            if live_mask is not None:
+                logits_graph = logits_graph.masked_fill(~live_mask.view(1, 1, -1), -1e4)
+        else:
+            logits_graph = torch.bmm(self.ptr_proj(h), z_graph.transpose(1, 2))
+            if live_mask is not None:
+                logits_graph = logits_graph.masked_fill(~live_mask.unsqueeze(1), -1e4)
         return torch.cat([logits_fixed, logits_graph], dim=-1)
 
 
@@ -284,6 +296,7 @@ def main() -> None:
     ap.add_argument("--max-per-file", type=int, default=20000)
     ap.add_argument("--hourly-rate", type=float, default=2.10)
     ap.add_argument("--preflight-steps", type=int, default=5)
+    ap.add_argument("--init-weights", default=None, help="Path to weights-only .pt file to warm-start enc & writer")
     ap.add_argument("--compile", action="store_true", help="Enable torch.compile")
     ap.add_argument("--grad-ckpt", action="store_true", help="Enable per-layer gradient checkpointing")
     ap.add_argument("--tiny", action="store_true", help="Use tiny model for fast smoke testing")
@@ -371,6 +384,12 @@ def main() -> None:
         nan_skips = int(ckpt.get("nan_skips", 0))
         print(f"Resumed from {latest} at step {start_step} (tok_count={tok_count}, nan_skips={nan_skips})", flush=True)
     else:
+        if args.init_weights:
+            init_path = pathlib.Path(args.init_weights)
+            w_ckpt = torch.load(init_path, map_location=device, weights_only=False)
+            getattr(enc, "_orig_mod", enc).load_state_dict(w_ckpt["enc"])
+            getattr(writer, "_orig_mod", writer).load_state_dict(w_ckpt["writer"])
+            print(f"Warm-started enc & writer weights from {init_path} (fresh optimizer/scheduler)", flush=True)
         run_preflight(enc, writer, rows, vocab, device, n_steps=args.preflight_steps)
 
     if start_step >= args.steps:
@@ -387,33 +406,48 @@ def main() -> None:
     writer.train()
 
     for step in range(start_step + 1, args.steps + 1):
-        step_loss = 0.0
-        bad_step = False
+        pgs = []
+        seqs: list[list[int]] = []
+        pref_lens: list[int] = []
         for _ in range(args.batch_size):
             row = rng.choice(rows)
             tg, seq, pref_len = row_to_turn_graph_and_seq(row, vocab)
-            pg = project_turn_graph(tg, device=device)
-            inp = torch.tensor([seq[:-1]], dtype=torch.long, device=device)
-            tgt = torch.tensor(seq[pref_len:], dtype=torch.long, device=device)
+            pgs.append(project_turn_graph(tg, device=device))
+            seqs.append(seq)
+            pref_lens.append(pref_len)
             tok_count += len(seq)
 
-            with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                z = enc(pg)
-                logits = writer(inp, z, pg.live_mask)[0, pref_len - 1 :]
-                loss = F.cross_entropy(logits, tgt) / (args.grad_accum * args.batch_size)
+        bsz = len(seqs)
+        t_max = max(len(s) - 1 for s in seqs)
+        ids = torch.zeros((bsz, t_max), dtype=torch.long, device=device)
+        targets = torch.full((bsz, t_max), -100, dtype=torch.long, device=device)
+        for b, (seq, pref_len) in enumerate(zip(seqs, pref_lens)):
+            t_b = len(seq) - 1
+            ids[b, :t_b] = torch.tensor(seq[:-1], dtype=torch.long, device=device)
+            targets[b, pref_len - 1 : t_b] = torch.tensor(seq[pref_len:], dtype=torch.long, device=device)
 
-            if not torch.isfinite(loss):
-                bad_step = True
-                break
+        with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
+            z_list = [enc(pg) for pg in pgs]
+            n_max = max(z.size(0) for z in z_list)
+            d_model = z_list[0].size(-1)
+            z_graph = z_list[0].new_zeros((bsz, n_max, d_model))
+            live_mask = torch.zeros((bsz, n_max), dtype=torch.bool, device=device)
+            for b, (z_i, pg) in enumerate(zip(z_list, pgs)):
+                ni = z_i.size(0)
+                z_graph[b, :ni] = z_i
+                live_mask[b, :ni] = pg.live_mask
 
-            loss.backward()
-            step_loss += float(loss.item()) * args.grad_accum
+            logits = writer(ids, z_graph, live_mask)
+            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), targets.reshape(-1), ignore_index=-100) / args.grad_accum
 
-        if bad_step:
+        if not torch.isfinite(loss):
             nan_skips += 1
             opt.zero_grad(set_to_none=True)
             print(f"[WARN] step {step}: non-finite loss, skipping step (total_skips={nan_skips})", flush=True)
             continue
+
+        loss.backward()
+        step_loss = float(loss.item()) * args.grad_accum
 
         running_loss += step_loss
         steps_since_log += 1
