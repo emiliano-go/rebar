@@ -148,6 +148,7 @@ def main() -> None:
     ap.add_argument("--vocab", default="/home/eclipse/Documents/GitHub/rebar/models/writer/fixed_vocab.json")
     ap.add_argument("--out-dir", default="/home/eclipse/Documents/GitHub/rebar/models/writer_350m")
     ap.add_argument("--steps", type=int, default=20000)
+    ap.add_argument("--batch-size", type=int, default=4)
     ap.add_argument("--grad-accum", type=int, default=8)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--save-every", type=int, default=500)
@@ -190,20 +191,21 @@ def main() -> None:
     opt.zero_grad(set_to_none=True)
 
     for step in range(start_step + 1, args.steps + 1):
-        row = rng.choice(rows)
-        tg, seq, pref_len = row_to_turn_graph_and_seq(row, vocab)
-        pg = project_turn_graph(tg, device=device)
-        inp = torch.tensor([seq[:-1]], dtype=torch.long, device=device)
-        tgt = torch.tensor(seq[pref_len:], dtype=torch.long, device=device)
-        tok_count += len(seq)
+        for _ in range(args.batch_size):
+            row = rng.choice(rows)
+            tg, seq, pref_len = row_to_turn_graph_and_seq(row, vocab)
+            pg = project_turn_graph(tg, device=device)
+            inp = torch.tensor([seq[:-1]], dtype=torch.long, device=device)
+            tgt = torch.tensor(seq[pref_len:], dtype=torch.long, device=device)
+            tok_count += len(seq)
 
-        with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-            z = enc(pg)
-            logits = writer(inp, z, pg.live_mask)[0, pref_len - 1:]
-            loss = F.cross_entropy(logits, tgt) / args.grad_accum
+            with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
+                z = enc(pg)
+                logits = writer(inp, z, pg.live_mask)[0, pref_len - 1:]
+                loss = F.cross_entropy(logits, tgt) / (args.grad_accum * args.batch_size)
 
-        loss.backward()
-        running_loss += float(loss.item()) * args.grad_accum
+            loss.backward()
+            running_loss += float(loss.item()) * args.grad_accum
 
         if step % args.grad_accum == 0:
             torch.nn.utils.clip_grad_norm_(params, 1.0)
