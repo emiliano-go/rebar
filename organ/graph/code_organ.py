@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from organ.graph.code_lang import DEFAULT_LANGUAGE_REGISTRY, LanguageRegistry
 from organ.graph.turn_graph import TurnGraph
 
 _TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+")
@@ -66,9 +67,10 @@ def _extract_call_sites(tree: ast.AST, source: str, max_per_fn: int = 2) -> dict
 
 
 class CodeOrgan:
-    """Projects Python ASTs into TurnGraph with an 8-gram symbol index and vector search."""
+    """Projects source code in any language into TurnGraph with an 8-gram symbol index and vector search."""
 
-    def __init__(self) -> None:
+    def __init__(self, registry: LanguageRegistry | None = None) -> None:
+        self.registry = registry or DEFAULT_LANGUAGE_REGISTRY
         self.ngram_index: dict[str, set[str]] = defaultdict(set)
         self.vectors: dict[str, Counter[str]] = {}
         self.records: dict[str, dict[str, Any]] = {}
@@ -79,53 +81,49 @@ class CodeOrgan:
         graph: TurnGraph,
         *,
         filename: str = "<string>",
+        language: str = "",
         for_: str = "",
         move: str = "code_organ",
     ) -> list[str]:
-        """Parse Python source and commit function/param AST projections into `graph`."""
-        tree = ast.parse(source, filename=filename)
-        call_sites = _extract_call_sites(tree, source, max_per_fn=2)
+        """Parse source in any registered language and commit symbol projections into `graph`."""
+        effective_lang = language or ("python" if filename == "<string>" else "")
+        spec = self.registry.detect(filename=filename, language=effective_lang)
+        symbols = spec.extract_symbols(source, filename)
         node_ids: list[str] = []
 
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-
-            params = []
-            for pos, arg in enumerate(node.args.args):
-                params.append({
-                    "name": arg.arg,
-                    "pos": pos,
-                    "takes": f"takes(pos={pos})",
-                })
-
-            doc = ast.get_docstring(node) or ""
-            sig = f"{node.name}({', '.join(p['name'] for p in params)})"
-            role_tokens = ["fn", node.name, *[p["takes"] for p in params], *[p["name"] for p in params]]
+        for sym in symbols:
+            role_tokens = [
+                sym.kind,
+                sym.name,
+                *[p["takes"] for p in sym.params],
+                *[p["name"] for p in sym.params],
+            ]
 
             record = {
                 "status": "done",
-                "kind": "python_fn",
+                "kind": f"{spec.name}_{sym.kind}",
+                "language": spec.name,
+                "symbol_kind": sym.kind,
                 "file": filename,
-                "name": node.name,
-                "signature": sig,
-                "docstring": doc,
-                "params": params,
+                "name": sym.name,
+                "signature": sym.signature,
+                "docstring": sym.docstring,
+                "params": sym.params,
                 "role_tokens": role_tokens,
-                "lineno": node.lineno,
-                "call_sites": call_sites.get(node.name, [])[:2],
+                "lineno": sym.lineno,
+                "call_sites": sym.call_sites[:2],
             }
             node_id = graph.add("evidence", record, move=move, for_=for_)
             node_ids.append(node_id)
 
             self.records[node_id] = record
-            for gram in extract_8grams(node.name):
+            for gram in extract_8grams(sym.name):
                 self.ngram_index[gram].add(node_id)
-            for p in params:
+            for p in sym.params:
                 for gram in extract_8grams(p["name"]):
                     self.ngram_index[gram].add(node_id)
 
-            self.vectors[node_id] = Counter(_tokenize(f"{sig} {doc}"))
+            self.vectors[node_id] = Counter(_tokenize(f"{sym.signature} {sym.docstring}"))
 
         return node_ids
 

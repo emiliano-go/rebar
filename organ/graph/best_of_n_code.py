@@ -2,8 +2,9 @@
 """Best-of-N Code Evaluator: runs N candidates in Python sandbox and commits the shortest clean winner."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
+from organ.graph.code_lint_gate import lint_code
 from organ.graph.python_sandbox import run_python_sandbox
 from organ.graph.turn_graph import TurnGraph
 
@@ -13,24 +14,34 @@ def select_best_of_n(
     graph: TurnGraph,
     *,
     n: int | None = None,
+    language: str = "python",
+    evaluator: Callable[[str, TurnGraph, float, str, str], tuple[str, dict[str, Any]]] | None = None,
     timeout: float = 2.0,
     for_: str = "",
     move: str = "best_of_n_code",
     as_value: bool = False,
 ) -> tuple[str, dict[str, Any]]:
-    """Evaluate up to `n` candidates in `run_python_sandbox`, pick shortest clean passing code, and commit."""
+    """Evaluate up to `n` candidates in any language, pick shortest clean passing code, and commit."""
     pool = candidates if n is None else candidates[:n]
     passing: list[tuple[int, str, str, dict[str, Any]]] = []
 
     for idx, code in enumerate(pool):
-        nid, data = run_python_sandbox(
-            code,
-            graph,
-            timeout=timeout,
-            for_=for_,
-            move=f"{move}:cand_{idx}",
-            as_value=False,
-        )
+        cand_move = f"{move}:cand_{idx}"
+        if evaluator is not None:
+            nid, data = evaluator(code, graph, timeout, for_, cand_move)
+        elif language.lower() == "python":
+            nid, data = run_python_sandbox(
+                code,
+                graph,
+                timeout=timeout,
+                for_=for_,
+                move=cand_move,
+                as_value=False,
+            )
+        else:
+            ok, nids, diags = lint_code(code, graph, language=language, for_=for_, move=cand_move)
+            nid = nids[-1]
+            data = {"status": "done" if ok else "error", "stdout": "", "diagnostics": diags}
         if data.get("status") == "done":
             passing.append((idx, code, nid, data))
 
