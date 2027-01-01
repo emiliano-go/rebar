@@ -8,8 +8,11 @@
 pub mod cq;
 pub mod cq_encoder;
 pub mod call_grammar;
+pub mod graph_encoder;
 pub mod pcg_decoder;
 pub mod vision_cq;
+pub mod writer_grammar;
+pub mod writer_graph;
 
 /// Bumped when a caller-visible entry point or its contract changes.
 pub const ABI_VERSION: u32 = 9;
