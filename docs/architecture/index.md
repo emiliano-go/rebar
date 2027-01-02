@@ -91,7 +91,7 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
   <text x="120" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-fg)">Per-User Profile</text>
 
   <rect x="285" y="66" width="270" height="46" rx="10" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.6"/>
-  <text x="420" y="94" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ra-fg)">Entry (rebar_api / ModelAPI)</text>
+  <text x="420" y="94" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ra-fg)">Entry</text>
 
   <rect x="630" y="68" width="180" height="42" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.4"/>
   <text x="720" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-fg)">Multimodal Intake</text>
@@ -129,9 +129,10 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
   <rect x="295" y="346" width="250" height="38" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
   <text x="420" y="370" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">CompactTurnGraph</text>
 
-  <!-- Row 6: Shared Graph-JEPA & Support Heads -->
-  <rect x="275" y="406" width="290" height="40" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
-  <text x="420" y="431" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Graph-JEPA &amp; Support Heads</text>
+  <!-- Row 6: Shared Graph-JEPA & Support NNs -->
+  <rect x="230" y="402" width="380" height="48" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
+  <text x="420" y="422" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Shared Graph-JEPA + 8 Support NNs</text>
+  <text x="420" y="440" text-anchor="middle" font-size="10.2" fill="var(--ra-muted)">Code · EditLocator · Logic · PRM · Rerank · VisionLayout · Recovery · Abstention</text>
 
   <!-- Row 7: Verification Gate -->
   <rect x="295" y="468" width="250" height="38" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
@@ -142,7 +143,7 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
   <text x="135" y="552" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Storage &amp; Lean Proofs</text>
 
   <rect x="275" y="526" width="290" height="42" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.6"/>
-  <text x="420" y="552" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Pure-Rust Writer (decoder-rs)</text>
+  <text x="420" y="552" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Pure-Rust Graph-Bound Writer</text>
 
   <rect x="600" y="528" width="210" height="38" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.3"/>
   <text x="705" y="552" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Pure-Rust CPU Runtime</text>
@@ -178,6 +179,12 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
 
   <!-- Green Per-User Profile Loop -->
   <path d="M 295 365 L 14 365 L 14 89 L 28 89" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arr-green)"/>
+
+  <!-- Storage & Runtime Dashed Connectors -->
+  <path d="M 80 528 L 80 326" fill="none" stroke="var(--ra-line)" stroke-width="1.3" stroke-dasharray="5,4" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)"/>
+  <line x1="240" y1="547" x2="273" y2="547" stroke="var(--ra-line)" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arr-gray)"/>
+  <path d="M 760 528 L 760 326" fill="none" stroke="var(--ra-line)" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arr-gray)"/>
+  <line x1="600" y1="547" x2="567" y2="547" stroke="var(--ra-line)" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arr-gray)"/>
 </svg>
 </div>
 
