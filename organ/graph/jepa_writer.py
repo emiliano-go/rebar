@@ -178,7 +178,7 @@ class GraphJEPAEncoder(nn.Module):
             if g.edge_src.numel() > 0:
                 m_in = torch.cat([h[g.edge_src], self.edge_emb(g.edge_kind), self.pos_emb(g.edge_pos)], dim=-1)
                 msgs = F.silu(msg_fn(m_in))
-                agg.index_add_(0, g.edge_dst, msgs)
+                agg.index_add_(0, g.edge_dst, msgs.to(agg.dtype))
                 deg = torch.zeros(h.size(0), 1, device=h.device)
                 deg.index_add_(0, g.edge_dst, torch.ones(g.edge_dst.size(0), 1, device=h.device))
                 agg = agg / deg.clamp(min=1.0)
