@@ -514,13 +514,18 @@ impl CqMatrix {
             CqBits::Three => {
                 let vcb = _mm256_loadu_ps(cb.as_ptr());
                 let shifts = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
+                let n_out = out.len();
                 for (rr, out_val) in out.iter_mut().enumerate() {
                     let r = row_offset + rr;
-                    let mut acc = 0.0f32;
+                    let mut acc = _mm256_setzero_ps();
                     let row_g0 = r * gpr;
+                    if rr + 1 < n_out {
+                        let next_ptr = self.packed.as_ptr().add((row_g0 + gpr) * group_bytes) as *const i8;
+                        _mm_prefetch(next_ptr, _MM_HINT_T0);
+                    }
                     for g in 0..gpr {
                         let gi = row_g0 + g;
-                        let norm = f16_to_f32(*self.norms.get_unchecked(gi));
+                        let norm = _mm256_set1_ps(f16_to_f32(*self.norms.get_unchecked(gi)));
                         let bptr = self.packed.as_ptr().add(gi * group_bytes);
                         let xptr = x_rot.as_ptr().add(g * CQ_GROUP_SIZE);
                         let mut sum0 = _mm256_setzero_ps();
@@ -556,9 +561,9 @@ impl CqMatrix {
                             let x1 = _mm256_loadu_ps(xptr.add(120));
                             sum1 = _mm256_fmadd_ps(w1, x1, sum1);
                         }
-                        acc += norm * hsum256_ps(_mm256_add_ps(sum0, sum1));
+                        acc = _mm256_fmadd_ps(norm, _mm256_add_ps(sum0, sum1), acc);
                     }
-                    *out_val = acc;
+                    *out_val = hsum256_ps(acc);
                 }
             }
             CqBits::Four => {
