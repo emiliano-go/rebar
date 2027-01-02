@@ -628,18 +628,9 @@ def _clean_html(html: str) -> str:
     """Readable text from HTML, reusing the research organ's stripper."""
     try:
         from .web_research import clean_html_to_text
-    except Exception:  # standalone import
-        try:
-            from organ.web_research import clean_html_to_text  # type: ignore
-        except Exception:
-            clean_html_to_text = None  # type: ignore
-    if clean_html_to_text is not None:
-        return clean_html_to_text(html)
-    text = re.sub(r"<(script|style|nav|footer|header|aside)[^>]*>.*?</\1>",
-                  " ", html or "", flags=re.I | re.S)
-    text = re.sub(r"<[^>]+>", " ", text)
-    from html import unescape
-    return unescape(text)
+    except ImportError:  # standalone import
+        from organ.web_research import clean_html_to_text  # type: ignore
+    return clean_html_to_text(html)
 
 
 def _html_extra_lines(html: str) -> List[str]:
@@ -735,19 +726,12 @@ def _page_child_passages(hit: Dict[str, Any], hop: int, rank: int,
                          body: str, url: str,
                          title: str) -> List[Passage]:
     """Chunk-store children as passages: small retrieval units, parent
-    context attached for the reader.  Falls back to [] (caller uses the
-    sentence path) if the chunk store is unavailable or finds nothing."""
+    context attached for the reader."""
     raw = os.environ.get("REBAR_WEB_CHUNK_STORE", "1")
     if raw.strip().lower() in ("0", "false", "off", "no"):
         return []
-    try:
-        from organ.web_chunk_store import build_page_children
-    except Exception:
-        return []
-    try:
-        children = build_page_children(body, url, title)
-    except Exception:
-        return []
+    from organ.web_chunk_store import build_page_children
+    children = build_page_children(body, url, title)
     out: List[Passage] = []
     for child in children:
         out.append(Passage(

@@ -429,24 +429,15 @@ def try_cq_semantic_fallback(
     # semantic span retrieval can answer. Give the explicit reason (outside
     # CQ_FALLBACK_REASONS) so this layer does not manufacture an unrelated
     # scripture verse for it.
-    try:
-        from organ.consumer.structured_qa import open_reason as _open_reason
-    except Exception:
-        _fell_back()
-        try:
-            from .consumer.structured_qa import open_reason as _open_reason
-        except Exception:
-            _fell_back()
-            _open_reason = None
-    if _open_reason is not None:
-        why = _open_reason(query)
-        if why:
-            out = dict(abstain_result)
-            out["status"] = "abstain"
-            out["reason"] = "not_answerable_from_archive"
-            out["detail"] = why
-            out.pop("advice", None)
-            return out
+    from organ.consumer.structured_qa import open_reason as _open_reason
+    why = _open_reason(query)
+    if why:
+        out = dict(abstain_result)
+        out["status"] = "abstain"
+        out["reason"] = "not_answerable_from_archive"
+        out["detail"] = why
+        out.pop("advice", None)
+        return out
 
     # Never fall through to doc-archive / semantic search on unresolved
     # pronoun-only queries like "did she finish that?" (MT-2 T4).

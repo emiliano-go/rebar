@@ -1,24 +1,9 @@
 """Fallback (ToolCtl mixin)."""
 from core_py.voice_lines import say
-from core_py.loud import fell_back as _fell_back
 import os
 import re
 
-
-from core_py import code_commands
-from core_py import code_ground
-
-from trace_render import _LiveTrace  # noqa: E402,F401
 from core_py.shared import _without_date
-
-def _turn_owner(ctl):
-    """The person this turn's context belongs to (org workspace otherwise)."""
-    try:
-        from core_py import reason_context as _rc
-        return _rc.owner_for(ctl)
-    except Exception:
-        _fell_back()
-        return str(getattr(ctl, "user", "default"))
 
 
 class FallbackMixin:
@@ -172,71 +157,3 @@ class FallbackMixin:
         # PR assistance and maintainer triage are handled by the doorman's
         # code gate (core_py/handle_gates.py), not by the fallback.
         return None
-
-
-    def _intent_fallback(self, text, r):
-        # decision events ride on the response as "fallback_trace"; the
-        # API keeps the last one so "why" can show the full path: what
-        # the doorman refused, what the decoder proposed, what the
-        # gates said. The model's thinking is inspectable, not hidden.
-        trace = _LiveTrace(self._on_event)
-        # A bundle belongs to one turn: never let a previous turn's typed
-        # slots (another owner's, an earlier question's) reach this prompt.
-        self._fused_bundle = None
-        if self._in_fallback:
-            return r
-        allowed_reasons = ("no_tool", "no_action",
-                           "no_subject", "no_value",
-                           "action_not_allowed",
-                           # a noun that resolved
-                           # ambiguously or not at all
-                           # ("mark mlik as bought") and a
-                           # value that failed to parse
-                           # ("as bouht") are both
-                           # one-typo repairs the decoder
-                           # can propose; the copy gate
-                           # still screens the proposal,
-                           # and a true ambiguity proposes
-                           # the input verbatim, which the
-                           # fallback skips
-                           "ambiguous",
-                           "unsupported_field")
-        if getattr(self, "_wrapper_stripped", False):
-            # After a long polite wrapper is peeled off, rule routing can
-            # still miss the shortened request as no_record/nonexistent.
-            # Let the decoder propose a canonical repair; the copy gate and
-            # replay still decide whether it is safe to execute.
-            allowed_reasons += ("no_record", "nonexistent")
-        if (r.get("status") != "abstain"
-                or r.get("reason") not in allowed_reasons):
-            return r
-        trace.append({"step": "doorman", "verdict": "abstain",
-                      "reason": r.get("reason"),
-                      "detail": r.get("detail")})
-        # these exact words were repaired and accepted here before, so the
-        # repairer is not asked again. The lesson is replayed against the store
-        # as it stands now, which costs nothing and cannot be right by accident.
-        # It is skipped when the owner has said where this question belongs:
-        # their instruction is read before routing, and a lesson the model
-        # earned may not overturn it.
-        known = None if self._route_correction else self._learned_repair(text)
-        if known:
-            kept = self._replay_repair(text, known)
-            if kept is not None:
-                trace.append({"step": "learned repair",
-                              "verdict": "answered from the repair these words "
-                                         "earned last time",
-                              "proposal": known})
-                kept["fallback_trace"] = trace
-                return kept
-            trace.append({"step": "learned repair",
-                          "verdict": "the stored repair no longer answers, so "
-                                     "it was forgotten and the repairer asked"})
-        # The legacy 3M byte-level intent decoder is retired: there is no
-        # arm to repair an abstention any more. The deterministic path keeps
-        # the learned repairs above, and the 150M organ stack answers through
-        # its own pipeline; an unreadable request stays a refusal with the
-        # reason the doorman gave.
-        r["fallback_trace"] = trace + [
-            {"step": "intent decoder", "verdict": "retired"}]
-        return r

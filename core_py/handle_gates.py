@@ -1,21 +1,18 @@
 """Handle gates: machine requests, stock, pending confirm, ask-backs,
 rewrites, early commands and model layers (ToolCtl mixin)."""
-from core_py import attest
 from core_py.loud import fell_back as _fell_back
 import os
 import re
 
 from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD, WEB_OFFER_YES
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
-                     NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
+                     NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE,
                      CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
                      _depth_followup, _now_iso, _verb_hit, pure_confirm,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
-from core_py import code_ground
 from core_py import memory_gate
-from core_py import small_talk
 from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
 from core_py.voice_lines import say
@@ -935,177 +932,6 @@ class HandleGatesMixin:
             return out
         return None
 
-    def _handle_early(self, text, low):
-        # Structured QA owns a question over a book/chapter/verse archive
-        # once the archive is loaded: it either returns a typed, cited answer
-        # or an explicit out-of-archive refusal. This runs before the
-        # summarize, record-tool and generic definition lanes so those lanes
-        # cannot answer a different question with a nearby passage.
-        _docs = getattr(self, "docs", None)
-        if _docs is None:
-            try:
-                if os.path.exists(self._docs_manifest_path()):
-                    self._docs_reload()
-                    _docs = self.docs
-            except Exception:
-                _fell_back()
-                _docs = None
-        if isinstance(_docs, dict):
-            _ctx = (_docs.get("ctx") or {})
-            try:
-                _sqa = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'structured_qa')
-            except Exception:
-                _fell_back()
-                _sqa = None
-            if _sqa is not None and _ctx.get("_structured_qa_index") is None:
-                try:
-                    _sqa.answer("", _ctx)
-                except Exception:
-                    _fell_back()
-                    pass
-            if _sqa is not None and _ctx.get("_structured_qa_index"):
-                try:
-                    _sq = _sqa.answer(text, _ctx)
-                except Exception:
-                    _fell_back()
-                    _sq = None
-                if _sq is not None:
-                    if _sq[0] == "answer":
-                        _span = _sq[2] if len(_sq) > 2 else None
-                        _src = None
-                        try:
-                            if isinstance(_span, tuple) and len(_span) > 1:
-                                _src = self._docs_source(_span[0], _span[1])
-                            elif _span:
-                                _src = str(_span)
-                        except Exception:
-                            _fell_back()
-                            _src = None
-                        self._docs_note = None
-                        self._docs_last = text
-                        return {"status": "done", "tool": "docs",
-                                "action": "query", "value": _sq[1],
-                                "source": _src}
-                    if str(_sq[1]).startswith("not_answerable_from_archive"):
-                        _open = self._structured_open_answer(text)
-                        if _open is not None:
-                            return _open
-                        self._docs_note = _sq[1]
-                        return {"status": "abstain", "reason": "not_answerable_from_archive",
-                                "detail": say(None, "refusal.docs_say", text=attest.read("document", _sq[1]))}
-        # Generic document-structure route: counts/order/first-last/largest
-        # questions over headings in any loaded document, not only scripture.
-        if isinstance(_docs, dict) and _docs.get("doc"):
-            try:
-                _files = _docs.get("files") or []
-                _src = os.path.basename(_files[0]) if _files else "documents"
-                _gen = _sqa.answer_structure(text, _docs["doc"], _src) if _sqa is not None else None
-            except Exception:
-                _fell_back()
-                _gen = None
-            if _gen is not None:
-                return _gen
-        # summarize: the universal extractive summarizer owns a turn that
-        # names a source it can read (a paste, a file/folder, a URL, a diff,
-        # the last bash output). It runs before the docs layer, whose
-        # "summarize..." verb was only ever refused, and before web lookup,
-        # so an explicit source is never searched for as a query.
-        _read_received = False
-        try:
-            _read_received = bool(
-                getattr(self, "_docs_read_received_ready",
-                        lambda _text: False)(text))
-        except Exception:
-            _fell_back()
-            _read_received = False
-        if not _read_received:
-            from core_py.summarize_cmd import summarize_turn
-            r = summarize_turn(self, text, low)
-            if r is not None:
-                return r
-        r = self._help_status_turn(text, low)
-        if r is not None:
-            return r
-
-        # 2. small talk: BARE greetings get a fixed steering reply.
-        st = self._smalltalk_turn(text, low)
-        if st is not None:
-            # "I can't check live weather" is only true where no forecast may be fetched
-            if getattr(self, "_web_by_loop", False):
-                web_weather = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_weather')
-
-                if web_weather.asked(text) is not None and self.web_allowed(text):
-                    return self._web_later(text)
-            return st
-
-        # 2.2 web lookup model: EXPLICIT web phrasing only ("search the
-        #     web for X", "google X", "find X online"). A plain question
-        #     never leaves the machine. The fetch goes through the local
-        #     SearXNG proxy; the answer is an extractive condensation
-        #     with cited URLs; nothing is recorded.
-        if WEB_RE.search(text):
-            r = self._web_answer(text)
-            if r is not None:
-                return r
-
-        # 2.5 plan model: plan commands, repair amendments and composition
-        #     (explicit sequencing or an implicit date-offset lookup) are
-        #     owned here. Steps execute through _handle with the plan layer
-        #     disabled, so each step passes the same gates a single request
-        #     would - the plan never bypasses secret scans or confirms.
-        if not self._in_plan:
-            pc = self._plan_turn(text, low)
-            if pc is not None:
-                return pc
-
-        # 3. docs layer: ingest/forget commands manage the archive; once an
-        #     archive is loaded the consumer QA model answers FIRST and its
-        #     abstains fall through to the checks below, with the reason kept
-        #     for the final no_tool note. It runs BEFORE the unsupported list
-        #     because "find the document..." now has an owner (the model);
-        #     genuinely unsupported verbs ("summarize...", "rewrite...") still
-        #     abstain there after the model declines them.
-        self._docs_note = None
-        # 2.8 calculator: plain arithmetic is computation, not retrieval.
-        #     Answered here, before the archive/database/web owners, because
-        #     none of them can compute and each would answer the nearest
-        #     thing it has instead (the archive once quoted "Gaussian
-        #     elimination plus back-substitution" for "17 plus 26").
-        calc_turn = self._calculator_command(text, low)
-        if calc_turn is not None:
-            return calc_turn
-        # 2.9 currency conversion: arithmetic over the bundled rate table,
-        #     answered here so "convert 100 USD to EUR" never leaves for the
-        #     docs archive, a database or the web.
-        # only a sentence that is plausibly a conversion reaches the
-        # conversion grammar: a bare figure with a preposition is not one
-        # ("1500 miles in a year"), and the grammar's honest refusal for an
-        # unknown currency would otherwise answer a question about miles.
-        from core_py.currency_words import conversion_candidate
-        # under the big loop currency conversion is the math move's own job
-        # (plan steps still run inside the engine and keep using this path)
-        cc = (self._currency_command(text, low)
-              if conversion_candidate(text)
-              and not (getattr(self, "_web_by_loop", False)
-                       and not getattr(self, "_in_plan", False)) else None)
-        if cc is not None:
-            return cc
-        # under the big loop document commands are a move of their own
-        dc = None if getattr(self, "_web_by_loop", False) else self._docs_command(text, low)
-        if dc is not None:
-            return dc
-        # 3.1 a business question the received data file can answer is owned
-        #     by that file, before the record/database layer can route it to
-        #     an unrelated connected table (or the web can answer it).
-        fb = self._docs_file_business(text)
-        if fb is not None:
-            return fb
-        rc = self._research_command(text, low)
-        if rc is not None:
-            return rc
-        dbc = self._database_command(text, low)
-        if dbc is not None:
-            return dbc
     def _handle_models_b(self, text, low, _raw):
         r = self._code_commands_b(text)
         if r is not None:
@@ -1288,11 +1114,6 @@ class HandleGatesMixin:
         if ic is not None:
             return ic
         return None
-    def _handle_models(self, text, low, _raw):
-        r = self._handle_models_a(text, low, _raw)
-        if r is not None:
-            return r
-        return self._handle_models_b(text, low, _raw)
 
 
     def _asks_stock(self, text):
