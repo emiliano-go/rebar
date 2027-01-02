@@ -18,10 +18,8 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
   --ra-accent-border: #6366f1;
   --ra-pill-bg: #0f172a;
   --ra-pill-fg: #ffffff;
-  --ra-pill-sub: #94a3b8;
   --ra-fg: #0f172a;
   --ra-muted: #475569;
-  --ra-accent-fg: #3730a3;
   --ra-line: #94a3b8;
   --ra-red-bg: #fef2f2;
   --ra-red-border: #fca5a5;
@@ -35,9 +33,8 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
   background: var(--ra-bg);
   border: 1px solid var(--ra-border);
   border-radius: 14px;
-  padding: 18px;
-  margin: 20px -16px;
-  overflow-x: auto;
+  padding: 14px;
+  margin: 18px 0;
 }
 [data-md-color-scheme="slate"] .rebar-arch-wrap {
   --ra-bg: #0f172a;
@@ -48,10 +45,8 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
   --ra-accent-border: #818cf8;
   --ra-pill-bg: #3b82f6;
   --ra-pill-fg: #ffffff;
-  --ra-pill-sub: #dbeafe;
   --ra-fg: #f8fafc;
   --ra-muted: #cbd5e1;
-  --ra-accent-fg: #c7d2fe;
   --ra-line: #64748b;
   --ra-red-bg: #450a0a;
   --ra-red-border: #f87171;
@@ -66,13 +61,12 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
 .rebar-arch-wrap svg {
   display: block;
   width: 100%;
-  min-width: 880px;
   height: auto;
   font-family: Ubuntu, system-ui, -apple-system, sans-serif;
 }
 </style>
 <div class="rebar-arch-wrap">
-<svg viewBox="0 0 1120 790" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 840 600" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ra-line)"/>
@@ -88,121 +82,102 @@ Every organ and organelle is listed on the [organ map](organ-map.md).
     </marker>
   </defs>
 
-  <text x="28" y="34" font-size="22" font-weight="700" fill="var(--ra-fg)">REBAR</text>
-  <text x="28" y="54" font-size="12.5" fill="var(--ra-muted)">Mixture-of-Organs AI Model · Single Loop, Zero Silent Fallbacks</text>
+  <!-- Row 1: External Harnesses -->
+  <rect x="305" y="10" width="230" height="36" rx="9" fill="var(--ra-pill-bg)"/>
+  <text x="420" y="33" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-pill-fg)">External Harnesses</text>
 
-  <rect x="430" y="14" width="260" height="46" rx="10" fill="var(--ra-pill-bg)"/>
-  <text x="560" y="34" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-pill-fg)">External Harnesses</text>
-  <text x="560" y="50" text-anchor="middle" font-size="10.5" fill="var(--ra-pill-sub)">Concrete · OpenAI SDK · IDEs · MCP</text>
+  <!-- Row 2: Per-User Profile | Entry | Multimodal Intake -->
+  <rect x="30" y="68" width="180" height="42" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
+  <text x="120" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-fg)">Per-User Profile</text>
 
-  <rect x="36" y="88" width="228" height="60" rx="10" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
-  <text x="150" y="113" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Per-User Profile</text>
-  <text x="150" y="132" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">online CPU head delta · habits · style</text>
+  <rect x="285" y="66" width="270" height="46" rx="10" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.6"/>
+  <text x="420" y="94" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ra-fg)">Entry (rebar_api / ModelAPI)</text>
 
-  <rect x="382" y="82" width="356" height="72" rx="11" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.7"/>
-  <text x="560" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ra-accent-fg)" letter-spacing="0.06em">ENTRY</text>
-  <text x="560" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">rebar_api.py / ModelAPI</text>
-  <text x="560" y="140" text-anchor="middle" font-size="11" fill="var(--ra-muted)">typed turn intake · strict contract · zero silent fallbacks</text>
+  <rect x="630" y="68" width="180" height="42" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.4"/>
+  <text x="720" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-fg)">Multimodal Intake</text>
 
-  <rect x="852" y="88" width="232" height="60" rx="10" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
-  <text x="968" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ra-fg)">MULTIMODAL INTAKE</text>
-  <text x="968" y="126" text-anchor="middle" font-size="10" fill="var(--ra-muted)">VisionLayoutHead · vision_tower</text>
-  <text x="968" y="139" text-anchor="middle" font-size="10" fill="var(--ra-muted)">dfine/owlv2 · htr-rs · audio · mesh</text>
+  <!-- Row 3: Big Loop -->
+  <rect x="295" y="136" width="250" height="40" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
+  <text x="420" y="161" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ra-fg)">Big Loop</text>
 
-  <rect x="386" y="180" width="348" height="52" rx="10" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
-  <text x="560" y="202" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-fg)">Big Loop (Single Loop, Zero Silent Fallbacks)</text>
-  <text x="560" y="220" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">reads TurnGraph · dispatches specialist organs &amp; moves</text>
+  <!-- Row 4: Specialist Organs Container -->
+  <rect x="30" y="198" width="780" height="126" rx="12" fill="var(--ra-panel)" stroke="var(--ra-border)" stroke-width="1.4"/>
+  <text x="46" y="218" font-size="11" font-weight="700" fill="var(--ra-muted)" letter-spacing="0.06em">SPECIALIST ORGANS &amp; SUPPORT NNs</text>
 
-  <rect x="28" y="256" width="1064" height="168" rx="14" fill="var(--ra-panel)" stroke="var(--ra-border)" stroke-width="1.4"/>
-  <text x="44" y="278" font-size="11" font-weight="700" fill="var(--ra-muted)" letter-spacing="0.05em">SPECIALIST ORGANS &amp; SUPPORT NNs</text>
+  <rect x="46" y="228" width="176" height="38" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="134" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Coding Organ</text>
 
-  <rect x="44" y="290" width="248" height="56" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="168" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">Coding Organ</text>
-  <text x="168" y="326" text-anchor="middle" font-size="10" fill="var(--ra-muted)">CodeHead · EditLocatorHead · CodeEngram</text>
-  <text x="168" y="339" text-anchor="middle" font-size="10" fill="var(--ra-muted)">HybridCodeIndex · Surgical Patch · Gate</text>
+  <rect x="236" y="228" width="176" height="38" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="324" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Math &amp; Logic</text>
 
-  <rect x="306" y="290" width="248" height="56" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="430" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">Math &amp; Logic Organs</text>
-  <text x="430" y="326" text-anchor="middle" font-size="10" fill="var(--ra-muted)">LogicHead · PRMHead · SymPy</text>
-  <text x="430" y="339" text-anchor="middle" font-size="10" fill="var(--ra-muted)">CSP/SMT Solver · MCTS · Lean Proofs</text>
+  <rect x="426" y="228" width="176" height="38" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="514" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Analyst &amp; Business</text>
 
-  <rect x="568" y="290" width="248" height="56" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="692" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">Analyst &amp; Business</text>
-  <text x="692" y="326" text-anchor="middle" font-size="10" fill="var(--ra-muted)">Table Reconciliation · Constrained Formulas</text>
-  <text x="692" y="339" text-anchor="middle" font-size="10" fill="var(--ra-muted)">Ledger Audit · Attestation · SVG Charts</text>
+  <rect x="616" y="228" width="178" height="38" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="705" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Temporal Memory</text>
 
-  <rect x="830" y="290" width="248" height="56" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="954" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">Temporal Memory</text>
-  <text x="954" y="326" text-anchor="middle" font-size="10" fill="var(--ra-muted)">TemporalMemoryStore · Date Anchoring</text>
-  <text x="954" y="339" text-anchor="middle" font-size="10" fill="var(--ra-muted)">Superseding Facts · Episodic Recall</text>
+  <rect x="46" y="276" width="240" height="36" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="166" y="299" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Web Multi-Hop</text>
 
-  <rect x="44" y="358" width="330" height="52" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="209" y="380" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">Web Multi-Hop Research</text>
-  <text x="209" y="398" text-anchor="middle" font-size="10" fill="var(--ra-muted)">IRCoT · SemanticRerankHead · Cross-Encoder</text>
+  <rect x="300" y="276" width="240" height="36" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="420" y="299" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Vision · HTR · Audio · 3D</text>
 
-  <rect x="394" y="358" width="332" height="52" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="560" y="380" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">Multimodal &amp; Perception</text>
-  <text x="560" y="398" text-anchor="middle" font-size="10" fill="var(--ra-muted)">VisionLayoutHead · htr-rs · audio · video · mesh</text>
+  <rect x="554" y="276" width="240" height="36" rx="8" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
+  <text x="674" y="299" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">MCP-Only Tools</text>
 
-  <rect x="746" y="358" width="332" height="52" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.2"/>
-  <text x="912" y="380" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">MCP-Only External Tools</text>
-  <text x="912" y="398" text-anchor="middle" font-size="10" fill="var(--ra-muted)">Blank slate · Runtime schema learning · Files · DB · Shell</text>
+  <!-- Row 5: TurnGraph -->
+  <rect x="295" y="346" width="250" height="38" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
+  <text x="420" y="370" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">CompactTurnGraph</text>
 
-  <rect x="400" y="452" width="320" height="50" rx="10" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.4"/>
-  <text x="560" y="474" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ra-fg)">Append-Only CompactTurnGraph</text>
-  <text x="560" y="491" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">this turn + past turns · live-mask invariant proven in Lean</text>
+  <!-- Row 6: Shared Graph-JEPA & Support Heads -->
+  <rect x="275" y="406" width="290" height="40" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
+  <text x="420" y="431" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Graph-JEPA &amp; Support Heads</text>
 
-  <rect x="376" y="528" width="368" height="56" rx="10" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
-  <text x="560" y="551" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Shared Graph-JEPA &amp; Trained Support Heads</text>
-  <text x="560" y="569" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">Readiness · Move Scoring · RecoveryHead · AbstentionCalibratorHead</text>
+  <!-- Row 7: Verification Gate -->
+  <rect x="295" y="468" width="250" height="38" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
+  <text x="420" y="492" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Verification Gate</text>
 
-  <rect x="400" y="610" width="320" height="52" rx="10" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.5"/>
-  <text x="560" y="633" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">VERIFICATION GATE</text>
-  <text x="560" y="650" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">attest · NLI · Perturbation Gate · Sandbox → Commit or Rewind</text>
+  <!-- Row 8: Writer + Side Boxes -->
+  <rect x="30" y="528" width="210" height="38" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.3"/>
+  <text x="135" y="552" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Storage &amp; Lean Proofs</text>
 
-  <rect x="30" y="694" width="290" height="54" rx="10" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.3"/>
-  <text x="175" y="717" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Compact Storage &amp; Audit</text>
-  <text x="175" y="735" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">CompactTurnGraph · CodeEngram · Lean Proofs</text>
+  <rect x="275" y="526" width="290" height="42" rx="9" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.6"/>
+  <text x="420" y="552" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ra-fg)">Pure-Rust Writer (decoder-rs)</text>
 
-  <rect x="368" y="690" width="384" height="58" rx="10" fill="var(--ra-accent-bg)" stroke="var(--ra-accent-border)" stroke-width="1.6"/>
-  <text x="560" y="711" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ra-fg)">PURE-RUST CPU WRITER · decoder-rs</text>
-  <text x="560" y="728" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">Graph-Bound CQ3 Writer + Lean-Verified Scope &amp; Grammar Mask</text>
-  <text x="560" y="742" text-anchor="middle" font-size="10" fill="var(--ra-muted)">ANSWER · COMPUTE · CODE · BASH (Zero PyTorch / Zero GPU)</text>
+  <rect x="600" y="528" width="210" height="38" rx="9" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.3"/>
+  <text x="705" y="552" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Pure-Rust CPU Runtime</text>
 
-  <rect x="800" y="694" width="290" height="54" rx="10" fill="var(--ra-card)" stroke="var(--ra-border)" stroke-width="1.3"/>
-  <text x="945" y="717" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ra-fg)">Pure-Rust CPU Runtime</text>
-  <text x="945" y="735" text-anchor="middle" font-size="10.5" fill="var(--ra-muted)">organ-rs · encoder-rs · htr-rs · decoder-rs</text>
+  <!-- Bottom Dark Pill -->
+  <rect x="285" y="576" width="270" height="22" rx="6" fill="var(--ra-pill-bg)"/>
+  <text x="420" y="591" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ra-pill-fg)">Grounded Answer, Patch, or Proof</text>
 
-  <rect x="348" y="758" width="424" height="28" rx="7" fill="var(--ra-pill-bg)"/>
-  <text x="560" y="776" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ra-pill-fg)">Verified Output: Grounded Answer, Patch, Proof, or Named Abstention</text>
+  <!-- Connectors -->
+  <line x1="420" y1="46" x2="420" y2="64" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="210" y1="89" x2="283" y2="89" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="630" y1="89" x2="557" y2="89" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <path d="M 535 28 L 720 28 L 720 66" fill="none" stroke="var(--ra-line)" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arr-gray)"/>
 
-  <line x1="560" y1="60" x2="560" y2="80" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="264" y1="118" x2="380" y2="118" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="852" y1="118" x2="740" y2="118" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <path d="M 690 38 L 968 38 L 968 86" fill="none" stroke="var(--ra-line)" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arr-gray)"/>
-  <rect x="765" y="28" width="136" height="20" rx="10" fill="var(--ra-card)" stroke="var(--ra-border)"/>
-  <text x="833" y="42" text-anchor="middle" font-size="10" fill="var(--ra-muted)">images · audio · docs · 3D</text>
+  <line x1="420" y1="112" x2="420" y2="134" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="420" y1="176" x2="420" y2="196" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="420" y1="324" x2="420" y2="344" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="420" y1="384" x2="420" y2="404" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="420" y1="446" x2="420" y2="466" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <line x1="420" y1="506" x2="420" y2="524" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
 
-  <line x1="560" y1="154" x2="560" y2="178" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="560" y1="232" x2="560" y2="254" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="560" y1="424" x2="560" y2="450" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="560" y1="502" x2="560" y2="526" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="560" y1="584" x2="560" y2="608" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
-  <line x1="560" y1="662" x2="560" y2="688" stroke="var(--ra-line)" stroke-width="1.5" marker-end="url(#arr-gray)"/>
+  <!-- Red Rewind Loop -->
+  <path d="M 295 487 L 155 487 L 155 326" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arr-red)"/>
+  <path d="M 155 198 L 155 156 L 293 156" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arr-red)"/>
+  <rect x="114" y="400" width="82" height="22" rx="11" fill="var(--ra-red-bg)" stroke="var(--ra-red-border)"/>
+  <text x="155" y="415" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ra-red-fg)">Rewind</text>
 
-  <path d="M 400 636 L 218 636 L 218 426" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arr-red)"/>
-  <path d="M 218 256 L 218 206 L 384 206" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arr-red)"/>
-  <rect x="130" y="518" width="172" height="23" rx="11" fill="var(--ra-red-bg)" stroke="var(--ra-red-border)"/>
-  <text x="216" y="533" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ra-red-fg)">Rewind: failed or missing</text>
+  <!-- Blue Commit Loop -->
+  <path d="M 545 487 L 685 487 L 685 326" fill="none" stroke="#6366f1" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+  <path d="M 685 198 L 685 156 L 547 156" fill="none" stroke="#6366f1" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+  <rect x="644" y="400" width="82" height="22" rx="11" fill="var(--ra-blue-bg)" stroke="var(--ra-blue-border)"/>
+  <text x="685" y="415" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ra-blue-fg)">Commit</text>
 
-  <path d="M 720 636 L 902 636 L 902 426" fill="none" stroke="#6366f1" stroke-width="1.6" marker-end="url(#arr-blue)"/>
-  <path d="M 902 256 L 902 206 L 736 206" fill="none" stroke="#6366f1" stroke-width="1.6" marker-end="url(#arr-blue)"/>
-  <rect x="832" y="518" width="140" height="23" rx="11" fill="var(--ra-blue-bg)" stroke="var(--ra-blue-border)"/>
-  <text x="902" y="533" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ra-blue-fg)">Commit: next step</text>
-
-  <path d="M 400 477 L 14 477 L 14 118 L 34 118" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arr-green)"/>
-  <rect x="18" y="432" width="122" height="21" rx="10" fill="var(--ra-green-bg)" stroke="var(--ra-green-border)"/>
-  <text x="79" y="446" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--ra-green-fg)">kept after every turn</text>
+  <!-- Green Per-User Profile Loop -->
+  <path d="M 295 365 L 14 365 L 14 89 L 28 89" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arr-green)"/>
 </svg>
 </div>
 
