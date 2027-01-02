@@ -192,3 +192,35 @@ def build_coding_move(ctx: CodingMoveContext) -> Move:
         return Obs(status, "", data=result)
 
     return Move("coding_move", run)
+
+
+_DEFAULT_CTX: CodingMoveContext | None = None
+
+
+def _get_default_ctx() -> CodingMoveContext:
+    global _DEFAULT_CTX
+    if _DEFAULT_CTX is None:
+        _DEFAULT_CTX = CodingMoveContext(engram=CodeEngram())
+    return _DEFAULT_CTX
+
+
+def _has_python_ast_def(text: str) -> bool:
+    import ast
+
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return False
+    return any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) for n in tree.body)
+
+
+def moves(turn: Any) -> dict[str, Move]:
+    """Register ``coding_move`` for ``big_loop``: enriches ``TurnGraph`` on code prompts."""
+
+    def run(part: str, state: State) -> Obs | None:
+        if not part or not _has_python_ast_def(part):
+            return None
+        run_coding_turn(part, state.graph, _get_default_ctx())
+        return None
+
+    return {"coding_move": Move("coding_move", run)}

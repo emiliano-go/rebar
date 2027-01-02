@@ -10,10 +10,10 @@ from dataclasses import replace
 
 from organ.graph.big_loop import Move
 
-ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
+ALWAYS = ("coding_move", "referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
           "export", "database", "received", "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
-    "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
+    "change": ("temporal_memory", "analyst_organ", "input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
     "ask": ("vision", "business", "stock", "math_organ", "analyst_organ", "temporal_memory", "input", "records", "learn", "memory", "schedule", "figure", "entries", "summarize", "documents"),
     "compute": ("vision", "math", "math_organ", "analyst_organ", "reason", "linked", "stock", "business", "memory", "input", "records", "entries", "documents"),
     "lookup": ("vision", "math", "math_organ", "temporal_memory", "explain_early", "entries", "summarize", "documents", "definition", "research", "followup", "evidence", "claim",
