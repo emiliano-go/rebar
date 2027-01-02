@@ -6,14 +6,13 @@ import os
 import re
 
 
-#: The typed binder is opt-in: the legacy extraction pass stays the default
-#: until the flag has been measured on the reported slices.
+#: The typed binder is enabled by default (legacy extraction pass removed as default).
 TYPED_BINDER_ENV = "REBAR_TYPED_BINDER"
 
 
 def typed_binder_on():
-    """Whether the typed candidate-span binder replaces the legacy pass."""
-    return (os.environ.get(TYPED_BINDER_ENV, "0") or "").strip().lower() \
+    """Whether the typed candidate-span binder is active (default on)."""
+    return (os.environ.get(TYPED_BINDER_ENV, "1") or "").strip().lower() \
         in ("1", "true", "yes", "on")
 
 

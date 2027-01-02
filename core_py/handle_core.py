@@ -228,44 +228,6 @@ class HandleCoreMixin:
         """
         return getattr(_TURN_TLS, "payload", None)
 
-    def _definition_rescue(self, text, r):
-        """A definition-shaped turn an empty record tool should not own.
-
-        "what is a list comprehension in python" routed to shopping on the
-        single word "list", then answered "nothing filed under that name".
-        The noun is a common one, not evidence that the person is asking
-        about their own records. When the record tool found nothing and the
-        turn is a definition with no personal ask and no tool-specific
-        evidence, the definition lane gets the turn back: the archive if it
-        can answer, otherwise an honest definition abstain (with the web
-        offer when that surface is available).
-        """
-        if not isinstance(r, dict) or r.get("status") != "abstain" \
-                or r.get("reason") not in ("no_record", "nonexistent"):
-            return None
-        tool = r.get("tool")
-        if not tool or tool not in self.tools:
-            return None
-        t = self.tools.get(tool) or {}
-        if not t.get("archive"):
-            return None       # not a record tool
-        if not _DEFN_SHAPE.match(text or "") or self._personal_ask(text):
-            return None
-        low = (text or "").lower()
-        if any(re.search(r"\b%s\b" % re.escape(f), low)
-               for f in _name_forms(tool)):
-            return None       # the tool's own name was said
-        if any(str(k).lower() in low for k in t.get("strong_keywords") or []):
-            return None
-        if any(str(n).lower() in low
-               for n in (t.get("nouns") or {}).get("specific") or []):
-            return None       # a record the tool actually knows
-        d = self._definition_turn(text, web_only=True)
-        if isinstance(d, dict) and (d.get("status") == "done"
-                                    or d.get("advice")):
-            return d
-        return None
-
     def _one_callable_whole(self, text, clauses):
         """Whether the clauses are one call-shaped tool's argument sets.
 
@@ -457,17 +419,3 @@ class HandleCoreMixin:
         mode, cands, _near = self._query_state
         return self._handle_final(text, low, tool, t, action, fields,
                                   ident_text, mode, cands, changes)
-
-    def _ask_documents(self, text, r):
-        """A question another part declined goes to the loaded documents before the refusal.
-
-        The answer can only quote them (organ/grounded), so this cannot invent anything.
-        """
-        if not (isinstance(r, dict) and r.get("status") == "abstain") or not is_question(text):
-            return r
-        if self.docs is None:
-            self._docs_reload()
-        if not isinstance(self.docs, dict):
-            return r
-        found = self._docs_answer(text)
-        return found if isinstance(found, dict) and found.get("status") == "done" else r
