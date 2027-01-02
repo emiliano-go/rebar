@@ -356,6 +356,8 @@ impl CqMatrix {
 
     /// Compute `out = W @ x` when `x_rot` is already in group-128 Hadamard space.
     /// Useful when multiple projections (Q, K, V or gate/up) share the same input `x`.
+    /// Automatically shards rows across the shared persistent thread pool for large matrices
+    /// when not already executing inside a pool worker.
     pub fn matvec_prerotated(&self, x_rot: &[f32], out: &mut [f32]) {
         assert_eq!(out.len(), self.rows, "output vector length mismatch");
         assert_eq!(
@@ -363,22 +365,17 @@ impl CqMatrix {
             self.groups_per_row * CQ_GROUP_SIZE,
             "prerotated input length mismatch"
         );
-        #[cfg(target_arch = "x86_64")]
+        if self.rows >= 128
+            && self.rows * self.groups_per_row >= 512
+            && !crate::cq_encoder::ThreadPool::in_worker()
         {
-            if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
-                // SAFETY: runtime feature detection verified AVX2 + FMA support,
-                // and slice lengths were asserted above.
-                unsafe {
-                    self.matvec_prerotated_avx2(x_rot, out);
-                }
-                return;
-            }
+            self.matvec_prerotated_parallel(x_rot, out, crate::cq_encoder::global_pool());
+            return;
         }
-        self.matvec_prerotated_scalar(x_rot, out);
+        self.matvec_prerotated_range(x_rot, out, 0);
     }
 
     /// Parallel `matvec` over row chunks using the shared persistent pool.
-    #[allow(dead_code)]
     pub(crate) fn matvec_prerotated_parallel(
         &self,
         x_rot: &[f32],
@@ -393,10 +390,10 @@ impl CqMatrix {
         );
         let n_threads = pool.num_threads().max(1);
         // Keep chunks big enough that pool dispatch is amortized.
-        let chunk = ((self.rows + n_threads - 1) / n_threads).max(64);
+        let chunk = ((self.rows + n_threads - 1) / n_threads).max(32);
         let n_chunks = (self.rows + chunk - 1) / chunk;
         if n_chunks <= 1 {
-            self.matvec_prerotated(x_rot, out);
+            self.matvec_prerotated_range(x_rot, out, 0);
             return;
         }
         struct OutPtr(*mut f32);
@@ -436,6 +433,7 @@ impl CqMatrix {
         self.matvec_prerotated_scalar_range(x_rot, out, row_offset);
     }
 
+    #[cfg(test)]
     fn matvec_prerotated_scalar(&self, x_rot: &[f32], out: &mut [f32]) {
         self.matvec_prerotated_scalar_range(x_rot, out, 0);
     }
@@ -462,12 +460,6 @@ impl CqMatrix {
             }
             *out_val = acc;
         }
-    }
-
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2,fma")]
-    unsafe fn matvec_prerotated_avx2(&self, x_rot: &[f32], out: &mut [f32]) {
-        self.matvec_prerotated_avx2_range(x_rot, out, 0);
     }
 
     #[cfg(target_arch = "x86_64")]
@@ -522,7 +514,6 @@ impl CqMatrix {
             CqBits::Three => {
                 let vcb = _mm256_loadu_ps(cb.as_ptr());
                 let shifts = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
-                let mask = _mm256_set1_epi32(0x7);
                 for (rr, out_val) in out.iter_mut().enumerate() {
                     let r = row_offset + rr;
                     let mut acc = 0.0f32;
@@ -534,22 +525,35 @@ impl CqMatrix {
                         let xptr = x_rot.as_ptr().add(g * CQ_GROUP_SIZE);
                         let mut sum0 = _mm256_setzero_ps();
                         let mut sum1 = _mm256_setzero_ps();
-                        for ci in 0..8 {
+                        for ci in 0..7 {
                             let off0 = ci * 6;
-                            let v0 = (*bptr.add(off0) as u32)
-                                | ((*bptr.add(off0 + 1) as u32) << 8)
-                                | ((*bptr.add(off0 + 2) as u32) << 16);
-                            let idx0 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(v0 as i32), shifts), mask);
+                            let v0 = (bptr.add(off0) as *const u32).read_unaligned();
+                            // `_mm256_permutevar8x32_ps` only reads the low 3 bits of each lane.
+                            let idx0 = _mm256_srlv_epi32(_mm256_set1_epi32(v0 as i32), shifts);
                             let w0 = _mm256_permutevar8x32_ps(vcb, idx0);
                             let x0 = _mm256_loadu_ps(xptr.add(ci * 16));
                             sum0 = _mm256_fmadd_ps(w0, x0, sum0);
 
-                            let v1 = (*bptr.add(off0 + 3) as u32)
-                                | ((*bptr.add(off0 + 4) as u32) << 8)
-                                | ((*bptr.add(off0 + 5) as u32) << 16);
-                            let idx1 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(v1 as i32), shifts), mask);
+                            let v1 = (bptr.add(off0 + 3) as *const u32).read_unaligned();
+                            let idx1 = _mm256_srlv_epi32(_mm256_set1_epi32(v1 as i32), shifts);
                             let w1 = _mm256_permutevar8x32_ps(vcb, idx1);
                             let x1 = _mm256_loadu_ps(xptr.add(ci * 16 + 8));
+                            sum1 = _mm256_fmadd_ps(w1, x1, sum1);
+                        }
+                        // Last chunk (ci = 7, off0 = 42): v1 ends at byte 48, so load 3 bytes safely.
+                        {
+                            let v0 = (bptr.add(42) as *const u32).read_unaligned();
+                            let idx0 = _mm256_srlv_epi32(_mm256_set1_epi32(v0 as i32), shifts);
+                            let w0 = _mm256_permutevar8x32_ps(vcb, idx0);
+                            let x0 = _mm256_loadu_ps(xptr.add(112));
+                            sum0 = _mm256_fmadd_ps(w0, x0, sum0);
+
+                            let v1 = (*bptr.add(45) as u32)
+                                | ((*bptr.add(46) as u32) << 8)
+                                | ((*bptr.add(47) as u32) << 16);
+                            let idx1 = _mm256_srlv_epi32(_mm256_set1_epi32(v1 as i32), shifts);
+                            let w1 = _mm256_permutevar8x32_ps(vcb, idx1);
+                            let x1 = _mm256_loadu_ps(xptr.add(120));
                             sum1 = _mm256_fmadd_ps(w1, x1, sum1);
                         }
                         acc += norm * hsum256_ps(_mm256_add_ps(sum0, sum1));

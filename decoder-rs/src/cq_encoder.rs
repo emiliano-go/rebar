@@ -43,6 +43,10 @@ struct PoolState {
     done_cv: Condvar,
 }
 
+std::thread_local! {
+    static IN_POOL_WORKER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 pub(crate) struct ThreadPool {
     n_threads: usize,
     n_workers: usize,
@@ -51,6 +55,11 @@ pub(crate) struct ThreadPool {
 }
 
 impl ThreadPool {
+    #[inline]
+    pub(crate) fn in_worker() -> bool {
+        IN_POOL_WORKER.with(|f| f.get())
+    }
+
     fn new(n_threads: usize) -> Self {
         let n_threads = n_threads.max(1);
         let n_workers = n_threads - 1;
@@ -87,9 +96,11 @@ impl ThreadPool {
                         if let Some(ptr) = job_ptr {
                             // SAFETY: Caller blocks on `done_cv` until `completed == active_workers`.
                             let f: &(dyn Fn(usize) + Sync) = unsafe { &*ptr };
+                            IN_POOL_WORKER.with(|flag| flag.set(true));
                             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                                 f(worker_id + 1);
                             }));
+                            IN_POOL_WORKER.with(|flag| flag.set(false));
                             let mut inner = st.mutex.lock().unwrap();
                             inner.completed += 1;
                             if inner.completed == inner.active_workers {
@@ -148,10 +159,12 @@ impl ThreadPool {
         }
 
         // Caller thread executes task 0 (and any overflow tasks if n_tasks > n_threads).
+        IN_POOL_WORKER.with(|flag| flag.set(true));
         f(0);
         for extra in (active_workers + 1)..n_tasks {
             f(extra);
         }
+        IN_POOL_WORKER.with(|flag| flag.set(false));
 
         let mut inner = self.state.mutex.lock().unwrap();
         while inner.completed < active_workers {
@@ -167,7 +180,7 @@ pub(crate) fn global_pool() -> &'static ThreadPool {
         let default_threads = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(8)
-            .min(8);
+            .clamp(1, 16);
         let n_threads = std::env::var("RB_THREADS")
             .ok()
             .and_then(|s| s.parse::<usize>().ok())

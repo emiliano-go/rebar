@@ -40,13 +40,15 @@ fn main() {
             let us = t0.elapsed().as_secs_f64() * 1e6 / (iters as f64);
             let mb = cq.byte_size() as f64 / (1024.0 * 1024.0);
             let gflops = (2.0 * (rows * cols) as f64) / (us * 1e3);
+            let proj_350m_tok_s = gflops / 0.70; // ~0.70 GFLOP/token for 350M dense matvecs
             println!(
-                "  CQ{}: {:6.3} MiB ({:.3} bpw) | {:7.1} us/matvec | {:5.2} GFLOP/s | sink={:.3}",
+                "  CQ{}: {:6.3} MiB ({:.3} bpw) | {:7.1} us/matvec | {:5.2} GFLOP/s | ~{:5.1} tok/s (350M) | sink={:.3}",
                 bits.bits(),
                 mb,
                 cq.effective_bpw(),
                 us,
                 gflops,
+                proj_350m_tok_s,
                 sink
             );
         }
