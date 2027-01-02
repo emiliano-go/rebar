@@ -2,7 +2,7 @@
 
 # REBAR
 
-**A CPU-native Mixture-of-Organs AI model. Zero GPU. Zero Hallucination. Infinite Context. 180+ tok/s on CPU.**
+**A CPU-native, Graph-JEPA Mixture-of-Organs AI model in Pure Rust. Zero GPU. Zero PyTorch. Zero Hallucination. Infinite Context. Lean 4 Verified. Online CPU Learning. 180+ tok/s.**
 
 *Zero Hallucination · Infinite Context · 180+ tok/s CPU · Zero PyTorch · Mixture-of-Organs · Shared Graph-JEPA · Lean 4 Verified Provenance · MCP-Only Tools · Online CPU Adaptation*
 
