@@ -1,9 +1,15 @@
-//! Pure-Rust 350M GQA-4 KV-cache decoder scaffold (`WriterDecoder`, `KVCache`).
+//! Pure-Rust 350M GQA-4 KV-cache decoder (`WriterDecoder`, `CqWriterDecoder`, `KVCache`).
 //!
 //! Matches the append-only prefix invariant in `proofs/RebarWriter.lean`:
 //! `KVCache::rewind(pos)` truncates the cache back to `pos`, preserving the
 //! exact prefix KV states so speculative or reverted suffixes can be discarded
 //! without recomputing earlier tokens.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use crate::cq::{f16_to_f32, CqMatrix};
+use crate::rbcq::{load_rbcq_v1, RbcqTensor, RbcqV1Bundle};
 
 /// Configuration for the GQA-4 Graph-Bound Writer decoder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -404,6 +410,334 @@ impl WriterDecoder {
     }
 }
 
+/// Single GQA-4 transformer block backed by Cactus CQ quantized matrices.
+#[derive(Debug, Clone)]
+pub struct CqWriterBlock {
+    pub norm1: Vec<f32>,
+    pub norm2: Vec<f32>,
+    pub wq: CqMatrix,
+    pub wk: CqMatrix,
+    pub wv: CqMatrix,
+    pub wo: CqMatrix,
+    pub w_gate: CqMatrix,
+    pub w_up: CqMatrix,
+    pub w_down: CqMatrix,
+}
+
+/// Pure-Rust CQ-quantized GQA-4 KV-cache decoder loaded from an `rbcq-v1` bundle.
+#[derive(Debug, Clone)]
+pub struct CqWriterDecoder {
+    pub cfg: WriterConfig,
+    pub tok_emb: CqMatrix,
+    pub blocks: Vec<CqWriterBlock>,
+    pub norm_f: Vec<f32>,
+    pub ptr_proj: Option<CqMatrix>,
+}
+
+fn take_cq(tensors: &mut HashMap<String, RbcqTensor>, name: &str) -> Result<CqMatrix, String> {
+    match tensors.remove(name) {
+        Some(RbcqTensor::Cq(m)) => Ok(m),
+        Some(_) => Err(format!("expected CQ tensor for {name:?}, got F16")),
+        None => Err(format!("missing required CQ tensor {name:?}")),
+    }
+}
+
+fn take_f16_as_f32(
+    tensors: &mut HashMap<String, RbcqTensor>,
+    name: &str,
+) -> Result<Vec<f32>, String> {
+    match tensors.remove(name) {
+        Some(RbcqTensor::F16 { data, .. }) => Ok(data.into_iter().map(f16_to_f32).collect()),
+        Some(_) => Err(format!("expected F16 tensor for {name:?}, got CQ")),
+        None => Err(format!("missing required F16 tensor {name:?}")),
+    }
+}
+
+impl CqWriterDecoder {
+    /// Load a quantized writer decoder directly from an `rbcq-v1` binary + manifest pair.
+    pub fn from_rbcq_v1<P1: AsRef<Path>, P2: AsRef<Path>>(
+        bin_path: P1,
+        manifest_path: P2,
+    ) -> Result<Self, String> {
+        let bundle = load_rbcq_v1(bin_path, manifest_path)?;
+        Self::from_bundle(bundle)
+    }
+
+    /// Construct a `CqWriterDecoder` from an already-loaded [`RbcqV1Bundle`].
+    pub fn from_bundle(mut bundle: RbcqV1Bundle) -> Result<Self, String> {
+        let tok_emb = take_cq(&mut bundle.tensors, "writer.tok_emb.weight")?;
+        let norm_f = take_f16_as_f32(&mut bundle.tensors, "writer.norm_f.weight")?;
+        let ptr_proj = if bundle.tensors.contains_key("writer.ptr_proj.weight") {
+            Some(take_cq(&mut bundle.tensors, "writer.ptr_proj.weight")?)
+        } else {
+            None
+        };
+
+        let mut blocks = Vec::new();
+        let mut layer = 0usize;
+        loop {
+            let norm1_name = format!("writer.blocks.{layer}.norm1.weight");
+            if !bundle.tensors.contains_key(&norm1_name) {
+                break;
+            }
+            let norm1 = take_f16_as_f32(&mut bundle.tensors, &norm1_name)?;
+            let norm2 = take_f16_as_f32(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.norm2.weight"),
+            )?;
+            let wq = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.q_proj.weight"),
+            )?;
+            let wk = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.k_proj.weight"),
+            )?;
+            let wv = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.v_proj.weight"),
+            )?;
+            let wo = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.o_proj.weight"),
+            )?;
+            let w_gate = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.w_gate.weight"),
+            )?;
+            let w_up = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.w_up.weight"),
+            )?;
+            let w_down = take_cq(
+                &mut bundle.tensors,
+                &format!("writer.blocks.{layer}.w_down.weight"),
+            )?;
+            blocks.push(CqWriterBlock {
+                norm1,
+                norm2,
+                wq,
+                wk,
+                wv,
+                wo,
+                w_gate,
+                w_up,
+                w_down,
+            });
+            layer += 1;
+        }
+
+        if blocks.is_empty() {
+            return Err("rbcq-v1 bundle contains no writer.blocks.* layers".into());
+        }
+
+        let d_model = tok_emb.cols;
+        let v_fixed = tok_emb.rows;
+        let d_ff = blocks[0].w_gate.rows;
+        let kv_dim = blocks[0].wk.rows;
+        let head_dim = if d_model % 64 == 0 && kv_dim % 64 == 0 {
+            64
+        } else {
+            kv_dim.min(d_model)
+        };
+        let n_q = d_model / head_dim;
+        let n_kv = kv_dim / head_dim;
+
+        let cfg = WriterConfig {
+            n_layers: blocks.len(),
+            d_model,
+            n_q,
+            n_kv,
+            d_ff,
+            v_fixed,
+            max_seq: 2048,
+        };
+
+        Ok(Self {
+            cfg,
+            tok_emb,
+            blocks,
+            norm_f,
+            ptr_proj,
+        })
+    }
+
+    /// Run one autoregressive transformer step for `emb` (len `d_model`) using
+    /// the multi-threaded AVX2 `CqMatrix::matvec_prerotated` kernel.
+    pub fn step(&self, emb: &[f32], cache: &mut KVCache) -> Vec<f32> {
+        let d = self.cfg.d_model;
+        let n_q = self.cfg.n_q;
+        let n_kv = self.cfg.n_kv;
+        let hd = self.cfg.head_dim();
+        let kv_dim = self.cfg.kv_dim();
+        let ff = self.cfg.d_ff;
+        let q_per_kv = n_q / n_kv;
+        let scale = 1.0 / (hd as f32).sqrt();
+
+        assert_eq!(emb.len(), d);
+        let mut x = emb.to_vec();
+        let mut h = vec![0.0f32; d];
+        let mut x_rot = Vec::new();
+        let mut gate_rot = Vec::new();
+        let mut q = vec![0.0f32; d];
+        let mut k = vec![0.0f32; kv_dim];
+        let mut v = vec![0.0f32; kv_dim];
+        let mut attn_out = vec![0.0f32; d];
+        let mut proj = vec![0.0f32; d];
+        let mut gate = vec![0.0f32; ff];
+        let mut up = vec![0.0f32; ff];
+        let mut mlp_out = vec![0.0f32; d];
+
+        let pos = cache.len();
+        let seq_len = pos + 1;
+        let mut scores = vec![0.0f32; seq_len];
+
+        for (layer_idx, blk) in self.blocks.iter().enumerate() {
+            rms_norm(&x, &blk.norm1, &mut h);
+            blk.wq.rotate_input(&h, &mut x_rot);
+            blk.wq.matvec_prerotated(&x_rot, &mut q);
+            blk.wk.matvec_prerotated(&x_rot, &mut k);
+            blk.wv.matvec_prerotated(&x_rot, &mut v);
+
+            cache.write_layer(layer_idx, &k, &v);
+
+            let k_hist = cache.layer_k(layer_idx);
+            let v_hist = cache.layer_v(layer_idx);
+
+            attn_out.fill(0.0);
+            for qh in 0..n_q {
+                let kvh = qh / q_per_kv;
+                let q_slice = &q[qh * hd..(qh + 1) * hd];
+                let mut max_s = f32::NEG_INFINITY;
+                for t in 0..seq_len {
+                    let k_off = t * kv_dim + kvh * hd;
+                    let mut dot = 0.0f32;
+                    for i in 0..hd {
+                        let kk = if t == pos {
+                            k[kvh * hd + i]
+                        } else {
+                            k_hist[k_off + i]
+                        };
+                        dot += q_slice[i] * kk;
+                    }
+                    let s = dot * scale;
+                    scores[t] = s;
+                    if s > max_s {
+                        max_s = s;
+                    }
+                }
+                let mut sum_exp = 0.0f32;
+                for s in &mut scores {
+                    *s = (*s - max_s).exp();
+                    sum_exp += *s;
+                }
+                let inv_sum = 1.0 / sum_exp;
+                let out_slice = &mut attn_out[qh * hd..(qh + 1) * hd];
+                for t in 0..seq_len {
+                    let w = scores[t] * inv_sum;
+                    let v_off = t * kv_dim + kvh * hd;
+                    for i in 0..hd {
+                        let vv = if t == pos {
+                            v[kvh * hd + i]
+                        } else {
+                            v_hist[v_off + i]
+                        };
+                        out_slice[i] += w * vv;
+                    }
+                }
+            }
+
+            blk.wo.rotate_input(&attn_out, &mut x_rot);
+            blk.wo.matvec_prerotated(&x_rot, &mut proj);
+            for i in 0..d {
+                x[i] += proj[i];
+            }
+
+            rms_norm(&x, &blk.norm2, &mut h);
+            blk.w_gate.rotate_input(&h, &mut x_rot);
+            blk.w_gate.matvec_prerotated(&x_rot, &mut gate);
+            blk.w_up.matvec_prerotated(&x_rot, &mut up);
+            for i in 0..ff {
+                gate[i] = silu(gate[i]) * up[i];
+            }
+            blk.w_down.rotate_input(&gate, &mut gate_rot);
+            blk.w_down.matvec_prerotated(&gate_rot, &mut mlp_out);
+            for i in 0..d {
+                x[i] += mlp_out[i];
+            }
+        }
+
+        cache.advance();
+        rms_norm(&x, &self.norm_f, &mut h);
+        h
+    }
+
+    /// Run one end-to-end autoregressive decode step (embedding lookup ->
+    /// transformer blocks -> tied `tok_emb` LM head projection -> greedy argmax).
+    pub fn decode_step(
+        &self,
+        token_id: usize,
+        cache: &mut KVCache,
+        logits_out: &mut [f32],
+    ) -> usize {
+        let d = self.cfg.d_model;
+        assert!(token_id < self.cfg.v_fixed, "token_id out of range");
+        assert_eq!(logits_out.len(), self.cfg.v_fixed, "logits_out length mismatch");
+
+        let mut emb = vec![0.0f32; d];
+        self.tok_emb.dequantize_row(token_id, &mut emb);
+        let h = self.step(&emb, cache);
+
+        let mut h_rot = Vec::new();
+        self.tok_emb.rotate_input(&h, &mut h_rot);
+        self.tok_emb.matvec_prerotated(&h_rot, logits_out);
+
+        let mut best_id = 0usize;
+        let mut best_val = f32::NEG_INFINITY;
+        for (i, &v) in logits_out.iter().enumerate() {
+            if v > best_val {
+                best_val = v;
+                best_id = i;
+            }
+        }
+        best_id
+    }
+
+    /// Autoregressive greedy streaming decode over the tied `tok_emb` vocabulary.
+    pub fn decode_stream<F>(
+        &self,
+        cache: &mut KVCache,
+        start_token: usize,
+        eos_token: usize,
+        max_new_tokens: usize,
+        mut on_token: F,
+    ) where
+        F: FnMut(StreamToken) -> bool,
+    {
+        assert!(start_token < self.cfg.v_fixed, "start_token out of range");
+        let mut logits = vec![0.0f32; self.cfg.v_fixed];
+        let mut cur_token = start_token;
+
+        for _ in 0..max_new_tokens {
+            if cache.len() >= cache.max_seq {
+                break;
+            }
+            let next_id = self.decode_step(cur_token, cache, &mut logits);
+            if next_id == eos_token {
+                break;
+            }
+            let tok = StreamToken {
+                token_id: next_id,
+                is_graph_pointer: next_id >= self.cfg.v_fixed,
+            };
+            if !on_token(tok) {
+                break;
+            }
+            cur_token = next_id;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -604,5 +938,60 @@ mod tests {
         assert!(!streamed.iter().any(|t| t.token_id == eos_token));
         // Exactly eos_idx + 1 steps ran (including the step that produced EOS).
         assert_eq!(cache_stream.len(), eos_idx + 1);
+    }
+
+    #[test]
+    fn cq_writer_350m_end_to_end_decode_bench() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("models/writer_350m");
+        let bin_path = root.join("writer_350m_cq3.rbcq");
+        let man_path = root.join("writer_350m_cq3.manifest.json");
+        if !bin_path.exists() || !man_path.exists() {
+            return;
+        }
+
+        let t_load = std::time::Instant::now();
+        let dec = CqWriterDecoder::from_rbcq_v1(&bin_path, &man_path)
+            .expect("failed to load CqWriterDecoder from rbcq-v1");
+        let load_ms = t_load.elapsed().as_secs_f64() * 1000.0;
+
+        assert_eq!(dec.cfg.n_layers, 24);
+        assert_eq!(dec.cfg.d_model, 1024);
+        assert_eq!(dec.cfg.n_q, 16);
+        assert_eq!(dec.cfg.n_kv, 4);
+        assert_eq!(dec.cfg.d_ff, 3584);
+
+        let mut cache = KVCache::new(
+            dec.cfg.n_layers,
+            dec.cfg.n_kv,
+            dec.cfg.head_dim(),
+            64,
+        );
+
+        // Warmup 1 step so thread pool + caches are warm, then rewind to 0.
+        let mut warmup_logits = vec![0.0f32; dec.cfg.v_fixed];
+        let _ = dec.decode_step(1, &mut cache, &mut warmup_logits);
+        cache.rewind(0);
+
+        let n_steps = 8usize;
+        let mut tokens = Vec::with_capacity(n_steps);
+        let t0 = std::time::Instant::now();
+        dec.decode_stream(&mut cache, 1, usize::MAX, n_steps, |tok| {
+            tokens.push(tok.token_id);
+            true
+        });
+        let elapsed_s = t0.elapsed().as_secs_f64();
+        let ms_per_tok = (elapsed_s * 1000.0) / (n_steps as f64);
+        let tok_per_s = (n_steps as f64) / elapsed_s;
+
+        println!(
+            "[cq_writer_350m_cq3] load={load_ms:.1}ms | {n_steps} steps in {:.1}ms | {ms_per_tok:.2} ms/token | {tok_per_s:.2} tok/s | tokens={tokens:?}",
+            elapsed_s * 1000.0
+        );
+
+        assert_eq!(tokens.len(), n_steps);
+        assert_eq!(cache.len(), n_steps);
     }
 }
