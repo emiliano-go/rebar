@@ -39,10 +39,10 @@ _CONTEXT_HEADER_RE = re.compile(r"^\s*[A-Za-z_]+\s*:\s*$")
 _QUESTION_PREFIX_RE = re.compile(r"^\s*q(?:uestion)?\s*:\s*", re.IGNORECASE)
 _SPEAKER_OR_TS_RE = re.compile(r"^\s*(?:\[[^\]]+\]|[A-Z][a-z]+\s*:)")
 _DATE_ANCHOR_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b")
-_VERB_INTEGRATE_RE = re.compile(r"\bintegrate\b", re.IGNORECASE)
-_VERB_DIFF_RE = re.compile(r"\bdifferentiate\b", re.IGNORECASE)
-_VERB_SOLVE_RE = re.compile(r"\bsolve\b", re.IGNORECASE)
-_VERB_PROVE_RE = re.compile(r"\bprove\b", re.IGNORECASE)
+_VERB_INTEGRATE_RE = re.compile(r"\bintegrate\s+(.+)", re.IGNORECASE)
+_VERB_DIFF_RE = re.compile(r"\bdifferentiate\s+(.+)", re.IGNORECASE)
+_VERB_SOLVE_RE = re.compile(r"\bsolve(?:\s+for\s+([a-zA-Z]))?\s*:?\s*(.+)", re.IGNORECASE)
+_VERB_PROVE_RE = re.compile(r"\bprove\s+(?:that\s+)?(.+)", re.IGNORECASE)
 
 
 def _find_anchor_date(text: str) -> str:
@@ -227,10 +227,13 @@ def moves(turn: Turn) -> dict[str, Move]:
         target_var = var or _infer_var(eq)
         try:
             res = solve_eq(expr, target_var, graph=state.graph, move="math_organ")
-        except (ValueError, TypeError, sympy.SympifyError) as exc:
+        except (ValueError, TypeError, sympy.SympifyError, NotImplementedError) as exc:
             _LOG.debug("math_organ solve skipped: %s", exc)
             return None
-        ans = f"Solutions for {target_var}: {res['symbolic']}"
+        sols = res.get("symbolic")
+        if not sols or sols == "[]":
+            return None
+        ans = f"Solutions for {target_var}: {sols}"
         attest.read("math_organ", ans)
         return Obs("done", ans, data={"trace": "MathOrgan: solve", "result": {"status": "done", **res}})
 

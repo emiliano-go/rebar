@@ -138,7 +138,7 @@ class Encoder:
         self.handle = _session(self.lib, model, self.width)
         self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
         self.tokenizer.no_padding()
-        self.tokenizer.enable_truncation(max_length, strategy="only_second")
+        self.tokenizer.enable_truncation(max_length, strategy="longest_first")
         head = folder / "head.safetensors"
         self.head = load_file(str(head)) if head.exists() else {}
 
