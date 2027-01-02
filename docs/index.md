@@ -2,9 +2,9 @@
 
 # REBAR
 
-**REBAR is a Pure-Rust, CPU-native Graph-JEPA Mixture-of-Organs AI model that delivers Lean 4 verified, zero-hallucination reasoning with infinite context and online CPU learning at 180+ tok/s, without a GPU or PyTorch.**
+**REBAR is a Pure-Rust, CPU-native Graph-JEPA Mixture-of-Organs AI model that delivers Lean 4 verified, zero-hallucination reasoning with infinite context and continuous on-device learning at 180+ tok/s, without a GPU or PyTorch.**
 
-*Zero Hallucination · Infinite Context · 180+ tok/s CPU · Zero PyTorch · Mixture-of-Organs · Shared Graph-JEPA · Lean 4 Verified Provenance · MCP-Only Tools · Online CPU Adaptation*
+*Zero Hallucination · Infinite Context · 180+ tok/s CPU · Zero PyTorch · Mixture-of-Organs · Shared Graph-JEPA · Lean 4 Verified Provenance · MCP-Only Tools · Continuous On-Device Learning*
 
 REBAR is a local-first AI model built to run on everyday CPU and RAM without a GPU. Instead of cramming the world into one giant weight matrix, it pairs deterministic organelles with tiny specialist neural heads inside one transactional loop, stores every observation in an append-only graph, and generates grounded answers, code patches, and proofs through a Graph-Bound Writer — or abstains cleanly when evidence is missing.
 
