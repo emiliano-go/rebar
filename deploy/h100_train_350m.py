@@ -487,13 +487,17 @@ def run_preflight(
 def main() -> None:
     ap = argparse.ArgumentParser(description="H100 80GB trainer for 350M Graph-Bound Writer + Graph-JEPA Encoder C")
     ap.add_argument("--data-dir", default="/home/eclipse/Documents/GitHub/rebar/data/writer")
+    ap.add_argument("--extra-data-dir", action="append", default=[], help="Additional data dir(s) to mix into training")
+    ap.add_argument("--extra-repeat", type=int, default=3, help="Repeat factor for rows from --extra-data-dir")
     ap.add_argument("--vocab", default="/home/eclipse/Documents/GitHub/rebar/models/writer/fixed_vocab.json")
     ap.add_argument("--out-dir", default="/home/eclipse/Documents/GitHub/rebar/models/writer_350m")
     ap.add_argument("--steps", type=int, default=20000)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--grad-accum", type=int, default=2)
     ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--lr-schedule", choices=("cosine", "wsd"), default="wsd", help="LR schedule: wsd (Warmup-Stable-Decay) or cosine")
     ap.add_argument("--warmup-steps", type=int, default=500)
+    ap.add_argument("--cooldown-steps", type=int, default=0, help="Cooldown steps at end of WSD schedule (0 = flat peak LR)")
     ap.add_argument("--save-every", type=int, default=500)
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--max-per-file", type=int, default=20000)
@@ -508,12 +512,26 @@ def main() -> None:
 
     device = torch.device("cpu" if args.cpu or not torch.cuda.is_available() else "cuda")
     if device.type == "cuda":
+        torch.set_float32_matmul_precision("high")
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
 
     vocab = load_vocab(pathlib.Path(args.vocab))
     id_to_token = {v: k for k, v in vocab.items()}
     rows = load_rows(pathlib.Path(args.data_dir), args.max_per_file)
+    for extra_dir in args.extra_data_dir:
+        extra_path = pathlib.Path(extra_dir)
+        if not extra_path.exists():
+            print(f"[WARN] --extra-data-dir {extra_path} does not exist, skipping.", flush=True)
+            continue
+        extra_rows = load_rows(extra_path, args.max_per_file)
+        if extra_rows:
+            rep = max(1, args.extra_repeat)
+            rows.extend(extra_rows * rep)
+            print(
+                f"Mixed {len(extra_rows)} rows x{rep} = {len(extra_rows) * rep} from {extra_path}",
+                flush=True,
+            )
     assert rows, f"No training rows found in {args.data_dir}"
     preview_rows = rows[:2]
     rng = random.Random(2027)
@@ -552,12 +570,21 @@ def main() -> None:
         fused=(device.type == "cuda"),
     )
 
-    warmup = min(args.warmup_steps, max(1, args.steps // 10))
+    total_opt_steps = max(1, math.ceil(args.steps / max(1, args.grad_accum)))
+    warmup = min(args.warmup_steps, max(1, total_opt_steps // 10))
 
     def lr_lambda(step_idx: int) -> float:
         if step_idx < warmup:
             return float(step_idx + 1) / float(max(1, warmup))
-        progress = float(step_idx - warmup) / float(max(1, args.steps - warmup))
+        if args.lr_schedule == "wsd":
+            if args.cooldown_steps > 0:
+                decay_start = max(warmup, total_opt_steps - args.cooldown_steps)
+                if step_idx >= decay_start:
+                    progress = float(step_idx - decay_start) / float(max(1, args.cooldown_steps))
+                    progress = min(max(progress, 0.0), 1.0)
+                    return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
+            return 1.0
+        progress = float(step_idx - warmup) / float(max(1, total_opt_steps - warmup))
         progress = min(max(progress, 0.0), 1.0)
         return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
 
@@ -609,14 +636,22 @@ def main() -> None:
 
     enc.train()
     writer.train()
+    bucket_queue: list[list[tuple[TurnGraph, list[int], int]]] = []
 
     for step in range(start_step + 1, args.steps + 1):
+        if not bucket_queue:
+            pool_size = args.batch_size * 4
+            pool = [row_to_turn_graph_and_seq(rng.choice(rows), vocab) for _ in range(pool_size)]
+            pool.sort(key=lambda item: len(item[1]))
+            buckets = [pool[i : i + args.batch_size] for i in range(0, pool_size, args.batch_size)]
+            rng.shuffle(buckets)
+            bucket_queue.extend(buckets)
+        batch = bucket_queue.pop()
+
         pgs = []
         seqs: list[list[int]] = []
         pref_lens: list[int] = []
-        for _ in range(args.batch_size):
-            row = rng.choice(rows)
-            tg, seq, pref_len = row_to_turn_graph_and_seq(row, vocab)
+        for tg, seq, pref_len in batch:
             pgs.append(project_turn_graph(tg, device=device))
             seqs.append(seq)
             pref_lens.append(pref_len)
