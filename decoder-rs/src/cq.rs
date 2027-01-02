@@ -622,6 +622,147 @@ impl CqMatrix {
         }
     }
 
+    /// Batched K=4 matvec: reads each quantized weight row ONCE from RAM and computes
+    /// 4 outputs simultaneously (for speculative verification & prefill).
+    pub(crate) fn matvec_prerotated_batch4_range(
+        &self,
+        x_rots: [&[f32]; 4],
+        outs: [&mut [f32]; 4],
+        row_offset: usize,
+    ) {
+        let n_out = outs[0].len();
+        #[cfg(target_arch = "x86_64")]
+        {
+            if self.bits == CqBits::Three
+                && is_x86_feature_detected!("avx2")
+                && is_x86_feature_detected!("fma")
+                && is_x86_feature_detected!("f16c")
+            {
+                unsafe {
+                    self.matvec_prerotated_batch4_avx2_q3(x_rots, outs, row_offset);
+                }
+                return;
+            }
+        }
+        for b in 0..4 {
+            self.matvec_prerotated_range(x_rots[b], outs[b], row_offset);
+        }
+        let _ = n_out;
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2,fma,f16c")]
+    unsafe fn matvec_prerotated_batch4_avx2_q3(
+        &self,
+        x_rots: [&[f32]; 4],
+        outs: [&mut [f32]; 4],
+        row_offset: usize,
+    ) {
+        use std::arch::x86_64::*;
+
+        let cb = self.bits.scaled_codebook_128();
+        let group_bytes = self.bits.packed_group_bytes();
+        let gpr = self.groups_per_row;
+        let vcb = _mm256_loadu_ps(cb.as_ptr());
+        let shifts = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
+        let n_out = outs[0].len();
+
+        for rr in 0..n_out {
+            let r = row_offset + rr;
+            let row_g0 = r * gpr;
+            let mut acc0 = _mm256_setzero_ps();
+            let mut acc1 = _mm256_setzero_ps();
+            let mut acc2 = _mm256_setzero_ps();
+            let mut acc3 = _mm256_setzero_ps();
+            if rr + 1 < n_out {
+                let next_ptr = self.packed.as_ptr().add((row_g0 + gpr) * group_bytes) as *const i8;
+                _mm_prefetch(next_ptr, _MM_HINT_T0);
+            }
+            for g in 0..gpr {
+                let gi = row_g0 + g;
+                let norm = _mm256_set1_ps(_mm_cvtss_f32(_mm_cvtph_ps(_mm_cvtsi32_si128(
+                    *self.norms.get_unchecked(gi) as i32,
+                ))));
+                let bptr = self.packed.as_ptr().add(gi * group_bytes);
+                let xp0 = x_rots[0].as_ptr().add(g * CQ_GROUP_SIZE);
+                let xp1 = x_rots[1].as_ptr().add(g * CQ_GROUP_SIZE);
+                let xp2 = x_rots[2].as_ptr().add(g * CQ_GROUP_SIZE);
+                let xp3 = x_rots[3].as_ptr().add(g * CQ_GROUP_SIZE);
+                let mut s0 = _mm256_setzero_ps();
+                let mut s1 = _mm256_setzero_ps();
+                let mut s2 = _mm256_setzero_ps();
+                let mut s3 = _mm256_setzero_ps();
+                for ci in 0..16 {
+                    let off = ci * 3;
+                    let v = if ci < 15 {
+                        (bptr.add(off) as *const u32).read_unaligned()
+                    } else {
+                        (*bptr.add(45) as u32)
+                            | ((*bptr.add(46) as u32) << 8)
+                            | ((*bptr.add(47) as u32) << 16)
+                    };
+                    let idx = _mm256_srlv_epi32(_mm256_set1_epi32(v as i32), shifts);
+                    let w = _mm256_permutevar8x32_ps(vcb, idx);
+                    let xoff = ci * 8;
+                    s0 = _mm256_fmadd_ps(w, _mm256_loadu_ps(xp0.add(xoff)), s0);
+                    s1 = _mm256_fmadd_ps(w, _mm256_loadu_ps(xp1.add(xoff)), s1);
+                    s2 = _mm256_fmadd_ps(w, _mm256_loadu_ps(xp2.add(xoff)), s2);
+                    s3 = _mm256_fmadd_ps(w, _mm256_loadu_ps(xp3.add(xoff)), s3);
+                }
+                acc0 = _mm256_fmadd_ps(norm, s0, acc0);
+                acc1 = _mm256_fmadd_ps(norm, s1, acc1);
+                acc2 = _mm256_fmadd_ps(norm, s2, acc2);
+                acc3 = _mm256_fmadd_ps(norm, s3, acc3);
+            }
+            *outs[0].get_unchecked_mut(rr) = hsum256_ps(acc0);
+            *outs[1].get_unchecked_mut(rr) = hsum256_ps(acc1);
+            *outs[2].get_unchecked_mut(rr) = hsum256_ps(acc2);
+            *outs[3].get_unchecked_mut(rr) = hsum256_ps(acc3);
+        }
+    }
+
+    /// Parallel batched K=4 matvec across the global spin-wait thread pool.
+    pub fn matvec_prerotated_batch4(&self, x_rots: [&[f32]; 4], outs: [&mut [f32]; 4]) {
+        let rows = self.rows;
+        if rows < 128 || crate::cq_encoder::ThreadPool::in_worker() {
+            self.matvec_prerotated_batch4_range(x_rots, outs, 0);
+            return;
+        }
+        let pool = crate::cq_encoder::global_pool();
+        let n_threads = pool.num_threads().max(1);
+        let chunk = ((rows + n_threads - 1) / n_threads).max(32);
+        let n_chunks = (rows + chunk - 1) / chunk;
+        if n_chunks <= 1 {
+            self.matvec_prerotated_batch4_range(x_rots, outs, 0);
+            return;
+        }
+        #[derive(Copy, Clone)]
+        struct SendPtr(*mut f32);
+        unsafe impl Send for SendPtr {}
+        unsafe impl Sync for SendPtr {}
+        impl SendPtr {
+            #[inline]
+            unsafe fn slice_mut(self, start: usize, count: usize) -> &'static mut [f32] {
+                std::slice::from_raw_parts_mut(self.0.add(start), count)
+            }
+        }
+        let p0 = SendPtr(outs[0].as_mut_ptr());
+        let p1 = SendPtr(outs[1].as_mut_ptr());
+        let p2 = SendPtr(outs[2].as_mut_ptr());
+        let p3 = SendPtr(outs[3].as_mut_ptr());
+        pool.parallel_for(n_chunks, move |ci| {
+            let start = ci * chunk;
+            let count = chunk.min(rows - start);
+            unsafe {
+                let s0 = p0.slice_mut(start, count);
+                let s1 = p1.slice_mut(start, count);
+                let s2 = p2.slice_mut(start, count);
+                let s3 = p3.slice_mut(start, count);
+                self.matvec_prerotated_batch4_range(x_rots, [s0, s1, s2, s3], start);
+            }
+        });
+    }
+
     /// Batched `out[b] = W @ x_batch[b]` for `x_batch` of shape `[batch, cols]`.
     pub fn matmul(&self, x_batch: &[f32], batch: usize, out: &mut [f32]) {
         assert_eq!(x_batch.len(), batch * self.cols);
@@ -875,5 +1016,61 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn cq_batch4_matches_single_and_bench() {
+        let rows = 3584;
+        let cols = 1024;
+        let w = pseudo_gaussian(rows * cols, 77);
+        let cq = CqMatrix::quantize(&w, rows, cols, CqBits::Three);
+        let mut xr0 = Vec::new();
+        let mut xr1 = Vec::new();
+        let mut xr2 = Vec::new();
+        let mut xr3 = Vec::new();
+        cq.rotate_input(&pseudo_gaussian(cols, 1), &mut xr0);
+        cq.rotate_input(&pseudo_gaussian(cols, 2), &mut xr1);
+        cq.rotate_input(&pseudo_gaussian(cols, 3), &mut xr2);
+        cq.rotate_input(&pseudo_gaussian(cols, 4), &mut xr3);
+
+        let mut s0 = vec![0.0f32; rows];
+        let mut s1 = vec![0.0f32; rows];
+        let mut s2 = vec![0.0f32; rows];
+        let mut s3 = vec![0.0f32; rows];
+        cq.matvec_prerotated(&xr0, &mut s0);
+        cq.matvec_prerotated(&xr1, &mut s1);
+        cq.matvec_prerotated(&xr2, &mut s2);
+        cq.matvec_prerotated(&xr3, &mut s3);
+
+        let mut b0 = vec![0.0f32; rows];
+        let mut b1 = vec![0.0f32; rows];
+        let mut b2 = vec![0.0f32; rows];
+        let mut b3 = vec![0.0f32; rows];
+        cq.matvec_prerotated_batch4([&xr0, &xr1, &xr2, &xr3], [&mut b0, &mut b1, &mut b2, &mut b3]);
+
+        for r in 0..rows {
+            assert!((s0[r] - b0[r]).abs() < 1e-3);
+            assert!((s1[r] - b1[r]).abs() < 1e-3);
+            assert!((s2[r] - b2[r]).abs() < 1e-3);
+            assert!((s3[r] - b3[r]).abs() < 1e-3);
+        }
+
+        let iters = 20usize;
+        let t1 = std::time::Instant::now();
+        for _ in 0..iters {
+            cq.matvec_prerotated(&xr0, &mut s0);
+        }
+        let us_single = t1.elapsed().as_secs_f64() * 1e6 / iters as f64;
+
+        let t4 = std::time::Instant::now();
+        for _ in 0..iters {
+            cq.matvec_prerotated_batch4([&xr0, &xr1, &xr2, &xr3], [&mut b0, &mut b1, &mut b2, &mut b3]);
+        }
+        let us_batch4 = t4.elapsed().as_secs_f64() * 1e6 / iters as f64;
+        let us_per_tok_b4 = us_batch4 / 4.0;
+        println!(
+            "[cq_batch4 3584x1024 Q3] single={us_single:.1}us | batch4={us_batch4:.1}us ({us_per_tok_b4:.1}us/tok, {:.2}x speedup)",
+            us_single / us_per_tok_b4
+        );
     }
 }
