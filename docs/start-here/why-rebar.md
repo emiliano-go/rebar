@@ -2,7 +2,7 @@
 
 # What REBAR is
 
-REBAR is a small, copy-first answer engine. It does not hold a world of facts in
+REBAR is a local-first, copy-first Mixture-of-Organs AI model. It does not hold a world of facts in
 its weights. It finds evidence in your files, records, images, tools, or the
 web, and answers from that evidence.
 

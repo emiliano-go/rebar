@@ -2,7 +2,7 @@
 
 # Architecture
 
-REBAR is a CPU + RAM native Mixture of Organs engine. It starts as a blank slate with MCP-only external tools, records every observation in an append-only `TurnGraph` (`State.known`), and emits grounded output through a Graph-Bound Writer.
+REBAR is a CPU + RAM native Mixture of Organs AI model. It starts as a blank slate with MCP-only external tools, records every observation in an append-only `TurnGraph` (`State.known`), and emits grounded output through a Graph-Bound Writer.
 
 Every organ and organelle is listed on the [organ map](organ-map.md).
 

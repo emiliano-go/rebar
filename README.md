@@ -1,6 +1,6 @@
 # REBAR
 
-**A local-first Mixture of Organs that runs on CPU and RAM.**
+**A local-first Mixture-of-Organs AI model that runs on CPU and RAM.**
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)

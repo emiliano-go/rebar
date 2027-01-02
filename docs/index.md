@@ -1,8 +1,8 @@
-<!-- description: REBAR is a CPU + RAM native Mixture of Organs engine. It starts as a blank slate with MCP-only external tools, records facts in an append-only TurnGraph, and produces grounded output through a Graph-Bound Writer. -->
+<!-- description: REBAR is a CPU + RAM native Mixture of Organs AI model. It starts as a blank slate with MCP-only external tools, records facts in an append-only TurnGraph, and produces grounded output through a Graph-Bound Writer. -->
 
 # REBAR
 
-**A CPU + RAM native Mixture of Organs engine.**
+**A CPU + RAM native Mixture of Organs AI model.**
 
 REBAR runs on CPU and RAM without a GPU. It starts as a blank slate with MCP-only external tools: it reads files, records, images, and connected MCP tools, records every fact in an append-only `TurnGraph` (`State.known`), and produces grounded output or a named abstention.
 
