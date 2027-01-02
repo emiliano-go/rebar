@@ -6,7 +6,7 @@ import re
 
 from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD, WEB_OFFER_YES
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
-                     NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE,
+                     NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
                      CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
                      _depth_followup, _now_iso, _verb_hit, pure_confirm,
                      pure_decline, session_title, stock_statement)
