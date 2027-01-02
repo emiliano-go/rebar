@@ -380,11 +380,13 @@ def moves(turn: Turn) -> dict[str, Move]:
         headers, rows = _parse_table(part)
         if not headers or not rows:
             return None
-        selected = select_table_cells(part, headers, rows)
+        lines = [ln.strip() for ln in part.splitlines() if ln.strip()]
+        query = _QUESTION_PREFIX_RE.sub("", lines[-1]).strip() if lines else part
+        selected = select_table_cells(query, headers, rows)
         if selected:
             ans = "; ".join(f"{c['row_label']} {c['col_header']}={c['value']}" for c in selected[:5])
         else:
-            ans = extract_grounded_span(part, [" | ".join(r) for r in rows])
+            ans = extract_grounded_span(query, [" | ".join(r) for r in rows])
         if not ans:
             return None
         attest.read("analyst_organ", ans)
