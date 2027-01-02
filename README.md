@@ -36,11 +36,12 @@ REBAR requires Python 3.11 or newer and `uv`.
 ```bash
 git clone https://github.com/emiliano-go/rebar.git
 cd rebar
-./scripts/bootstrap.sh
-
-export REBAR_API_KEY=dev-secret
-uv run python tool_system/rebar_api.py
+make install    # bootstraps Python env + builds decoder-rs and organ-rs
+make doctor     # verifies Python, Rust, and model artifacts
+make serve      # starts http://127.0.0.1:8791/v1 (OpenAI-compatible)
 ```
+
+Connect **Concrete (`dsh-rebar`)**, OpenAI SDK, Aider, Continue, or OpenWebUI using [docs/setup/external-harnesses.md](docs/setup/external-harnesses.md).
 
 Send a chat turn:
 
