@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A personal agent that cannot make things up: rules first, a compact 150M neural stack only where the rules refuse."
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Emiliano" }]
 # Offline English lexicon for training/anchor_recover.py's spelling repair.
 # english-words is pure Python (8.2 MB wheel), MIT-licensed, and ships
@@ -20,6 +20,9 @@ dependencies = [
     "onnxruntime>=1.22",
     # Handwriting splits a page into shapes with scipy.ndimage (organ/handwriting/shapes.py), at serving time.
     "scipy>=1.11",
+    "bfcl-eval>=2025.9",
+    "pyarrow>=27.0.0",
+    "soundfile>=0.14.0",
 ]
 
 [project.optional-dependencies]
