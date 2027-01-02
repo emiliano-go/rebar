@@ -186,9 +186,13 @@ def _figure_is_attested(fig: dict[str, Any], attested: set[Decimal]) -> bool:
     val: Decimal = fig["value"]
     if val in attested:
         return True
+    if val > 0 and (-val) in attested:
+        return True
     if fig["is_percent"]:
         ratio = (val / Decimal(100)).normalize()
         if ratio in attested:
+            return True
+        if ratio > 0 and (-ratio) in attested:
             return True
     return False
 

@@ -176,7 +176,7 @@ def extend(past: TurnGraph, now: TurnGraph) -> TurnGraph:
     commits = past.commits
     if not now.commits:
         return past
-    turn = max((n["turn"] for n in past.nodes(live_only=False).values()), default=-1) + 1
+    turn = max((n.get("turn", -1) for n in past.nodes(live_only=False).values()), default=-1) + 1
     count = len(past.nodes(live_only=False))
     mine = join([{"asked": "", "commits": now.commits}]).commits
 
