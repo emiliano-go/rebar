@@ -463,7 +463,7 @@ impl CqMatrix {
     }
 
     #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2,fma")]
+    #[target_feature(enable = "avx2,fma,f16c")]
     unsafe fn matvec_prerotated_avx2_range(
         &self,
         x_rot: &[f32],
@@ -525,7 +525,9 @@ impl CqMatrix {
                     }
                     for g in 0..gpr {
                         let gi = row_g0 + g;
-                        let norm = _mm256_set1_ps(f16_to_f32(*self.norms.get_unchecked(gi)));
+                        let norm = _mm256_set1_ps(_mm_cvtss_f32(_mm_cvtph_ps(_mm_cvtsi32_si128(
+                            *self.norms.get_unchecked(gi) as i32,
+                        ))));
                         let bptr = self.packed.as_ptr().add(gi * group_bytes);
                         let xptr = x_rot.as_ptr().add(g * CQ_GROUP_SIZE);
                         let mut sum0 = _mm256_setzero_ps();
