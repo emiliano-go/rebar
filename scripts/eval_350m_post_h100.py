@@ -104,7 +104,7 @@ def load_350m_checkpoint(
     if not ckpt_path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
-    enc = GraphJEPAEncoder(d_model=1024).to(device)
+    enc = GraphJEPAEncoder(d_out=1024, n_rounds=2).to(device)
     writer = GraphBoundWriter350M(use_ckpt=False).to(device)
     meta: dict[str, Any] = {"checkpoint": str(ckpt_path), "format": ckpt_path.suffix.lstrip(".")}
 
@@ -163,7 +163,7 @@ def greedy_decode(
     """Greedy decode from a TurnGraph, returning (generated_ids, first_step_logits, elapsed_s)."""
     proj = project_turn_graph(graph, device)
     z_graph = enc(proj)
-    live_mask = proj["live_mask"]
+    live_mask = proj.live_mask
     n_nodes = z_graph.size(0)
     seq = [V_FIXED + i for i in range(n_nodes)] + [BOS_ID, mode_tok]
 
@@ -222,7 +222,7 @@ def run_grounded_qa_revert_abstain(
     ev = g_qa.add("evidence", {"surface": "config.yaml", "role_tokens": ["config", "server"]}, "docs", for_=req)
     val = g_qa.add("value", {"surface": "8080", "role_tokens": ["port", "number"]}, "docs", parents=(ev,))
     qa_ids, _, _ = greedy_decode(enc, writer, g_qa, MODE_ANSWER, device, max_new_tokens=max_new_tokens)
-    qa_text = render_tokens(qa_ids, g_qa, id_to_tok)
+    qa_text = render_tokens(qa_ids, project_turn_graph(g_qa, device="cpu"), id_to_tok)
     cited_val = (V_FIXED + list(g_qa.nodes(live_only=False).keys()).index(val)) in qa_ids
 
     # 2. Revert check: revert `val` and verify it is strictly masked out of graph logits
@@ -289,7 +289,8 @@ def run_fastapi_code_engram_test(
     g = TurnGraph()
     spec = "Build a FastAPI backend with GET /books and POST /books using BaseModel and HTTPException."
     g.request(spec)
-    injected = engram.inject_for_spec(spec, g, top_k=6)
+    req_id = g.add("request", {"text": spec}, move="eval")
+    injected = engram.inject_for_spec(spec, g, req_id=req_id, top_k_per_unit=6)
 
     code_ids, _, elapsed = greedy_decode(enc, writer, g, MODE_CODE, device, max_new_tokens=max_new_tokens)
     code_text = render_tokens(code_ids, g, id_to_tok)
