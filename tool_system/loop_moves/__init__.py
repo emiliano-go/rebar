@@ -10,14 +10,14 @@ from .kinds import LAST
 
 # cheapest and surest first
 PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
-         "confirm", "export", "database", "received", "explain_early", "latex", "linked", "business", "planner", "math", "math_organ", "reason", "plan",
+         "confirm", "export", "database", "received", "explain_early", "latex", "linked", "business", "planner", "math", "math_organ", "analyst_organ", "temporal_memory", "reason", "plan",
          "web_offer", "stock", "askback", "definition",
          "conversation", "assistant", "heard", "decline", "records",
          "input",        # next after records: what records cannot use is read by the trained head
-         "learn", "memory", "temporal_memory", "analyst_organ", "schedule", "figure")
+         "learn", "memory", "schedule", "figure")
 ENGINE_PLAIN = ("vision", "write", "entries", "documents", "shell", "code", "document_commands", "summarize", "research", "followup", "find_file", "models_a", "models", "read_back", "route",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
-_MODULES = (referents, pre, compound, input_head, latex, plans, business, planner, conversation, assistant, memory, graph_organs, schedule, records, learn, write)
+_MODULES = (referents, pre, compound, graph_organs, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn, write)
 _ENGINE_MODULES = (documents, engine_lanes, web, vision)
 
 
