@@ -35,6 +35,14 @@ _LATEX_DIFF_RE = re.compile(r"\\frac\{d\}\{d([a-zA-Z])\}\s*\(?([^)]+)\)?")
 _MATH_SPAN_RE = re.compile(r"\$\$(.+?)\$\$|\$([^$]+)\$|\\\[(.+?)\\\]|\\\((.+?)\\\)")
 _IMPLICIT_MUL_RE = re.compile(r"(\d)([a-zA-Z])")
 _STANDALONE_EQ_RE = re.compile(r"(?<![a-zA-Z0-9_])([a-zA-Z0-9_()+\-*/^.\s]+=\s*[a-zA-Z0-9_()+\-*/^.\s]+)")
+_CONTEXT_HEADER_RE = re.compile(r"^\s*[A-Za-z_]+\s*:\s*$")
+_QUESTION_PREFIX_RE = re.compile(r"^\s*q(?:uestion)?\s*:\s*", re.IGNORECASE)
+_SPEAKER_OR_TS_RE = re.compile(r"^\s*(?:\[[^\]]+\]|[A-Z][a-z]+\s*:)")
+_DATE_ANCHOR_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b")
+_VERB_INTEGRATE_RE = re.compile(r"\bintegrate\b", re.IGNORECASE)
+_VERB_DIFF_RE = re.compile(r"\bdifferentiate\b", re.IGNORECASE)
+_VERB_SOLVE_RE = re.compile(r"\bsolve\b", re.IGNORECASE)
+_VERB_PROVE_RE = re.compile(r"\bprove\b", re.IGNORECASE)
 
 
 def _find_anchor_date(text: str) -> str:
