@@ -6,7 +6,7 @@
 
 REBAR runs on CPU and RAM without a GPU. It starts as a blank slate with MCP-only external tools: it reads files, records, images, and connected MCP tools, records every fact in an append-only `TurnGraph` (`State.known`), and produces grounded output or a named abstention.
 
-It is not a general-purpose chatbot. The shared Graph-JEPA encoder (`jepa_organs.py`) is under 1M parameters. Per-user adaptation runs on CPU via context-injection and online head adaptation (`user_profile.py`), while the core loop (`big_loop.py`) and Graph-Bound Writer (`jepa_writer.py`, `decoder-rs`) keep every output bound to `State.known`.
+It is not a general-purpose chatbot. A shared Graph-JEPA encoder under 1M parameters reads live graph state, per-user adaptation runs on CPU with zero backbone drift, and one transactional loop with a Graph-Bound Writer keeps every output bound to verified evidence.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
