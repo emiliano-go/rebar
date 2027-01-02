@@ -420,7 +420,7 @@ impl CqMatrix {
         });
     }
 
-    fn matvec_prerotated_range(&self, x_rot: &[f32], out: &mut [f32], row_offset: usize) {
+    pub(crate) fn matvec_prerotated_range(&self, x_rot: &[f32], out: &mut [f32], row_offset: usize) {
         #[cfg(target_arch = "x86_64")]
         {
             if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {

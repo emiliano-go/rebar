@@ -4,9 +4,11 @@
 //! all 4 non-generative heads (rerank, extractive span pointer, tool embedding,
 //! calibrated NLI verifier) with zero PyTorch dependency.
 
+use std::cell::UnsafeCell;
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
 use crate::cq::{CqBits, CqMatrix, CQ_GROUP_SIZE};
@@ -25,23 +27,24 @@ impl SyncMutPtr {
     }
 }
 
-struct PoolInner {
-    epoch: u64,
-    active_workers: usize,
-    completed: usize,
-    // Type-erased `&(dyn Fn(usize) + Sync)` valid only while `parallel_for` blocks on `done_cv`.
-    job: Option<*const (dyn Fn(usize) + Sync)>,
-}
-
-// SAFETY: `job` points to a `Sync` closure on the caller's stack and is only dereferenced
-// while `parallel_for` is blocked waiting for all active workers to finish.
-unsafe impl Send for PoolInner {}
-
 struct PoolState {
-    mutex: Mutex<PoolInner>,
+    epoch: AtomicU64,
+    active_workers: AtomicUsize,
+    completed: AtomicUsize,
+    sleeping: AtomicUsize,
+    // Type-erased `&(dyn Fn(usize) + Sync)` valid only while `parallel_for` waits for `completed`.
+    job: UnsafeCell<Option<*const (dyn Fn(usize) + Sync)>>,
+    sleep_mutex: Mutex<()>,
     work_cv: Condvar,
-    done_cv: Condvar,
 }
+
+// SAFETY: `job` points to a `Sync` closure on the caller's stack and is only written
+// by the caller (under `run_lock`) before bumping `epoch` (SeqCst) and cleared after
+// all active workers have incremented `completed` (Release/Acquire).
+unsafe impl Send for PoolState {}
+unsafe impl Sync for PoolState {}
+
+const WORKER_SPIN_LIMIT: u32 = 4096;
 
 std::thread_local! {
     static IN_POOL_WORKER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -64,14 +67,13 @@ impl ThreadPool {
         let n_threads = n_threads.max(1);
         let n_workers = n_threads - 1;
         let state = Arc::new(PoolState {
-            mutex: Mutex::new(PoolInner {
-                epoch: 0,
-                active_workers: 0,
-                completed: 0,
-                job: None,
-            }),
+            epoch: AtomicU64::new(0),
+            active_workers: AtomicUsize::new(0),
+            completed: AtomicUsize::new(0),
+            sleeping: AtomicUsize::new(0),
+            job: UnsafeCell::new(None),
+            sleep_mutex: Mutex::new(()),
             work_cv: Condvar::new(),
-            done_cv: Condvar::new(),
         });
 
         for worker_id in 0..n_workers {
@@ -81,31 +83,41 @@ impl ThreadPool {
                 .spawn(move || {
                     let mut seen_epoch = 0u64;
                     loop {
-                        let job_ptr = {
-                            let mut inner = st.mutex.lock().unwrap();
-                            while inner.epoch == seen_epoch {
-                                inner = st.work_cv.wait(inner).unwrap();
+                        // Fast path: spin briefly for back-to-back matvecs.
+                        let mut cur_epoch = st.epoch.load(Ordering::Acquire);
+                        if cur_epoch == seen_epoch {
+                            let mut spins = 0u32;
+                            while cur_epoch == seen_epoch && spins < WORKER_SPIN_LIMIT {
+                                std::hint::spin_loop();
+                                spins += 1;
+                                cur_epoch = st.epoch.load(Ordering::Acquire);
                             }
-                            seen_epoch = inner.epoch;
-                            if worker_id < inner.active_workers {
-                                inner.job
-                            } else {
-                                None
+                            if cur_epoch == seen_epoch {
+                                let mut guard = st.sleep_mutex.lock().unwrap();
+                                st.sleeping.fetch_add(1, Ordering::SeqCst);
+                                loop {
+                                    cur_epoch = st.epoch.load(Ordering::SeqCst);
+                                    if cur_epoch != seen_epoch {
+                                        break;
+                                    }
+                                    guard = st.work_cv.wait(guard).unwrap();
+                                }
+                                st.sleeping.fetch_sub(1, Ordering::Relaxed);
                             }
-                        };
-                        if let Some(ptr) = job_ptr {
-                            // SAFETY: Caller blocks on `done_cv` until `completed == active_workers`.
-                            let f: &(dyn Fn(usize) + Sync) = unsafe { &*ptr };
-                            IN_POOL_WORKER.with(|flag| flag.set(true));
-                            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                                f(worker_id + 1);
-                            }));
-                            IN_POOL_WORKER.with(|flag| flag.set(false));
-                            let mut inner = st.mutex.lock().unwrap();
-                            inner.completed += 1;
-                            if inner.completed == inner.active_workers {
-                                st.done_cv.notify_one();
+                        }
+                        seen_epoch = cur_epoch;
+                        if worker_id < st.active_workers.load(Ordering::Relaxed) {
+                            // SAFETY: Caller waits until `completed == active_workers` before clearing `job`.
+                            let job_ptr = unsafe { *st.job.get() };
+                            if let Some(ptr) = job_ptr {
+                                let f: &(dyn Fn(usize) + Sync) = unsafe { &*ptr };
+                                IN_POOL_WORKER.with(|flag| flag.set(true));
+                                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                    f(worker_id + 1);
+                                }));
+                                IN_POOL_WORKER.with(|flag| flag.set(false));
                             }
+                            st.completed.fetch_add(1, Ordering::Release);
                         }
                     }
                 })
@@ -146,15 +158,21 @@ impl ThreadPool {
 
         let f_ref: &(dyn Fn(usize) + Sync) = &f;
         // SAFETY: Lifetime is erased only for the duration of this function;
-        // we wait on `done_cv` until all `active_workers` finish and clear `job` before returning.
+        // we wait until `completed == active_workers` and clear `job` before returning.
         let f_ptr: *const (dyn Fn(usize) + Sync) = unsafe { std::mem::transmute(f_ref) };
 
-        {
-            let mut inner = self.state.mutex.lock().unwrap();
-            inner.job = Some(f_ptr);
-            inner.active_workers = active_workers;
-            inner.completed = 0;
-            inner.epoch = inner.epoch.wrapping_add(1);
+        // SAFETY: No active workers are reading `job` (previous `parallel_for` finished).
+        unsafe {
+            *self.state.job.get() = Some(f_ptr);
+        }
+        self.state
+            .active_workers
+            .store(active_workers, Ordering::Relaxed);
+        self.state.completed.store(0, Ordering::Relaxed);
+        self.state.epoch.fetch_add(1, Ordering::SeqCst);
+
+        if self.state.sleeping.load(Ordering::SeqCst) > 0 {
+            let _guard = self.state.sleep_mutex.lock().unwrap();
             self.state.work_cv.notify_all();
         }
 
@@ -166,11 +184,19 @@ impl ThreadPool {
         }
         IN_POOL_WORKER.with(|flag| flag.set(false));
 
-        let mut inner = self.state.mutex.lock().unwrap();
-        while inner.completed < active_workers {
-            inner = self.state.done_cv.wait(inner).unwrap();
+        let mut spins = 0u32;
+        while self.state.completed.load(Ordering::Acquire) < active_workers {
+            if spins < 16384 {
+                std::hint::spin_loop();
+                spins += 1;
+            } else {
+                std::thread::yield_now();
+            }
         }
-        inner.job = None;
+        // SAFETY: All active workers have finished and observed `completed` release.
+        unsafe {
+            *self.state.job.get() = None;
+        }
     }
 }
 
@@ -180,7 +206,7 @@ pub(crate) fn global_pool() -> &'static ThreadPool {
         let default_threads = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(8)
-            .clamp(1, 16);
+            .clamp(1, 8);
         let n_threads = std::env::var("RB_THREADS")
             .ok()
             .and_then(|s| s.parse::<usize>().ok())

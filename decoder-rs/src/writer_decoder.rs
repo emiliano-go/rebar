@@ -424,6 +424,165 @@ pub struct CqWriterBlock {
     pub w_down: CqMatrix,
 }
 
+/// Reusable scratch buffers for [`CqWriterDecoder`] to avoid per-token heap allocations.
+#[derive(Debug, Clone)]
+pub struct CqWriterScratch {
+    pub emb: Vec<f32>,
+    pub x: Vec<f32>,
+    pub h: Vec<f32>,
+    pub x_rot: Vec<f32>,
+    pub gate_rot: Vec<f32>,
+    pub q: Vec<f32>,
+    pub k: Vec<f32>,
+    pub v: Vec<f32>,
+    pub attn_out: Vec<f32>,
+    pub proj: Vec<f32>,
+    pub gate: Vec<f32>,
+    pub up: Vec<f32>,
+    pub mlp_out: Vec<f32>,
+    pub scores: Vec<f32>,
+}
+
+impl CqWriterScratch {
+    pub fn new(cfg: &WriterConfig) -> Self {
+        let d = cfg.d_model;
+        let kv_dim = cfg.kv_dim();
+        let ff = cfg.d_ff;
+        Self {
+            emb: vec![0.0f32; d],
+            x: vec![0.0f32; d],
+            h: vec![0.0f32; d],
+            x_rot: Vec::with_capacity(d.next_multiple_of(crate::cq::CQ_GROUP_SIZE)),
+            gate_rot: Vec::with_capacity(ff.next_multiple_of(crate::cq::CQ_GROUP_SIZE)),
+            q: vec![0.0f32; d],
+            k: vec![0.0f32; kv_dim],
+            v: vec![0.0f32; kv_dim],
+            attn_out: vec![0.0f32; d],
+            proj: vec![0.0f32; d],
+            gate: vec![0.0f32; ff],
+            up: vec![0.0f32; ff],
+            mlp_out: vec![0.0f32; d],
+            scores: Vec::with_capacity(cfg.max_seq),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct SyncMutPtr(*mut f32);
+unsafe impl Send for SyncMutPtr {}
+unsafe impl Sync for SyncMutPtr {}
+
+impl SyncMutPtr {
+    #[inline]
+    unsafe fn slice_mut<'a>(self, offset: usize, len: usize) -> &'a mut [f32] {
+        std::slice::from_raw_parts_mut(self.0.add(offset), len)
+    }
+}
+
+/// Fused Q/K/V projection over a shared prerotated input `x_rot` in a single thread-pool barrier.
+fn matvec_qkv_fused(
+    wq: &CqMatrix,
+    wk: &CqMatrix,
+    wv: &CqMatrix,
+    x_rot: &[f32],
+    q: &mut [f32],
+    k: &mut [f32],
+    v: &mut [f32],
+) {
+    let rq = wq.rows;
+    let rk = wk.rows;
+    let rv = wv.rows;
+    let total_rows = rq + rk + rv;
+    if total_rows < 128 || crate::cq_encoder::ThreadPool::in_worker() {
+        wq.matvec_prerotated_range(x_rot, q, 0);
+        wk.matvec_prerotated_range(x_rot, k, 0);
+        wv.matvec_prerotated_range(x_rot, v, 0);
+        return;
+    }
+    let pool = crate::cq_encoder::global_pool();
+    let n_threads = pool.num_threads().max(1);
+    let chunk = ((total_rows + n_threads - 1) / n_threads).max(32);
+    let n_chunks = (total_rows + chunk - 1) / chunk;
+    if n_chunks <= 1 {
+        wq.matvec_prerotated_range(x_rot, q, 0);
+        wk.matvec_prerotated_range(x_rot, k, 0);
+        wv.matvec_prerotated_range(x_rot, v, 0);
+        return;
+    }
+    let q_ptr = SyncMutPtr(q.as_mut_ptr());
+    let k_ptr = SyncMutPtr(k.as_mut_ptr());
+    let v_ptr = SyncMutPtr(v.as_mut_ptr());
+    let qk_end = rq + rk;
+    pool.parallel_for(n_chunks, move |ci| {
+        let start = ci * chunk;
+        let end = (start + chunk).min(total_rows);
+        if start < rq {
+            let s = start;
+            let e = end.min(rq);
+            // SAFETY: disjoint row slices across chunks.
+            let out = unsafe { q_ptr.slice_mut(s, e - s) };
+            wq.matvec_prerotated_range(x_rot, out, s);
+        }
+        if end > rq && start < qk_end {
+            let s = start.saturating_sub(rq);
+            let e = end.min(qk_end) - rq;
+            let out = unsafe { k_ptr.slice_mut(s, e - s) };
+            wk.matvec_prerotated_range(x_rot, out, s);
+        }
+        if end > qk_end {
+            let s = start.saturating_sub(qk_end);
+            let e = end - qk_end;
+            let out = unsafe { v_ptr.slice_mut(s, e - s) };
+            wv.matvec_prerotated_range(x_rot, out, s);
+        }
+    });
+}
+
+/// Fused SwiGLU `gate = silu(w_gate @ x) * (w_up @ x)` in a single thread-pool barrier.
+fn matvec_swiglu_fused(
+    w_gate: &CqMatrix,
+    w_up: &CqMatrix,
+    x_rot: &[f32],
+    gate: &mut [f32],
+    up: &mut [f32],
+) {
+    let ff = w_gate.rows;
+    if ff < 128 || crate::cq_encoder::ThreadPool::in_worker() {
+        w_gate.matvec_prerotated_range(x_rot, gate, 0);
+        w_up.matvec_prerotated_range(x_rot, up, 0);
+        for i in 0..ff {
+            gate[i] = silu(gate[i]) * up[i];
+        }
+        return;
+    }
+    let pool = crate::cq_encoder::global_pool();
+    let n_threads = pool.num_threads().max(1);
+    let chunk = ((ff + n_threads - 1) / n_threads).max(32);
+    let n_chunks = (ff + chunk - 1) / chunk;
+    if n_chunks <= 1 {
+        w_gate.matvec_prerotated_range(x_rot, gate, 0);
+        w_up.matvec_prerotated_range(x_rot, up, 0);
+        for i in 0..ff {
+            gate[i] = silu(gate[i]) * up[i];
+        }
+        return;
+    }
+    let gate_ptr = SyncMutPtr(gate.as_mut_ptr());
+    let up_ptr = SyncMutPtr(up.as_mut_ptr());
+    pool.parallel_for(n_chunks, move |ci| {
+        let start = ci * chunk;
+        let count = chunk.min(ff - start);
+        // SAFETY: disjoint row slices across chunks.
+        let g_out = unsafe { gate_ptr.slice_mut(start, count) };
+        let u_out = unsafe { up_ptr.slice_mut(start, count) };
+        w_gate.matvec_prerotated_range(x_rot, g_out, start);
+        w_up.matvec_prerotated_range(x_rot, u_out, start);
+        for i in 0..count {
+            g_out[i] = silu(g_out[i]) * u_out[i];
+        }
+    });
+}
+
 /// Pure-Rust CQ-quantized GQA-4 KV-cache decoder loaded from an `rbcq-v1` bundle.
 #[derive(Debug, Clone)]
 pub struct CqWriterDecoder {
@@ -562,83 +721,88 @@ impl CqWriterDecoder {
         })
     }
 
+    /// Allocate reusable scratch buffers sized for this decoder.
+    pub fn new_scratch(&self) -> CqWriterScratch {
+        CqWriterScratch::new(&self.cfg)
+    }
+
     /// Run one autoregressive transformer step for `emb` (len `d_model`) using
-    /// the multi-threaded AVX2 `CqMatrix::matvec_prerotated` kernel.
-    pub fn step(&self, emb: &[f32], cache: &mut KVCache) -> Vec<f32> {
+    /// pre-allocated `scratch` buffers (zero per-step heap allocations).
+    /// The final normalized hidden state is written into `scratch.h`.
+    pub fn step_with_scratch(
+        &self,
+        emb: &[f32],
+        cache: &mut KVCache,
+        scratch: &mut CqWriterScratch,
+    ) {
         let d = self.cfg.d_model;
         let n_q = self.cfg.n_q;
         let n_kv = self.cfg.n_kv;
         let hd = self.cfg.head_dim();
         let kv_dim = self.cfg.kv_dim();
-        let ff = self.cfg.d_ff;
         let q_per_kv = n_q / n_kv;
         let scale = 1.0 / (hd as f32).sqrt();
 
         assert_eq!(emb.len(), d);
-        let mut x = emb.to_vec();
-        let mut h = vec![0.0f32; d];
-        let mut x_rot = Vec::new();
-        let mut gate_rot = Vec::new();
-        let mut q = vec![0.0f32; d];
-        let mut k = vec![0.0f32; kv_dim];
-        let mut v = vec![0.0f32; kv_dim];
-        let mut attn_out = vec![0.0f32; d];
-        let mut proj = vec![0.0f32; d];
-        let mut gate = vec![0.0f32; ff];
-        let mut up = vec![0.0f32; ff];
-        let mut mlp_out = vec![0.0f32; d];
+        scratch.x.copy_from_slice(emb);
 
         let pos = cache.len();
         let seq_len = pos + 1;
-        let mut scores = vec![0.0f32; seq_len];
+        scratch.scores.resize(seq_len, 0.0);
 
         for (layer_idx, blk) in self.blocks.iter().enumerate() {
-            rms_norm(&x, &blk.norm1, &mut h);
-            blk.wq.rotate_input(&h, &mut x_rot);
-            blk.wq.matvec_prerotated(&x_rot, &mut q);
-            blk.wk.matvec_prerotated(&x_rot, &mut k);
-            blk.wv.matvec_prerotated(&x_rot, &mut v);
+            rms_norm(&scratch.x, &blk.norm1, &mut scratch.h);
+            blk.wq.rotate_input(&scratch.h, &mut scratch.x_rot);
+            matvec_qkv_fused(
+                &blk.wq,
+                &blk.wk,
+                &blk.wv,
+                &scratch.x_rot,
+                &mut scratch.q,
+                &mut scratch.k,
+                &mut scratch.v,
+            );
 
-            cache.write_layer(layer_idx, &k, &v);
+            cache.write_layer(layer_idx, &scratch.k, &scratch.v);
 
             let k_hist = cache.layer_k(layer_idx);
             let v_hist = cache.layer_v(layer_idx);
 
-            attn_out.fill(0.0);
+            scratch.attn_out.fill(0.0);
             for qh in 0..n_q {
                 let kvh = qh / q_per_kv;
-                let q_slice = &q[qh * hd..(qh + 1) * hd];
+                let q_slice = &scratch.q[qh * hd..(qh + 1) * hd];
                 let mut max_s = f32::NEG_INFINITY;
                 for t in 0..seq_len {
                     let k_off = t * kv_dim + kvh * hd;
                     let mut dot = 0.0f32;
                     for i in 0..hd {
                         let kk = if t == pos {
-                            k[kvh * hd + i]
+                            scratch.k[kvh * hd + i]
                         } else {
                             k_hist[k_off + i]
                         };
                         dot += q_slice[i] * kk;
                     }
                     let s = dot * scale;
-                    scores[t] = s;
+                    scratch.scores[t] = s;
                     if s > max_s {
                         max_s = s;
                     }
                 }
                 let mut sum_exp = 0.0f32;
-                for s in &mut scores {
+                for s in &mut scratch.scores[..seq_len] {
                     *s = (*s - max_s).exp();
                     sum_exp += *s;
                 }
                 let inv_sum = 1.0 / sum_exp;
-                let out_slice = &mut attn_out[qh * hd..(qh + 1) * hd];
+                let out_slice = &mut scratch.attn_out[qh * hd..(qh + 1) * hd];
                 for t in 0..seq_len {
-                    let w = scores[t] * inv_sum;
+                    let w = scratch.scores[t] * inv_sum;
                     let v_off = t * kv_dim + kvh * hd;
                     for i in 0..hd {
                         let vv = if t == pos {
-                            v[kvh * hd + i]
+                            scratch.v[kvh * hd + i]
                         } else {
                             v_hist[v_off + i]
                         };
@@ -647,50 +811,67 @@ impl CqWriterDecoder {
                 }
             }
 
-            blk.wo.rotate_input(&attn_out, &mut x_rot);
-            blk.wo.matvec_prerotated(&x_rot, &mut proj);
+            blk.wo.rotate_input(&scratch.attn_out, &mut scratch.x_rot);
+            blk.wo.matvec_prerotated(&scratch.x_rot, &mut scratch.proj);
             for i in 0..d {
-                x[i] += proj[i];
+                scratch.x[i] += scratch.proj[i];
             }
 
-            rms_norm(&x, &blk.norm2, &mut h);
-            blk.w_gate.rotate_input(&h, &mut x_rot);
-            blk.w_gate.matvec_prerotated(&x_rot, &mut gate);
-            blk.w_up.matvec_prerotated(&x_rot, &mut up);
-            for i in 0..ff {
-                gate[i] = silu(gate[i]) * up[i];
-            }
-            blk.w_down.rotate_input(&gate, &mut gate_rot);
-            blk.w_down.matvec_prerotated(&gate_rot, &mut mlp_out);
+            rms_norm(&scratch.x, &blk.norm2, &mut scratch.h);
+            blk.w_gate.rotate_input(&scratch.h, &mut scratch.x_rot);
+            matvec_swiglu_fused(
+                &blk.w_gate,
+                &blk.w_up,
+                &scratch.x_rot,
+                &mut scratch.gate,
+                &mut scratch.up,
+            );
+            blk.w_down.rotate_input(&scratch.gate, &mut scratch.gate_rot);
+            blk.w_down
+                .matvec_prerotated(&scratch.gate_rot, &mut scratch.mlp_out);
             for i in 0..d {
-                x[i] += mlp_out[i];
+                scratch.x[i] += scratch.mlp_out[i];
             }
         }
 
         cache.advance();
-        rms_norm(&x, &self.norm_f, &mut h);
-        h
+        rms_norm(&scratch.x, &self.norm_f, &mut scratch.h);
     }
 
-    /// Run one end-to-end autoregressive decode step (embedding lookup ->
-    /// transformer blocks -> tied `tok_emb` LM head projection -> greedy argmax).
-    pub fn decode_step(
+    /// Run one autoregressive transformer step for `emb` (len `d_model`) using
+    /// the multi-threaded AVX2 `CqMatrix::matvec_prerotated` kernel.
+    pub fn step(&self, emb: &[f32], cache: &mut KVCache) -> Vec<f32> {
+        let mut scratch = self.new_scratch();
+        self.step_with_scratch(emb, cache, &mut scratch);
+        scratch.h
+    }
+
+    /// Run one end-to-end autoregressive decode step with reusable `scratch` buffers
+    /// (zero per-step heap allocations).
+    pub fn decode_step_with_scratch(
         &self,
         token_id: usize,
         cache: &mut KVCache,
+        scratch: &mut CqWriterScratch,
         logits_out: &mut [f32],
     ) -> usize {
-        let d = self.cfg.d_model;
         assert!(token_id < self.cfg.v_fixed, "token_id out of range");
         assert_eq!(logits_out.len(), self.cfg.v_fixed, "logits_out length mismatch");
 
-        let mut emb = vec![0.0f32; d];
-        self.tok_emb.dequantize_row(token_id, &mut emb);
-        let h = self.step(&emb, cache);
+        self.tok_emb.dequantize_row(token_id, &mut scratch.emb);
+        // Copy emb into x inside step_with_scratch without borrowing scratch twice.
+        let d = self.cfg.d_model;
+        let mut emb_tmp = [0.0f32; 2048];
+        if d <= emb_tmp.len() {
+            emb_tmp[..d].copy_from_slice(&scratch.emb);
+            self.step_with_scratch(&emb_tmp[..d], cache, scratch);
+        } else {
+            let emb_vec = scratch.emb.clone();
+            self.step_with_scratch(&emb_vec, cache, scratch);
+        }
 
-        let mut h_rot = Vec::new();
-        self.tok_emb.rotate_input(&h, &mut h_rot);
-        self.tok_emb.matvec_prerotated(&h_rot, logits_out);
+        self.tok_emb.rotate_input(&scratch.h, &mut scratch.x_rot);
+        self.tok_emb.matvec_prerotated(&scratch.x_rot, logits_out);
 
         let mut best_id = 0usize;
         let mut best_val = f32::NEG_INFINITY;
@@ -701,6 +882,18 @@ impl CqWriterDecoder {
             }
         }
         best_id
+    }
+
+    /// Run one end-to-end autoregressive decode step (embedding lookup ->
+    /// transformer blocks -> tied `tok_emb` LM head projection -> greedy argmax).
+    pub fn decode_step(
+        &self,
+        token_id: usize,
+        cache: &mut KVCache,
+        logits_out: &mut [f32],
+    ) -> usize {
+        let mut scratch = self.new_scratch();
+        self.decode_step_with_scratch(token_id, cache, &mut scratch, logits_out)
     }
 
     /// Autoregressive greedy streaming decode over the tied `tok_emb` vocabulary.
@@ -716,13 +909,14 @@ impl CqWriterDecoder {
     {
         assert!(start_token < self.cfg.v_fixed, "start_token out of range");
         let mut logits = vec![0.0f32; self.cfg.v_fixed];
+        let mut scratch = self.new_scratch();
         let mut cur_token = start_token;
 
         for _ in 0..max_new_tokens {
             if cache.len() >= cache.max_seq {
                 break;
             }
-            let next_id = self.decode_step(cur_token, cache, &mut logits);
+            let next_id = self.decode_step_with_scratch(cur_token, cache, &mut scratch, &mut logits);
             if next_id == eos_token {
                 break;
             }
