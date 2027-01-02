@@ -426,14 +426,7 @@ class MemoryTurn:
         lead alike, or (None, "none") when nothing is close enough. Scored by the sentence
         embedder; word overlap only when the embedder cannot load."""
         body = _CORRECTION_LEAD.sub("", text, count=1) or text
-        try:
-            scores = self.scorer(body, [s.text for s in saved])
-        except (ImportError, OSError) as error:
-            self._trace.event("memory_turn", "referee_fallback", reason=type(error).__name__)
-            target = referents(text, saved)
-            if target:
-                return target[0], "one"
-            return (None, "tie") if _shares_words(text, saved) else (None, "none")
+        scores = self.scorer(body, [s.text for s in saved])
         order = sorted(range(len(saved)), key=lambda i: scores[i], reverse=True)
         top = scores[order[0]]
         if top < REFER_MIN:
