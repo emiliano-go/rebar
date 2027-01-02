@@ -44,8 +44,11 @@ class IntentModel:
         probs = np.exp(logits - logits.max())
         probs /= probs.sum()
         if among:
-            probs = np.where(np.isin(INTENTS, list(among)), probs, 0.0)
-            probs /= probs.sum()
+            intents = INTENTS[: len(probs)]
+            probs = np.where(np.isin(intents, list(among)), probs, 0.0)
+            total = probs.sum()
+            if total > 0:
+                probs /= total
         best = int(probs.argmax())
         return INTENTS[best], float(probs[best])
 

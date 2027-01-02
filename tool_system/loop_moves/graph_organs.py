@@ -158,6 +158,7 @@ def _parse_whitespace_table(text: str) -> tuple[list[str], list[list[str]]]:
 def _parse_table(text: str) -> tuple[list[str], list[list[str]]]:
     for parser in (
         _parse_markdown_table,
+        lambda t: _parse_delimited_table(t, "|"),
         lambda t: _parse_delimited_table(t, "\t"),
         lambda t: _parse_delimited_table(t, ","),
         _parse_whitespace_table,
