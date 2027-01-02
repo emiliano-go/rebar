@@ -5,61 +5,46 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
 
-REBAR is a local, CPU-native AI **model** built on a **Mixture-of-Organs** architecture rather than a single monolithic LLM. It does not store world knowledge in one giant weight matrix. It starts as a blank slate with only its structured memory, connects to external capabilities exclusively through MCP, and wakes only the small specialist organs needed for each turn.
+REBAR is a local, CPU-native AI model built on a **Mixture-of-Organs** architecture instead of a single monolithic LLM. It starts as a blank slate with structured memory, connects to external tools exclusively through MCP, and wakes only the specialist organs needed for each turn.
 
-## Core Principles
+## What REBAR Does
 
-1. **Deterministic code first.** Arithmetic, calendars, formats, and schema checks run in exact code.
-2. **Small specialist neural networks inside one loop.** Learned heads handle ambiguity, routing, extraction, and grounded writing; everything runs through `organ/graph/big_loop.py` with no silent fallbacks.
-3. **Blank slate, MCP-only tools.** External tools (files, records, code, databases, calendars, bash, web) connect through MCP and are learned from their tool descriptions at runtime.
-4. **Provenance by construction.** Every emitted name, number, date, and citation comes from a live node in `TurnGraph`. Reverted or missing nodes are blocked by a Lean 4 verified scope mask (`proofs/RebarLoop.lean`, `proofs/RebarWriter.lean`).
+- **Grounded Answers & Research:** retrieves evidence from files, records, images, databases, and the web, and refuses cleanly when evidence is missing.
+- **Coding & Self-Repair:** localizes symbols across repos, writes surgical patches, runs tests, and rolls back automatically on regressions.
+- **Exact Math, Logic & Business Analysis:** solves algebra, formal logic constraints, financial tables, and ledgers deterministically with auditable outputs.
+- **Multimodal & Private:** reads documents, charts, handwriting, audio, and 3D meshes locally on CPU and RAM — zero GPU required.
+- **Learns Your Workflow:** adapts to per-user preferences and corrections on CPU without drifting the core model.
 
-## How a Turn Runs
+## High-Level Architecture
 
-1. **Inject context.** Active per-user preferences and prior turns (`State.past`) join the append-only `TurnGraph`.
-2. **Plan and gather.** `big_loop` runs specialist moves (documents, vision, HTR, web, memory, MCP tools) and scores the `TurnGraph` state with a shared Graph-JEPA encoder (`<1M` params) to decide what is ready and what is missing.
-3. **Write and verify.** The Graph-Bound Writer emits fixed grammar/glue tokens and live `TurnGraph` node IDs under a mode-specific Rust grammar mask (`ANSWER`, `COMPUTE`, `CODE`, `BASH`). Unit checks (`attest`, deterministic math/SQL, no-network Python sandbox, or `safe_bash`) verify the output.
-4. **Commit or rewind.** Passing results commit to `TurnGraph` with full parent lineage. Failures append an error node, rewind the KV-cache, and run another loop round or return a named abstention.
-
-## Architecture
-
-- **Big Loop (`organ/graph/big_loop.py`, `organ/graph/turn_graph.py`):** Git-like append-only commit graph (`request`, `call`, `evidence`, `value`, `miss`, `change`, `reply`) with transactional staging and rollback.
-- **Shared Graph-JEPA (`organ/graph/jepa_organs.py`):** One `<1M` graph encoder over `State.known` powering loop readiness, move scoring, multi-hop web stopping, memory relations, and role-accurate tool binding.
-- **Graph-Bound Writer (`organ/graph/jepa_writer.py`, `decoder-rs/`):** Pure-Rust CQ3/CQ4 GQA decoder with `llguidance`-style grammar and live-node scope bitmasks.
-- **Specialist Organs (`organ/`, `model/`, `organ-rs/`, `encoder-rs/`, `htr-rs/`):** Dense retrieval (`embedder`, `me5`), reranking (`ranker`), extractive reading (`reader`), claim NLI (`claim_nli`), object detection (`dfine`, `owlv2`), vision tower (`vision_tower`), handwriting recognition (`trocr`), and deterministic business/math/calendar organelles.
-- **Per-User Learning (`organ/graph/user_profile.py`):** Injects user preferences and aliases into `TurnGraph` and adapts tiny per-user linear heads on CPU (`<30 KB` delta, zero backbone drift) when corrected.
+- **Mixture of Organs:** deterministic organelles + 14 tiny CPU-native specialist support NNs
+- **Shared Graph-JEPA:** `<1M` parameter graph encoder over live turn state
+- **Append-Only `CompactTurnGraph`:** transactional commit/rewind memory with zero quadratic context blowup
+- **Graph-Bound Writer (CQ3):** pure-Rust CPU inference under Lean 4 verified scope & grammar masks
+- **Single Transactional Loop:** zero silent fallbacks; verify, commit, or rewind
+- **MCP-Only External Tools:** blank-slate runtime tool learning
 
 ## Quickstart
 
-REBAR requires Python 3.11 or newer and `uv`.
+REBAR requires Python 3.11+, `uv`, and Rust `cargo`.
 
 ```bash
 git clone https://github.com/emiliano-go/rebar.git
 cd rebar
-make install    # bootstraps Python env + builds decoder-rs and organ-rs
-make doctor     # verifies Python, Rust, and model artifacts
+make install    # bootstraps Python env + builds native Rust runtime
+make doctor     # verifies environment and model artifacts
 make serve      # starts http://127.0.0.1:8791/v1 (OpenAI-compatible)
 ```
 
-Connect **Concrete (`dsh-rebar`)**, OpenAI SDK, Aider, Continue, or OpenWebUI using [docs/setup/external-harnesses.md](docs/setup/external-harnesses.md).
-
-Send a chat turn:
-
-```bash
-curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "rebar", "messages": [{"role": "user", "content": "What was the Q3 cloud spend?"}]}' \
-  http://127.0.0.1:8791/v1/chat/completions
-```
+Connect **Concrete (`dsh-rebar`)**, OpenAI SDK, Aider, Continue, Cursor, or OpenWebUI using [docs/setup/external-harnesses.md](docs/setup/external-harnesses.md).
 
 ## Documentation
 
-- [Overview](https://rebar.emiliano-go.com/): what REBAR is and how it works
-- [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/): install, run, and connect MCP tools
-- [The Body](https://rebar.emiliano-go.com/body/): heads, organs, and organelles
-- [Architecture](https://rebar.emiliano-go.com/architecture/): `TurnGraph`, `big_loop`, Graph-JEPA, and the Graph-Bound Writer
-- [Reference](https://rebar.emiliano-go.com/reference/): API, CLI, settings, environment, and proofs
-- [Contributing](https://rebar.emiliano-go.com/contributing/): development, tests, and releases
+- [Overview](https://rebar.emiliano-go.com/): what REBAR is and what it does
+- [Installation](https://rebar.emiliano-go.com/start-here/installation/): install, verify, and run locally
+- [Components](https://rebar.emiliano-go.com/components/): dedicated pages for every organ, head, and support NN
+- [Architecture](https://rebar.emiliano-go.com/architecture/): interactive architecture map and deep-dive
+- [External Harnesses](https://rebar.emiliano-go.com/setup/external-harnesses/): Concrete, OpenAI SDK, and IDE setup
 
 ## License
 
