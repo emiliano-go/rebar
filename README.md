@@ -1,11 +1,13 @@
 # REBAR
 
-**A local-first Mixture-of-Organs AI model that runs on CPU and RAM.**
+**A CPU-native Mixture-of-Organs AI model. Zero GPU. Zero PyTorch. Lean-verified provenance.**
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
 
-REBAR is a local, CPU-native AI model built on a **Mixture-of-Organs** architecture instead of a single monolithic LLM. It starts as a blank slate with structured memory, connects to external tools exclusively through MCP, and wakes only the specialist organs needed for each turn.
+**Mixture-of-Organs · Shared Graph-JEPA · Pure-Rust CQ3 · Append-Only TurnGraph · MCP-Only Tools · Lean 4 Scope Masks · Online CPU Adaptation**
+
+REBAR is a local-first AI model built to replace monolithic LLMs on everyday CPU and RAM. Instead of hallucinating from a giant weight matrix, it wakes tiny specialist neural heads and deterministic organelles inside one transactional loop, commits verified facts to an append-only graph, and renders grounded answers, patches, and proofs through a pure-Rust Graph-Bound Writer.
 
 ## What REBAR Does
 
