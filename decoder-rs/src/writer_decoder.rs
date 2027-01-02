@@ -884,6 +884,46 @@ impl CqWriterDecoder {
         best_id
     }
 
+    /// Run one end-to-end autoregressive decode step over a grammar-masked shortlist
+    /// of allowed token IDs, skipping all masked-out LM-head rows.
+    pub fn decode_step_shortlist(
+        &self,
+        token_id: usize,
+        allowed_ids: &[usize],
+        cache: &mut KVCache,
+        scratch: &mut CqWriterScratch,
+    ) -> usize {
+        assert!(token_id < self.cfg.v_fixed, "token_id out of range");
+        assert!(!allowed_ids.is_empty(), "allowed_ids cannot be empty");
+
+        self.tok_emb.dequantize_row(token_id, &mut scratch.emb);
+        let d = self.cfg.d_model;
+        let mut emb_tmp = [0.0f32; 2048];
+        if d <= emb_tmp.len() {
+            emb_tmp[..d].copy_from_slice(&scratch.emb);
+            self.step_with_scratch(&emb_tmp[..d], cache, scratch);
+        } else {
+            let emb_vec = scratch.emb.clone();
+            self.step_with_scratch(&emb_vec, cache, scratch);
+        }
+
+        self.tok_emb.rotate_input(&scratch.h, &mut scratch.x_rot);
+        let mut best_id = allowed_ids[0];
+        let mut best_val = f32::NEG_INFINITY;
+        let mut one = [0.0f32; 1];
+        for &row_id in allowed_ids {
+            if row_id >= self.cfg.v_fixed {
+                continue;
+            }
+            self.tok_emb.matvec_prerotated_range(&scratch.x_rot, &mut one, row_id);
+            if one[0] > best_val {
+                best_val = one[0];
+                best_id = row_id;
+            }
+        }
+        best_id
+    }
+
     /// Run one end-to-end autoregressive decode step (embedding lookup ->
     /// transformer blocks -> tied `tok_emb` LM head projection -> greedy argmax).
     pub fn decode_step(
@@ -1187,5 +1227,22 @@ mod tests {
 
         assert_eq!(tokens.len(), n_steps);
         assert_eq!(cache.len(), n_steps);
+
+        // Grammar-masked shortlist (256 allowed tokens) benchmark.
+        cache.rewind(0);
+        let shortlist: Vec<usize> = (0..256).collect();
+        let mut scratch = dec.new_scratch();
+        let mut cur = 1usize;
+        let t_sl = std::time::Instant::now();
+        for _ in 0..n_steps {
+            cur = dec.decode_step_shortlist(cur, &shortlist, &mut cache, &mut scratch);
+        }
+        let sl_s = t_sl.elapsed().as_secs_f64();
+        println!(
+            "[cq_writer_350m_cq3_shortlist_256] {n_steps} steps in {:.1}ms | {:.2} ms/token | {:.2} tok/s",
+            sl_s * 1000.0,
+            (sl_s * 1000.0) / (n_steps as f64),
+            (n_steps as f64) / sl_s
+        );
     }
 }
