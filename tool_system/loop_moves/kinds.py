@@ -14,13 +14,13 @@ ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow"
           "export", "database", "received", "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
     "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
-    "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "entries", "summarize", "documents"),
-    "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records", "entries", "documents"),
-    "lookup": ("vision", "math", "explain_early", "entries", "summarize", "documents", "definition", "research", "followup", "evidence", "claim",
+    "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "temporal_memory", "analyst_organ", "schedule", "figure", "entries", "summarize", "documents"),
+    "compute": ("vision", "math", "math_organ", "analyst_organ", "reason", "linked", "stock", "business", "memory", "input", "records", "entries", "documents"),
+    "lookup": ("vision", "math", "math_organ", "temporal_memory", "explain_early", "entries", "summarize", "documents", "definition", "research", "followup", "evidence", "claim",
                "explain", "web"),
     "clock": ("assistant", "conversation", "schedule"),
-    "chat": ("assistant", "conversation", "explain_early", "followup", "memory", "heard"),
-    "read": ("document_commands", "summarize", "documents", "read_back"),
+    "chat": ("assistant", "conversation", "explain_early", "followup", "memory", "temporal_memory", "heard"),
+    "read": ("document_commands", "analyst_organ", "summarize", "documents", "read_back"),
     "write": ("write",),
     "cannot": ("entries", "decline"),
 }

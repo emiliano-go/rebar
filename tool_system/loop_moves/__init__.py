@@ -3,21 +3,21 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from . import (assistant, business, compound, conversation, documents, engine_lanes, input_head, latex, learn, memory, planner, plans, pre, referents,
+from . import (assistant, business, compound, conversation, documents, engine_lanes, graph_organs, input_head, latex, learn, memory, planner, plans, pre, referents,
                records, schedule, vision, web, write)
 from .base import Turn
 from .kinds import LAST
 
 # cheapest and surest first
 PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
-         "confirm", "export", "database", "received", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
+         "confirm", "export", "database", "received", "explain_early", "latex", "linked", "business", "planner", "math", "math_organ", "reason", "plan",
          "web_offer", "stock", "askback", "definition",
          "conversation", "assistant", "heard", "decline", "records",
          "input",        # next after records: what records cannot use is read by the trained head
-         "learn", "memory", "schedule", "figure")
+         "learn", "memory", "temporal_memory", "analyst_organ", "schedule", "figure")
 ENGINE_PLAIN = ("vision", "write", "entries", "documents", "shell", "code", "document_commands", "summarize", "research", "followup", "find_file", "models_a", "models", "read_back", "route",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
-_MODULES = (referents, pre, compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn, write)
+_MODULES = (referents, pre, compound, input_head, latex, plans, business, planner, conversation, assistant, memory, graph_organs, schedule, records, learn, write)
 _ENGINE_MODULES = (documents, engine_lanes, web, vision)
 
 

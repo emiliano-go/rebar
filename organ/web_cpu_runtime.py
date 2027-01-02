@@ -30,10 +30,13 @@ _QA_VOCAB = _REPO / "models" / "web_runtime" / "minilm" / "vocab.txt"
 _T5_WEIGHTS = _REPO / "models" / "web_runtime" / "t5" / "rl.safetensors"
 _T5_TOKENIZER = _REPO / "models" / "web_runtime" / "t5" / "tokenizer.json"
 _T5_META = _REPO / "models" / "web_runtime" / "t5" / "meta.json"
-_LOOPED_WEIGHTS = _REPO / "models" / "answer_head" / "looped_v1_rust" / "model.safetensors"
+_LOOPED_WEIGHTS = _REPO / "models" / "writer_350m" / "writer_350m_weights.pt"
+_WRITER_VOCAB = _REPO / "models" / "writer" / "fixed_vocab.json"
 
 _PROC: Optional[subprocess.Popen] = None
 _LOCK = threading.Lock()
+_WRITER_LOCK = threading.Lock()
+_WRITER_CACHE: Optional[Tuple[Path, Any, Any, Dict[int, str]]] = None
 _IDS = itertools.count(1)
 _ERR_LINES: List[str] = []
 _ERR_THREAD: Optional[threading.Thread] = None
@@ -119,7 +122,7 @@ def _ensure() -> subprocess.Popen:
         "--t5-max-target", str(int(meta.get("max_target", 192))),
     ]
     looped = looped_weights_path()
-    if looped.is_file():
+    if looped.is_file() and looped.suffix == ".safetensors":
         cmd += ["--t5-looped-weights", str(looped)]
     env = dict(os.environ)
     env.setdefault("RAYON_NUM_THREADS",
@@ -207,11 +210,95 @@ def shutdown() -> None:
 atexit.register(shutdown)
 
 
+def _load_writer_350m(path: Path) -> Tuple[Any, Any, Dict[int, str]]:
+    """Lazy-load the 350M Graph-Bound Writer + GraphJEPAEncoder once on CPU."""
+    global _WRITER_CACHE
+    with _WRITER_LOCK:
+        if _WRITER_CACHE is not None and _WRITER_CACHE[0] == path:
+            return _WRITER_CACHE[1], _WRITER_CACHE[2], _WRITER_CACHE[3]
+        import torch
+        from organ.graph.jepa_writer import GraphJEPAEncoder
+        from training.writer.train_350m_writer import GraphBoundWriter350M
+
+        enc = GraphJEPAEncoder(d_out=1024, n_rounds=2)
+        writer = GraphBoundWriter350M(use_ckpt=False)
+        ckpt = torch.load(str(path), map_location="cpu", weights_only=True)
+        if isinstance(ckpt, dict) and "enc" in ckpt and "writer" in ckpt:
+            enc.load_state_dict(ckpt["enc"], strict=False)
+            writer.load_state_dict(ckpt["writer"], strict=False)
+        elif isinstance(ckpt, dict):
+            writer.load_state_dict(ckpt, strict=False)
+        enc.eval()
+        writer.eval()
+
+        raw_vocab = json.loads(_WRITER_VOCAB.read_text()) if _WRITER_VOCAB.is_file() else {}
+        id_to_tok: Dict[int, str] = {}
+        if isinstance(raw_vocab, dict) and "id_to_token" in raw_vocab:
+            raw_map = raw_vocab["id_to_token"]
+            if isinstance(raw_map, dict):
+                id_to_tok = {int(k): str(v) for k, v in raw_map.items()}
+            elif isinstance(raw_map, list):
+                id_to_tok = {i: str(v) for i, v in enumerate(raw_map)}
+        elif isinstance(raw_vocab, dict) and "token_to_id" in raw_vocab:
+            id_to_tok = {int(v): str(k) for k, v in raw_vocab["token_to_id"].items()}
+
+        _WRITER_CACHE = (path, enc, writer, id_to_tok)
+        return enc, writer, id_to_tok
+
+
+def _generate_writer_350m(source: str, path: Path, max_new_tokens: int = 64) -> str:
+    """Greedy generation from the 350M Graph-Bound Writer on CPU."""
+    import torch
+    from organ.graph.jepa_writer import (
+        ABSTAIN_ID, BOS_ID, EOS_ID, MODE_ANSWER, V_FIXED, project_turn_graph,
+    )
+    from organ.graph.turn_graph import TurnGraph
+
+    enc, writer, id_to_tok = _load_writer_350m(path)
+    g = TurnGraph()
+    req_id = g.request(str(source or "")[:240] or "write")
+    words = [w for w in str(source or "").split() if w][:48]
+    surfaces: List[str] = [str(source or "")[:80]]
+    for idx_i, w in enumerate(words):
+        g.add(
+            "evidence",
+            {"subtype": "evidence", "surface": w, "pos": idx_i, "role_tokens": [w]},
+            move="write",
+            for_=req_id,
+        )
+        surfaces.append(w)
+
+    pg = project_turn_graph(g)
+    n_live = len(g.nodes(live_only=False))
+    seq = [V_FIXED + i for i in range(n_live)] + [BOS_ID, MODE_ANSWER]
+    out_tokens: List[str] = []
+    with torch.no_grad():
+        z_graph = enc(pg)
+        for _ in range(max_new_tokens):
+            ids = torch.tensor([seq], dtype=torch.long)
+            logits = writer(ids, z_graph)
+            next_id = int(torch.argmax(logits[0, -1]).item())
+            if next_id in (EOS_ID, ABSTAIN_ID):
+                break
+            seq.append(next_id)
+            if next_id >= V_FIXED:
+                node_idx = next_id - V_FIXED
+                if 0 <= node_idx < len(surfaces):
+                    out_tokens.append(surfaces[node_idx])
+            else:
+                tok = id_to_tok.get(next_id, "")
+                if tok and not (tok.startswith("<") and tok.endswith(">")):
+                    out_tokens.append(tok)
+    return " ".join(out_tokens).strip()
+
+
 def generate_looped(source: str, loops: int = 2) -> str:
-    """Greedy generation from the looped T5 composer (CPU rust runtime)."""
+    """Greedy generation from the 350M Graph-Bound Writer (or looped T5 safetensors)."""
     path = looped_weights_path()
     if not path.is_file():
         raise FileNotFoundError("looped weights missing: %s" % path)
+    if path.suffix == ".pt":
+        return _generate_writer_350m(source, path, max_new_tokens=max(16, min(96, 32 * max(1, int(loops)))))
     resp = _call({"op": "gen_looped", "source": str(source or ""),
                   "loops": int(loops)})
     if resp.get("error"):
