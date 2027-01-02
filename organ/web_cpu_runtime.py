@@ -30,7 +30,9 @@ _QA_VOCAB = _REPO / "models" / "web_runtime" / "minilm" / "vocab.txt"
 _T5_WEIGHTS = _REPO / "models" / "web_runtime" / "t5" / "rl.safetensors"
 _T5_TOKENIZER = _REPO / "models" / "web_runtime" / "t5" / "tokenizer.json"
 _T5_META = _REPO / "models" / "web_runtime" / "t5" / "meta.json"
-_LOOPED_WEIGHTS = _REPO / "models" / "writer_350m" / "writer_350m_weights.pt"
+_LOOPED_WEIGHTS = _REPO / "models" / "writer_350m" / "writer_350m_cq3.rbcq"
+_WRITER_MANIFEST = _REPO / "models" / "writer_350m" / "writer_350m_cq3.manifest.json"
+_DECODER_SO = _REPO / "decoder-rs" / "target" / "release" / "librebar_decoder.so"
 _WRITER_VOCAB = _REPO / "models" / "writer" / "fixed_vocab.json"
 
 _PROC: Optional[subprocess.Popen] = None
@@ -292,13 +294,91 @@ def _generate_writer_350m(source: str, path: Path, max_new_tokens: int = 64) -> 
     return " ".join(out_tokens).strip()
 
 
+_CQ3_LOCK = threading.Lock()
+_CQ3_CACHE: Optional[Tuple[Path, Any, Any, Dict[str, int], Dict[int, str]]] = None
+
+
+def _load_writer_cq3(path: Path) -> Tuple[Any, Any, Dict[str, int], Dict[int, str]]:
+    """Lazy-load pure-Rust CqWriterDecoder (librebar_decoder.so, zero PyTorch)."""
+    global _CQ3_CACHE
+    with _CQ3_LOCK:
+        if _CQ3_CACHE is not None and _CQ3_CACHE[0] == path:
+            return _CQ3_CACHE[1], _CQ3_CACHE[2], _CQ3_CACHE[3], _CQ3_CACHE[4]
+        import ctypes
+
+        lib = ctypes.CDLL(str(_DECODER_SO))
+        lib.rb_writer_load.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+        lib.rb_writer_load.restype = ctypes.c_void_p
+        lib.rb_writer_generate.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint32),
+            ctypes.c_size_t,
+            ctypes.c_uint32,
+            ctypes.c_uint32,
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_uint32),
+        ]
+        lib.rb_writer_generate.restype = ctypes.c_int32
+
+        manifest = path.with_suffix(".manifest.json")
+        if not manifest.is_file():
+            manifest = _WRITER_MANIFEST
+        handle = lib.rb_writer_load(str(path).encode("utf-8"), str(manifest).encode("utf-8"))
+        if not handle:
+            raise RuntimeError(f"rb_writer_load failed for {path}")
+
+        raw_vocab = json.loads(_WRITER_VOCAB.read_text()) if _WRITER_VOCAB.is_file() else {}
+        tok_to_id: Dict[str, int] = {}
+        id_to_tok: Dict[int, str] = {}
+        if isinstance(raw_vocab, dict) and "token_to_id" in raw_vocab:
+            tok_to_id = {str(k): int(v) for k, v in raw_vocab["token_to_id"].items()}
+            id_to_tok = {int(v): str(k) for k, v in raw_vocab["token_to_id"].items()}
+        elif isinstance(raw_vocab, dict) and "id_to_token" in raw_vocab:
+            raw_map = raw_vocab["id_to_token"]
+            if isinstance(raw_map, list):
+                id_to_tok = {i: str(v) for i, v in enumerate(raw_map)}
+                tok_to_id = {str(v): i for i, v in enumerate(raw_map)}
+
+        _CQ3_CACHE = (path, lib, handle, tok_to_id, id_to_tok)
+        return lib, handle, tok_to_id, id_to_tok
+
+
+def _generate_writer_cq3(source: str, path: Path, max_new_tokens: int = 64) -> str:
+    """Pure-Rust CQ3 greedy generation via librebar_decoder.so (161-181 tok/s, zero PyTorch)."""
+    import ctypes
+    from organ.graph.jepa_writer import ABSTAIN_ID, BOS_ID, EOS_ID, MODE_ANSWER
+
+    lib, handle, tok_to_id, id_to_tok = _load_writer_cq3(path)
+    prompt_ids = [BOS_ID, MODE_ANSWER]
+    for w in str(source or "").split()[:96]:
+        tid = tok_to_id.get(w) or tok_to_id.get(w.lower())
+        if tid is not None:
+            prompt_ids.append(int(tid))
+    p_arr = (ctypes.c_uint32 * len(prompt_ids))(*prompt_ids)
+    o_arr = (ctypes.c_uint32 * max_new_tokens)()
+    n = lib.rb_writer_generate(
+        handle, p_arr, len(prompt_ids), EOS_ID, ABSTAIN_ID, max_new_tokens, o_arr
+    )
+    if n < 0:
+        raise RuntimeError("rb_writer_generate failed")
+    out_tokens: List[str] = []
+    for i in range(n):
+        tok = id_to_tok.get(int(o_arr[i]), "")
+        if tok and not (tok.startswith("<") and tok.endswith(">")):
+            out_tokens.append(tok)
+    return " ".join(out_tokens).strip()
+
+
 def generate_looped(source: str, loops: int = 2) -> str:
-    """Greedy generation from the 350M Graph-Bound Writer (or looped T5 safetensors)."""
+    """Greedy generation from the pure-Rust CQ3 350M Graph-Bound Writer."""
     path = looped_weights_path()
     if not path.is_file():
         raise FileNotFoundError("looped weights missing: %s" % path)
+    max_new = max(16, min(96, 32 * max(1, int(loops))))
+    if path.suffix == ".rbcq":
+        return _generate_writer_cq3(source, path, max_new_tokens=max_new)
     if path.suffix == ".pt":
-        return _generate_writer_350m(source, path, max_new_tokens=max(16, min(96, 32 * max(1, int(loops)))))
+        return _generate_writer_350m(source, path, max_new_tokens=max_new)
     resp = _call({"op": "gen_looped", "source": str(source or ""),
                   "loops": int(loops)})
     if resp.get("error"):

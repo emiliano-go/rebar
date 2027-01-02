@@ -23,8 +23,10 @@ mod abi_cq;
 mod abi_grammar;
 mod abi_pcg;
 mod abi_vision;
+mod abi_writer;
 
 pub use abi_cq::*;
 pub use abi_grammar::*;
 pub use abi_pcg::*;
 pub use abi_vision::*;
+pub use abi_writer::*;
