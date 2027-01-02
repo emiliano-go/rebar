@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
 
-REBAR is a local, CPU-native agent and answer engine. It does not store world knowledge in one large language model. It starts as a blank slate with only its memory, connects to external capabilities exclusively through MCP, and wakes only the small specialist organs needed for each turn.
+REBAR is a local, CPU-native AI **model** built on a **Mixture-of-Organs** architecture rather than a single monolithic LLM. It does not store world knowledge in one giant weight matrix. It starts as a blank slate with only its structured memory, connects to external capabilities exclusively through MCP, and wakes only the small specialist organs needed for each turn.
 
 ## Core Principles
 

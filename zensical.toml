@@ -4,7 +4,7 @@
 
 [project]
 site_name = "REBAR"
-site_description = "REBAR: a small, copy-first answer engine. It finds evidence in files, records, images, tools, or the web and copies the answer when it can support it."
+site_description = "REBAR: a local-first Mixture-of-Organs AI model that runs on CPU and RAM. Instead of one monolithic LLM, REBAR combines deterministic organelles, small specialist neural heads, a shared Graph-JEPA encoder, and a Graph-Bound Writer inside one transactional loop."
 site_url = "https://rebar.emiliano-go.com/"
 docs_dir = "docs"
 site_dir = "site"
