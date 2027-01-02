@@ -32,13 +32,13 @@ echo "  Resume:     ${RESUME_CKPT}"
 echo "  Out dir:    ${OUT_DIR}"
 echo "  Steps:      ${MAX_STEPS} (batch=${BATCH_SIZE}, save_every=${SAVE_EVERY})"
 
-exec uv run python deploy/h100_train_350m.py \
+exec env PYTHONPATH=. uv run python deploy/h100_train_350m.py \
   --data-dir "${DATA_DIR}" \
   --extra-data-dir "${EXTRA_DATA_DIR}" \
   --out-dir "${OUT_DIR}" \
-  --resume "${RESUME_CKPT}" \
+  --init-weights "${RESUME_CKPT}" \
   --lr-schedule wsd \
   --batch-size "${BATCH_SIZE}" \
-  --max-steps "${MAX_STEPS}" \
+  --steps "${MAX_STEPS}" \
   --save-every "${SAVE_EVERY}" \
   --compile
