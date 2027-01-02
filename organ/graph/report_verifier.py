@@ -3,6 +3,8 @@
 """Deterministic report attestation and cross-organ contradiction gates over TurnGraph."""
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -10,6 +12,44 @@ from organ.graph.turn_graph import TurnGraph
 
 _CURRENCY_SYMBOLS = frozenset("$€£¥₹")
 _ATTESTING_KINDS = frozenset({"evidence", "value", "change", "request", "call"})
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_CONTENT_TOKEN_RE = re.compile(r"[a-z][a-z0-9_]+")
+_STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "was",
+        "are",
+        "with",
+        "that",
+        "this",
+        "from",
+        "have",
+        "has",
+        "had",
+        "were",
+        "been",
+        "will",
+        "not",
+        "but",
+        "its",
+        "our",
+        "per",
+        "is",
+        "in",
+        "on",
+        "at",
+        "to",
+        "of",
+        "by",
+        "as",
+        "or",
+        "an",
+        "be",
+        "it",
+    }
+)
 
 
 def _parse_decimal(raw_digits: str) -> Decimal | None:
@@ -153,30 +193,114 @@ def _figure_is_attested(fig: dict[str, Any], attested: set[Decimal]) -> bool:
     return False
 
 
+def _extract_content_tokens(text: str) -> set[str]:
+    return {tok for tok in _CONTENT_TOKEN_RE.findall(text.lower()) if tok not in _STOPWORDS}
+
+
+def _collect_text_fragments(obj: Any, out: list[str]) -> None:
+    if isinstance(obj, bool) or obj is None:
+        return
+    if isinstance(obj, (int, float)):
+        out.append(str(obj))
+        return
+    if isinstance(obj, str):
+        if obj.strip():
+            out.append(obj.strip())
+        return
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(k, str) and k not in ("status", "subtype", "move"):
+                out.append(k)
+            _collect_text_fragments(v, out)
+        return
+    if isinstance(obj, (list, tuple, set)):
+        for item in obj:
+            _collect_text_fragments(item, out)
+
+
+def _live_attesting_node_records(graph: TurnGraph) -> list[tuple[set[Decimal], set[str], str]]:
+    records: list[tuple[set[Decimal], set[str], str]] = []
+    for node in graph.nodes(live_only=True).values():
+        if node.get("kind") not in _ATTESTING_KINDS:
+            continue
+        data = node.get("data")
+        vals: set[Decimal] = set()
+        _collect_attested_values(data, vals)
+        fragments: list[str] = []
+        _collect_text_fragments(data, fragments)
+        node_text = " ".join(fragments)
+        tokens = _extract_content_tokens(node_text)
+        records.append((vals, tokens, node_text))
+    return records
+
+
+def _split_claim_sentences(text: str) -> list[str]:
+    if not text or not text.strip():
+        return []
+    return [seg.strip() for seg in _SENTENCE_SPLIT_RE.split(text.strip()) if seg.strip()]
+
+
 def verify_report_attestation(
     report_text: str,
     graph: TurnGraph,
     *,
+    nli_fn: Callable[[str, str], bool] | None = None,
+    require_entity_binding: bool = False,
     for_: str = "",
     move: str = "report_verifier",
 ) -> tuple[bool, list[str], dict[str, Any]]:
     """Verify every number/percentage/currency figure in `report_text` exists in live `TurnGraph` nodes.
 
-    Commits a `miss` (`subtype="unattested_figure"`) for each unattested figure and blocks emission,
-    or commits an `evidence` (`status="done"`) node when 100% attested.
-    """
-    figures = extract_figures(report_text)
-    attested_values = _live_attested_values(graph)
+    When ``require_entity_binding=True``, each figure must appear in a live ``TurnGraph`` node
+    sharing at least one entity/content token with the claim sentence.
+    When ``nli_fn`` is provided, runs ``nli_fn(claim, evidence_text) -> bool`` on claim sentences
+    (including non-numeric claims) so text/entity hallucinations are caught.
 
+    Commits a `miss` (`subtype="unattested_figure"` or `"unattested_claim"`) for each violation
+    and blocks emission, or commits an `evidence` (`status="done"`) node when 100% attested.
+    """
+    node_records = _live_attesting_node_records(graph)
+    attested_values: set[Decimal] = set()
+    for vals, _, _ in node_records:
+        attested_values.update(vals)
+
+    sentences = _split_claim_sentences(report_text)
+    figures: list[dict[str, Any]] = []
     attested_raws: list[str] = []
     unattested: list[dict[str, Any]] = []
-    for fig in figures:
-        if _figure_is_attested(fig, attested_values):
-            attested_raws.append(fig["raw"])
-        else:
-            unattested.append(fig)
 
-    if unattested:
+    if require_entity_binding:
+        for sentence in sentences:
+            sent_tokens = _extract_content_tokens(sentence)
+            for fig in extract_figures(sentence):
+                figures.append(fig)
+                bound = False
+                for vals, node_tokens, _ in node_records:
+                    if not _figure_is_attested(fig, vals):
+                        continue
+                    if not sent_tokens or (sent_tokens & node_tokens):
+                        bound = True
+                        break
+                if bound:
+                    attested_raws.append(fig["raw"])
+                else:
+                    unattested.append(fig)
+    else:
+        figures = extract_figures(report_text)
+        for fig in figures:
+            if _figure_is_attested(fig, attested_values):
+                attested_raws.append(fig["raw"])
+            else:
+                unattested.append(fig)
+
+    unattested_claims: list[str] = []
+    if nli_fn is not None:
+        evidence_text = "\n".join(text for _, _, text in node_records if text)
+        for sentence in sentences:
+            if not bool(nli_fn(sentence, evidence_text)):
+                unattested_claims.append(sentence)
+
+    if unattested or unattested_claims:
         miss_ids: list[str] = []
         for fig in unattested:
             mid = graph.add(
@@ -192,6 +316,18 @@ def verify_report_attestation(
                 reason=f"unattested figure in report: {fig['raw']}",
             )
             miss_ids.append(mid)
+        for claim in unattested_claims:
+            mid = graph.add(
+                "miss",
+                {
+                    "subtype": "unattested_claim",
+                    "claim": claim,
+                },
+                move=move,
+                for_=for_,
+                reason=f"unattested claim in report: {claim}",
+            )
+            miss_ids.append(mid)
         summary: dict[str, Any] = {
             "status": "blocked",
             "total_figures": len(figures),
@@ -199,6 +335,7 @@ def verify_report_attestation(
             "unattested_count": len(unattested),
             "attested_figures": attested_raws,
             "unattested_figures": [fig["raw"] for fig in unattested],
+            "unattested_claims": unattested_claims,
         }
         return False, miss_ids, summary
 
@@ -221,6 +358,7 @@ def verify_report_attestation(
         "unattested_count": 0,
         "attested_figures": attested_raws,
         "unattested_figures": [],
+        "unattested_claims": [],
     }
     return True, [eid], summary
 

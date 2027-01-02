@@ -19,7 +19,7 @@ from typing import Any
 from organ.graph.turn_graph import TurnGraph
 
 VALID_CONSTRAINT_KINDS = frozenset({"exclude", "add", "subtract", "scale", "filter_eq"})
-VALID_OPERATIONS = frozenset({"sum", "mean", "min", "max"})
+VALID_OPERATIONS = frozenset({"sum", "mean", "min", "max", "diff", "ratio", "pct_change"})
 
 _CURRENCY_UNIT_TOKENS = frozenset(
     {
@@ -338,7 +338,21 @@ def compose_constrained_formula(
         node_ids.append(node_id)
 
     values = [float(rec[value_key]) for rec in working]
-    if not values:
+    if operation in ("diff", "ratio", "pct_change"):
+        if len(values) < 2:
+            raise ValueError(f"{operation!r} requires at least 2 values, got {len(values)}")
+        a, b = values[0], values[1]
+        if operation == "diff":
+            result = b - a
+        elif operation == "ratio":
+            if b == 0.0:
+                raise ZeroDivisionError("ratio division by zero")
+            result = a / b
+        else:
+            if a == 0.0:
+                raise ZeroDivisionError("pct_change division by zero")
+            result = ((b - a) / a) * 100.0
+    elif not values:
         result = 0.0
     elif operation == "sum":
         result = sum(values)

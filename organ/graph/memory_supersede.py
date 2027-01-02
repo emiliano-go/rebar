@@ -9,12 +9,141 @@ commits so that superseded facts and deleted KV entries are reverted
 """
 from __future__ import annotations
 
+import re
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from datetime import datetime, timedelta
 from typing import Any
 
 from organ.graph.turn_graph import TurnGraph
 from organ.graph.user_profile import UserProfileStore
+
+_ANCHOR_DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%d %B, %Y",
+    "%d %B %Y",
+    "%B %d, %Y",
+    "%B %d %Y",
+    "%d %b, %Y",
+    "%d %b %Y",
+    "%b %d, %Y",
+    "%b %d %Y",
+    "%Y/%m/%d",
+    "%m/%d/%Y",
+)
+
+_RELATIVE_DAY_OFFSETS = {
+    "yesterday": -1,
+    "today": 0,
+    "tomorrow": 1,
+}
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def _parse_anchor_date(anchor_date: str) -> datetime | None:
+    raw = anchor_date.strip()
+    if not raw:
+        return None
+    for fmt in _ANCHOR_DATE_FORMATS:
+        try:
+            return datetime.strptime(raw, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _format_resolved_date(dt: datetime) -> str:
+    return f"{dt.day} {dt.strftime('%B %Y')}"
+
+
+def _split_word_segments(text: str) -> list[str]:
+    """Split text into alternating alphanumeric word and non-word segments."""
+    segments: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        is_alnum = text[i].isalnum()
+        start = i
+        i += 1
+        while i < n and text[i].isalnum() == is_alnum:
+            i += 1
+        segments.append(text[start:i])
+    return segments
+
+
+def resolve_relative_dates(text: str, anchor_date: str) -> str:
+    """Deterministically resolve relative date expressions against ``anchor_date``.
+
+    Resolves ``yesterday``, ``tomorrow``, ``today``, and ``N days ago`` into
+    exact dates formatted as ``"D Month YYYY"`` (e.g. ``"7 May 2023"``).
+    """
+    if not text:
+        return text
+    anchor = _parse_anchor_date(anchor_date)
+    if anchor is None:
+        return text
+
+    segs = _split_word_segments(text)
+    out: list[str] = []
+    i = 0
+    n = len(segs)
+    while i < n:
+        seg = segs[i]
+        seg_lower = seg.lower()
+        if (
+            seg.isdigit()
+            and i + 4 < n
+            and segs[i + 1].isspace()
+            and segs[i + 2].lower() in ("day", "days")
+            and segs[i + 3].isspace()
+            and segs[i + 4].lower() == "ago"
+        ):
+            out.append(_format_resolved_date(anchor - timedelta(days=int(seg))))
+            i += 5
+            continue
+        if seg_lower in _RELATIVE_DAY_OFFSETS:
+            offset = _RELATIVE_DAY_OFFSETS[seg_lower]
+            out.append(_format_resolved_date(anchor + timedelta(days=offset)))
+            i += 1
+            continue
+        out.append(seg)
+        i += 1
+    return "".join(out)
+
+
+def _char_ngrams(text: str, min_n: int = 3, max_n: int = 8) -> set[str]:
+    if not text:
+        return set()
+    grams: set[str] = set()
+    upper = min(max_n, len(text))
+    lower = min(min_n, len(text))
+    for n in range(lower, upper + 1):
+        for i in range(len(text) - n + 1):
+            grams.add(text[i : i + n])
+    return grams
+
+
+def _lexical_overlap_score(query: str, candidate: str) -> float:
+    q_norm = " ".join(_TOKEN_RE.findall(query.lower()))
+    c_norm = " ".join(_TOKEN_RE.findall(candidate.lower()))
+    if not q_norm or not c_norm:
+        return 0.0
+    if q_norm == c_norm:
+        return 1.0
+
+    q_toks = set(q_norm.split())
+    c_toks = set(c_norm.split())
+    union = q_toks | c_toks
+    tok_jaccard = len(q_toks & c_toks) / len(union) if union else 0.0
+    tok_recall = len(q_toks & c_toks) / len(q_toks) if q_toks else 0.0
+    tok_score = 0.5 * tok_jaccard + 0.5 * tok_recall
+
+    q_grams = _char_ngrams(q_norm, min_n=3, max_n=8)
+    c_grams = _char_ngrams(c_norm, min_n=3, max_n=8)
+    denom = len(q_grams) + len(c_grams)
+    ngram_dice = (2.0 * len(q_grams & c_grams) / denom) if denom else 0.0
+
+    return round(0.5 * tok_score + 0.5 * ngram_dice, 6)
 
 
 def _norm_key(text: str) -> str:
@@ -148,6 +277,37 @@ class TemporalMemoryStore:
                 }
             )
         return results
+
+    def query_ranked_facts(
+        self,
+        query: str,
+        *,
+        top_k: int = 5,
+        rerank_fn: Callable[[str, str], float] | None = None,
+        graph: TurnGraph | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return live facts ranked by normalized token/8-gram overlap + optional rerank_fn."""
+        if top_k <= 0:
+            return []
+        facts = self.query_live_facts(graph=graph)
+        if not facts:
+            return []
+
+        scored: list[dict[str, Any]] = []
+        for fact in facts:
+            fact_text = f"{fact['entity']} {fact['attribute']} {fact['value']}"
+            lex_score = _lexical_overlap_score(query, fact_text)
+            if rerank_fn is not None:
+                sem_score = float(rerank_fn(query, fact_text))
+                total_score = round(0.5 * lex_score + 0.5 * sem_score, 6)
+            else:
+                total_score = lex_score
+            entry = dict(fact)
+            entry["score"] = total_score
+            scored.append(entry)
+
+        scored.sort(key=lambda item: (-item["score"], item["node_id"]))
+        return scored[:top_k]
 
 
 def _extract_alias_pairs(
