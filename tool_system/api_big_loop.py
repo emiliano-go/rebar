@@ -277,8 +277,9 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     from core_py.shared import DROP_PENDING
 
     original_request = extract_user_text(req.get("messages") or [{}])
-    if original_request == DROP_PENDING:    # a signal, not words: forget what was being asked
-        ctl.pending = ctl.plan = None
+    if original_request == DROP_PENDING:    # a signal, not words: forget what was being asked inside workspace lock
+        with _LOCKS.setdefault(str(ctl.data), threading.RLock()):
+            ctl.pending = ctl.plan = None
         return {"content": "", "tool_calls": None, "move": "drop_pending", "trace": "drop_pending",
                 "send": None, "result": None, "status": "done"}
     request = original_request
