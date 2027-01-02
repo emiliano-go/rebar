@@ -8,8 +8,10 @@ import pytest
 from organ.graph.analyst_organ import (
     FormulaConstraint,
     compose_constrained_formula,
+    extract_grounded_span,
     normalize_column_name,
     reconcile_table_schemas,
+    select_table_cells,
 )
 from organ.graph.turn_graph import TurnGraph
 
@@ -191,3 +193,34 @@ def test_pass_at_5_determinism():
 
     assert len(set(runs)) == 1
     assert normalize_column_name("FY26_rev_usd")[0] == "2026 rev"
+
+
+def test_select_table_cells_binds_row_and_column():
+    headers = ["Metric", "2022", "2023", "2024"]
+    rows = [
+        ["Total Revenue", 1000, 1250, 1500],
+        ["Operating Income", 210, 295, 340],
+        ["Net Income", 150, 200, 245],
+    ]
+
+    cells = select_table_cells("What was Operating Income in 2023?", headers, rows, top_k=2)
+
+    assert len(cells) == 2
+    assert cells[0]["row_label"] == "Operating Income"
+    assert cells[0]["col_header"] == "2023"
+    assert cells[0]["value"] == 295
+    assert cells[0]["score"] > cells[1]["score"]
+    assert select_table_cells("", headers, rows) == []
+
+
+def test_extract_grounded_span_selects_highest_overlap_sentence():
+    paragraphs = [
+        "The company operates manufacturing facilities in three regions. Capital expenditures rose last year.",
+        "Customer retention improved after the loyalty program launched in April. The board approved a new buyback plan.",
+    ]
+
+    span = extract_grounded_span("When did the loyalty program launch and improve retention?", paragraphs)
+
+    assert span == "Customer retention improved after the loyalty program launched in April."
+    assert extract_grounded_span("unrelated quantum mechanics query", paragraphs) == ""
+    assert extract_grounded_span("loyalty program", []) == ""

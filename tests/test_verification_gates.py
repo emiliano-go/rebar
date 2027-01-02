@@ -7,6 +7,7 @@ from organ.graph.regression_gate import run_regression_gate
 from organ.graph.report_verifier import (
     detect_cross_organ_contradictions,
     extract_figures,
+    make_sentence_nli_checker,
     verify_report_attestation,
 )
 from organ.graph.surgical_patch import PatchReceipt
@@ -195,3 +196,66 @@ def test_regression_gate_rolls_back_automatically_on_regression(tmp_path: pathli
     assert node["kind"] == "miss"
     assert node["data"]["subtype"] == "regression_rolled_back"
     assert node["data"]["rolled_back"] is True
+
+
+def test_make_sentence_nli_checker_allows_paraphrase_and_catches_contradiction() -> None:
+    seen_premises: list[str] = []
+
+    def score_fn(premise: str, claim: str) -> dict[str, float]:
+        seen_premises.append(premise)
+        if "decreased" in claim and "grew" in premise:
+            return {"entailment": 0.05, "neutral": 0.10, "contradiction": 0.85}
+        return {"entailment": 0.40, "neutral": 0.55, "contradiction": 0.05}
+
+    checker = make_sentence_nli_checker(score_fn, max_contradiction=0.5)
+    evidence = (
+        "Unrelated weather note about sunny skies. "
+        "Another filler sentence about office furniture. "
+        "Acme revenue grew sharply in Q3 across EMEA. "
+        "Operating margin expanded due to cloud demand. "
+        "Headcount remained flat over the quarter."
+    )
+
+    assert checker("EMEA Q3 revenue for Acme rose strongly.", evidence) is True
+    assert len(seen_premises) == 3
+    assert "Acme revenue grew sharply in Q3 across EMEA." in seen_premises
+
+    seen_premises.clear()
+    assert checker("Acme revenue decreased in Q3 across EMEA.", evidence) is False
+    assert len(seen_premises) == 3
+
+
+def test_make_sentence_nli_checker_float_scorer_and_verify_integration() -> None:
+    def float_score_fn(premise: str, claim: str) -> float:
+        return 0.92 if "closed" in claim and "opened" in premise else 0.12
+
+    checker = make_sentence_nli_checker(float_score_fn, max_contradiction=0.5)
+    assert checker("The store closed.", "") is False
+
+    graph = TurnGraph()
+    req = graph.request("Verify narrative report")
+    graph.add(
+        "evidence",
+        {"status": "done", "note": "The flagship store opened in Berlin with 42 staff."},
+        move="analyst",
+        for_=req,
+    )
+
+    ok_pass, _, summary_pass = verify_report_attestation(
+        "Berlin flagship store opened with 42 staff.",
+        graph,
+        nli_fn=checker,
+        for_=req,
+    )
+    assert ok_pass is True
+    assert summary_pass["unattested_claims"] == []
+
+    ok_fail, miss_ids, summary_fail = verify_report_attestation(
+        "Berlin flagship store closed with 42 staff.",
+        graph,
+        nli_fn=checker,
+        for_=req,
+    )
+    assert ok_fail is False
+    assert len(miss_ids) == 1
+    assert summary_fail["unattested_claims"] == ["Berlin flagship store closed with 42 staff."]

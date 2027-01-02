@@ -244,6 +244,44 @@ def _split_claim_sentences(text: str) -> list[str]:
     return [seg.strip() for seg in _SENTENCE_SPLIT_RE.split(text.strip()) if seg.strip()]
 
 
+def _extract_contradiction_prob(result: Any) -> float:
+    if isinstance(result, dict):
+        return float(result.get("contradiction", 0.0))
+    return float(result)
+
+
+def make_sentence_nli_checker(
+    score_fn: Callable[[str, str], dict[str, Any] | float],
+    *,
+    max_contradiction: float = 0.5,
+) -> Callable[[str, str], bool]:
+    """Build a sentence-level NLI checker for `verify_report_attestation(..., nli_fn=...)`.
+
+    Splits `evidence_text` into sentences, selects the top-3 highest token-overlap
+    premise sentences for `claim`, evaluates `score_fn(premise, claim)` (returning
+    a dict with `"contradiction"` or a float contradiction probability), and
+    returns `True` iff `max_contradiction_seen < max_contradiction`.
+    """
+
+    def _check(claim: str, evidence_text: str) -> bool:
+        if not claim or not claim.strip():
+            return True
+        premises = _split_claim_sentences(evidence_text)
+        if not premises:
+            return False
+        claim_tokens = _extract_content_tokens(claim)
+        scored = [
+            (len(claim_tokens & _extract_content_tokens(sent)), -idx, sent)
+            for idx, sent in enumerate(premises)
+        ]
+        scored.sort(reverse=True)
+        top_premises = [sent for _, _, sent in scored[:3]]
+        max_seen = max(_extract_contradiction_prob(score_fn(premise, claim)) for premise in top_premises)
+        return max_seen < max_contradiction
+
+    return _check
+
+
 def verify_report_attestation(
     report_text: str,
     graph: TurnGraph,

@@ -43,6 +43,56 @@ _CAMEL_BOUNDARY_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z]
 _FY_SHORT_RE = re.compile(r"^fy(\d{2})$")
 _FY_LONG_RE = re.compile(r"^fy(\d{4})$")
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_SPAN_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_SPAN_STOPWORDS = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "was",
+        "are",
+        "with",
+        "that",
+        "this",
+        "from",
+        "have",
+        "has",
+        "had",
+        "were",
+        "been",
+        "will",
+        "not",
+        "but",
+        "its",
+        "our",
+        "per",
+        "is",
+        "in",
+        "on",
+        "at",
+        "to",
+        "of",
+        "by",
+        "as",
+        "or",
+        "an",
+        "be",
+        "it",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "when",
+        "where",
+        "why",
+        "how",
+        "does",
+        "did",
+        "do",
+        "a",
+    }
+)
 
 
 def normalize_column_name(name: str) -> tuple[str, tuple[str, ...]]:
@@ -377,3 +427,88 @@ def compose_constrained_formula(
         "dropped": dropped,
         "node_ids": node_ids,
     }
+
+
+def select_table_cells(
+    query: str,
+    headers: Sequence[str],
+    rows: Sequence[Sequence[Any]],
+    *,
+    top_k: int = 2,
+) -> list[dict[str, Any]]:
+    """Select the top-k `(row_label, col_header, value)` cells matching `query`.
+
+    Uses `column_similarity` across row labels, column headers, and their
+    combination so hybrid table queries bind specific cells deterministically.
+    """
+    if not query or not query.strip() or not headers or not rows or top_k <= 0:
+        return []
+
+    start_col = 1 if len(headers) > 1 else 0
+    col_scores = [column_similarity(query, str(h)) for h in headers]
+    candidates: list[dict[str, Any]] = []
+
+    for r_idx, row in enumerate(rows):
+        if not row:
+            continue
+        row_label = str(row[0]).strip()
+        row_score = column_similarity(query, row_label)
+        limit = min(len(headers), len(row))
+        for c_idx in range(start_col, limit):
+            col_header = str(headers[c_idx]).strip()
+            col_score = col_scores[c_idx]
+            combined = column_similarity(query, f"{row_label} {col_header}")
+            score = round(0.4 * row_score + 0.4 * col_score + 0.2 * combined, 6)
+            if score <= 0.0:
+                continue
+            candidates.append(
+                {
+                    "row_label": row_label,
+                    "col_header": col_header,
+                    "value": row[c_idx],
+                    "row_index": r_idx,
+                    "col_index": c_idx,
+                    "score": score,
+                }
+            )
+
+    candidates.sort(key=lambda item: (-item["score"], item["row_index"], item["col_index"]))
+    return candidates[:top_k]
+
+
+def _span_content_tokens(text: str) -> set[str]:
+    return {tok for tok in _SPAN_TOKEN_RE.findall(text.lower()) if tok not in _SPAN_STOPWORDS}
+
+
+def extract_grounded_span(query: str, paragraphs: Sequence[str]) -> str:
+    """Return the highest token-overlap sentence from `paragraphs` for `query`."""
+    if not query or not query.strip() or not paragraphs:
+        return ""
+
+    query_tokens = _span_content_tokens(query)
+    if not query_tokens:
+        return ""
+
+    best_sentence = ""
+    best_key: tuple[int, float, int] = (0, 0.0, 0)
+    sent_idx = 0
+
+    for para in paragraphs:
+        if not para or not para.strip():
+            continue
+        for seg in _SENTENCE_SPLIT_RE.split(para.strip()):
+            sent = seg.strip()
+            if not sent:
+                continue
+            sent_tokens = _span_content_tokens(sent)
+            overlap = len(query_tokens & sent_tokens)
+            if overlap > 0:
+                union = query_tokens | sent_tokens
+                jaccard = overlap / len(union) if union else 0.0
+                key = (overlap, jaccard, -sent_idx)
+                if key > best_key:
+                    best_key = key
+                    best_sentence = sent
+            sent_idx += 1
+
+    return best_sentence
