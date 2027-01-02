@@ -53,13 +53,13 @@ def _extract_entity(
     fetched_pages: Sequence[dict[str, Any]] = (),
 ) -> str:
     """Extract the highest-signal entity to carry into the next hop."""
+    for page in fetched_pages:
+        entity = str(page.get("entity", "") or "").strip()
+        if entity:
+            return entity
     ranked = sorted(snippets, key=_score_of, reverse=True)
     for item in ranked:
         entity = str(item.get("entity", "") or "").strip()
-        if entity:
-            return entity
-    for page in fetched_pages:
-        entity = str(page.get("entity", "") or "").strip()
         if entity:
             return entity
     for item in ranked:
@@ -105,8 +105,37 @@ def run_multihop_web_search(
     prev_entity = ""
 
     for hop_idx, template in enumerate(sub_queries):
-        query = template.replace("{prev_entity}", prev_entity) if "{prev_entity}" in template else template
         node_ids: list[str] = []
+        if "{prev_entity}" in template and not prev_entity:
+            miss_id = graph.add(
+                "miss",
+                {
+                    "hop": hop_idx,
+                    "query": template,
+                    "subtype": "web_missing_prev_entity",
+                    "status": "miss",
+                },
+                move,
+                for_=for_,
+                reason=f"web search hop {hop_idx} skipped: missing prev_entity",
+            )
+            node_ids.append(miss_id)
+            results.append(
+                WebHopResult(
+                    hop_index=hop_idx,
+                    query=template,
+                    snippets=[],
+                    best_score=0.0,
+                    extracted_entity="",
+                    escalated=False,
+                    fetched_pages=[],
+                    evidence_node_ids=node_ids,
+                )
+            )
+            prev_entity = ""
+            continue
+
+        query = template.replace("{prev_entity}", prev_entity) if "{prev_entity}" in template else template
 
         try:
             raw_snippets = search_fn(query)
@@ -124,6 +153,35 @@ def run_multihop_web_search(
                 move,
                 for_=for_,
                 reason=f"web search hop {hop_idx} raised {type(exc).__name__}",
+            )
+            node_ids.append(miss_id)
+            results.append(
+                WebHopResult(
+                    hop_index=hop_idx,
+                    query=query,
+                    snippets=[],
+                    best_score=0.0,
+                    extracted_entity="",
+                    escalated=False,
+                    fetched_pages=[],
+                    evidence_node_ids=node_ids,
+                )
+            )
+            prev_entity = ""
+            continue
+
+        if not snippets:
+            miss_id = graph.add(
+                "miss",
+                {
+                    "hop": hop_idx,
+                    "query": query,
+                    "subtype": "web_empty_results",
+                    "status": "miss",
+                },
+                move,
+                for_=for_,
+                reason=f"web search hop {hop_idx} returned no results",
             )
             node_ids.append(miss_id)
             results.append(

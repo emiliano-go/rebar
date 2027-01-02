@@ -208,3 +208,84 @@ def test_schema_chained_tool_exhausts_max_rounds() -> None:
     assert "upstream 503" in outcome.error
     nodes = graph.nodes()
     assert [nodes[nid]["kind"] for nid in outcome.node_ids] == ["miss", "miss"]
+
+
+def test_multihop_empty_results_commits_miss_and_skips_dependent_hop() -> None:
+    graph = TurnGraph()
+    req_id = graph.request("multi-hop with empty first hop")
+    seen_queries: list[str] = []
+
+    def search_fn(query: str) -> list[dict[str, Any]]:
+        seen_queries.append(query)
+        return []
+
+    def fetch_page_fn(url: str) -> str:
+        raise AssertionError(f"should not fetch {url}")
+
+    hops = run_multihop_web_search(
+        ["unknown topic xyz", "CEO of {prev_entity}"],
+        search_fn,
+        fetch_page_fn,
+        graph,
+        for_=req_id,
+    )
+
+    assert len(hops) == 2
+    assert seen_queries == ["unknown topic xyz"]
+    assert hops[0].snippets == []
+    assert hops[0].extracted_entity == ""
+    assert hops[1].snippets == []
+    assert hops[1].extracted_entity == ""
+
+    nodes = graph.nodes()
+    n0 = nodes[hops[0].evidence_node_ids[0]]
+    n1 = nodes[hops[1].evidence_node_ids[0]]
+    assert n0["kind"] == "miss"
+    assert n0["data"]["subtype"] == "web_empty_results"
+    assert n1["kind"] == "miss"
+    assert n1["data"]["subtype"] == "web_missing_prev_entity"
+
+
+def test_multihop_escalated_page_entity_overrides_low_score_snippet_entity() -> None:
+    graph = TurnGraph()
+    req_id = graph.request("multi-hop prefers fetched page entity")
+    seen_queries: list[str] = []
+
+    def search_fn(query: str) -> list[dict[str, Any]]:
+        seen_queries.append(query)
+        if len(seen_queries) == 1:
+            return [
+                {
+                    "url": "https://example.com/p1",
+                    "title": "Weak Title",
+                    "entity": "Noisy Snippet Entity",
+                    "snippet": "low confidence snippet",
+                    "score": 0.35,
+                }
+            ]
+        return [
+            {
+                "url": "https://example.com/final",
+                "title": "Confirmed",
+                "entity": "Confirmed",
+                "snippet": "ok",
+                "score": 0.9,
+            }
+        ]
+
+    def fetch_page_fn(url: str) -> dict[str, Any]:
+        return {"text": "Full page text", "entity": "Authoritative Page Entity"}
+
+    hops = run_multihop_web_search(
+        ["ambiguous query", "details for {prev_entity}"],
+        search_fn,
+        fetch_page_fn,
+        graph,
+        min_snippet_score=0.6,
+        max_pages=2,
+        for_=req_id,
+    )
+
+    assert hops[0].escalated is True
+    assert hops[0].extracted_entity == "Authoritative Page Entity"
+    assert seen_queries == ["ambiguous query", "details for Authoritative Page Entity"]

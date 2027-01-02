@@ -22,7 +22,7 @@ import urllib.request
 from collections import Counter, OrderedDict
 from html import unescape as _html_unescape
 
-import net_guard
+from tool_system import net_guard
 
 from betterhtmlchunking import chunk_html as _better_chunk_html
 
