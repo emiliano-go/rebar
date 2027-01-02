@@ -151,7 +151,12 @@ def score_batch(pairs: Sequence[Tuple[str, str]],
     out: List[dict] = []
     with _LOCK:
         for premise, hypothesis in pairs:
-            logits = net.logits(premise[:1000], hypothesis).astype(np.float64)
+            p = str(premise or "").strip()
+            h = str(hypothesis or "").strip()
+            if not p or not h:
+                out.append({"entailment": 0.0, "contradiction": 0.0, "neutral": 1.0})
+                continue
+            logits = net.logits(p[:1000], h).astype(np.float64)
             probs = np.exp(logits - logits.max())
             probs /= probs.sum()
             d = {"entailment": 0.0, "contradiction": 0.0, "neutral": 0.0}
